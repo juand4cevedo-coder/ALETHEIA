@@ -155,9 +155,26 @@ def overview(session: Session) -> Overview:
     )
 
 
+def _platform_owned() -> ColumnElement[bool]:
+    """Si el despacho es de quien administra la plataforma (RN-010). Ese despacho nunca vence:
+    no es un cliente y subscription_expiration lo excluye del vencimiento."""
+    return (
+        select(Membership.organization_id)
+        .join(User, User.id == Membership.user_id)
+        .where(
+            Membership.organization_id == Organization.id,
+            Membership.role == "owner",
+            User.is_platform_admin.is_(True),
+        )
+        .exists()
+    )
+
+
 def _ends_at() -> ColumnElement[datetime.datetime]:
-    """Cuándo termina el acceso, según de dónde venga: prueba, cortesía o periodo pagado."""
+    """Cuándo termina el acceso, según de dónde venga: prueba, cortesía o periodo pagado. El
+    despacho de quien administra la plataforma no tiene fecha de vencimiento."""
     return case(
+        (_platform_owned(), None),
         (Subscription.access_source == "trial", Subscription.trial_ends_at),
         (Subscription.access_source == "courtesy", Subscription.courtesy_ends_at),
         else_=Subscription.current_period_end,
