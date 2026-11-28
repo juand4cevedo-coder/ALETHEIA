@@ -3,10 +3,23 @@ import { formatColombiaTime } from "../features/cases/dates.ts";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { ButtonLink } from "../components/ui/ButtonLink.tsx";
-import { FlechaDerechaIcon } from "../components/ui/icons.tsx";
+import {
+  BalanzaIcon,
+  EscudoVistoIcon,
+  FlechaDerechaIcon,
+  GalletaIcon,
+  ReciboIcon,
+  type IconComponent,
+} from "../components/ui/icons.tsx";
+import { Medalla } from "../components/ui/Medalla.tsx";
 import { DATA_CONTROLLER } from "../config/legal.ts";
 import { mediaUrl } from "../config/media.ts";
-import { LEGAL_PAGES, legalRoute, ROUTES } from "../config/routes.ts";
+import {
+  LEGAL_PAGES,
+  legalRoute,
+  ROUTES,
+  type LegalSlug,
+} from "../config/routes.ts";
 import { CONTACT_EMAIL } from "../config/site.ts";
 import { DOCUMENTATION } from "../content/documentation.ts";
 import { HELP } from "../content/journal.ts";
@@ -261,12 +274,16 @@ export function InformationPage() {
         <div className={styles.cards}>
           {LEGAL_PAGES.map((item) => (
             <Link to={legalRoute(item.slug)} key={item.slug}>
+              <Medalla
+                icono={DOCUMENTOS_LEGALES[item.slug].icono}
+                tamano={56}
+              />
               <h2>{item.label}</h2>
-              <p>
-                Consulte el documento vigente, su fecha y los datos de contacto
-                del responsable.
-              </p>
-              <FlechaDerechaIcon size={18} aria-hidden="true" />
+              <p>{DOCUMENTOS_LEGALES[item.slug].resumen}</p>
+              <span className={styles.cardCta}>
+                Leer el documento
+                <FlechaDerechaIcon size={16} aria-hidden="true" />
+              </span>
             </Link>
           ))}
         </div>
@@ -323,6 +340,33 @@ export function InformationPage() {
     </div>
   );
 }
+
+/** Lo que trae cada documento legal, en una línea, con su ícono. */
+const DOCUMENTOS_LEGALES: Record<
+  LegalSlug,
+  { icono: IconComponent; resumen: string }
+> = {
+  privacidad: {
+    icono: EscudoVistoIcon,
+    resumen:
+      "Qué datos tratamos, para qué y cuánto tiempo los conservamos, y cómo puede actualizarlos o rectificarlos.",
+  },
+  terminos: {
+    icono: BalanzaIcon,
+    resumen:
+      "Las reglas del servicio: qué hace ALETHEIA y qué no hace, cómo se contrata un plan y cómo se cancela.",
+  },
+  cookies: {
+    icono: GalletaIcon,
+    resumen:
+      "Qué guarda el sitio en su navegador, para qué sirve cada dato y cómo cambiar su elección.",
+  },
+  reembolsos: {
+    icono: ReciboIcon,
+    resumen:
+      "Cuándo se devuelve un pago, cómo funciona el derecho de retracto y cómo pedir el reembolso.",
+  },
+};
 
 /** La persona fundadora, con su foto real. */
 function Founder() {

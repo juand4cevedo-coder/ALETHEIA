@@ -11,7 +11,14 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: color-mix(in srgb, var(--brand-text) 3%, var(--paper));
+  /* El ambiente de la marca: menta arriba, un toque de oro hacia la derecha y abajo el papel. */
+  background:
+    linear-gradient(
+      110deg,
+      transparent 40%,
+      color-mix(in srgb, var(--wash-oro) 70%, transparent) 100%
+    ),
+    linear-gradient(180deg, var(--wash-menta) 0%, var(--paper) 100%);
   margin-top: calc(-1 * var(--header-height));
   padding: calc(var(--header-height) + var(--space-12)) 0 var(--space-12);
   border-bottom: 1px solid var(--ink-hairline);
@@ -230,7 +237,7 @@
   display: grid;
   grid-template-columns: calc(var(--label-column) + var(--space-24)) minmax(
       0,
-      var(--measure)
+      calc(var(--measure) + 128px)
     );
   gap: var(--space-16);
   max-width: var(--content-width);
@@ -307,17 +314,40 @@
 
 .sectionNumber {
   position: absolute;
-  top: calc(var(--space-12) + 0.35em);
-  right: calc(100% + var(--space-6));
+  top: calc(var(--space-12) + 0.1em);
+  right: calc(100% + 18px);
   color: var(--seal);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-mono);
+  font-family: var(--font-editorial);
+  font-size: 22px;
+  font-style: italic;
   line-height: var(--line-height-subtitle);
   font-variant-numeric: lining-nums proportional-nums;
 }
 
 .section:first-child .sectionNumber {
-  top: 0.35em;
+  top: 0.1em;
+}
+
+/* El texto va sobre una hoja: papel con filete, sombra corta y un canto de oro arriba, como un
+   documento firmado. El margen izquierdo de la hoja aloja los números de cada apartado. */
+.article {
+  position: relative;
+  padding: 56px 64px 64px;
+  border: 1px solid var(--ink-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-card);
+}
+
+.article::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 64px;
+  left: 64px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--seal);
 }
 
 /* Los títulos de cada apartado van en la serif editorial, como los capítulos de un documento. */
@@ -554,7 +584,6 @@
 
 @media (max-width: 640px) {
   .head {
-    background: var(--paper-sunken);
     padding: calc(var(--header-height) + var(--space-8)) 0 var(--space-8);
   }
 
@@ -562,6 +591,15 @@
   .body {
     padding-right: var(--space-4);
     padding-left: var(--space-4);
+  }
+
+  .article {
+    padding: 32px 20px 40px;
+  }
+
+  .article::before {
+    right: 20px;
+    left: 20px;
   }
 
   .switcherList {
@@ -655,6 +693,16 @@
   .body {
     display: block;
     padding: 0;
+  }
+
+  .article {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .article::before {
+    display: none;
   }
 
   .contact {
