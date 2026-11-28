@@ -2,7 +2,7 @@
    --paper-raised y ocupa cinco filas de la rejilla con subgrid: el nombre, el texto, el precio y
    los límites y el botón quedan a la misma altura en todas, sin reservar altos a ojo. Al pasar el
    puntero la tarjeta se levanta un poco y su borde toma el color de la marca; el recomendado se
-   distingue por su fondo burdeos, un filete de latón arriba y su etiqueta. */
+   distingue por su fondo esmeralda, un filete de latón arriba y su etiqueta. */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
@@ -90,7 +90,7 @@
   padding: 2px 10px;
   border: 1px solid color-mix(in srgb, #d6b370 60%, transparent);
   border-radius: var(--radius-pill);
-  color: #e8cb93;
+  color: #f3deb0;
   font-size: var(--font-size-label);
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -196,7 +196,7 @@
   display: none;
 }
 
-/* En la tarjeta recomendada, el fondo ya es oscuro o burdeos: el botón principal se invierte para
+/* En la tarjeta recomendada, el fondo ya es oscuro o esmeralda: el botón principal se invierte para
    no perderse contra él. */
 .card[data-recommended] .action a {
   border-color: var(--on-ink);

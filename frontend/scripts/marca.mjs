@@ -23,14 +23,14 @@ const publico = join(raiz, "public");
 mkdirSync(join(publico, "brand"), { recursive: true });
 
 const archivos = {
-  // La lechuza en burdeos con la pupila de latón, para el encabezado en el modo claro.
-  "brand/symbol-dark.svg": simboloSvg(C.burdeos, C.laton),
-  // Modo oscuro: la lechuza en marfil y el latón un tono más claro.
-  "brand/symbol-dark-mode.svg": simboloSvg(C.marfilOscuro, C.latonClaro),
-  // Sobre fotos o fondos de color: marfil, como en el oscuro.
-  "brand/symbol-white.svg": simboloSvg(C.marfil, C.latonClaro),
-  "brand/emblema.svg": selloSvg(C.burdeos, C.laton),
-  "brand/emblema-oscuro.svg": selloSvg(C.marfilOscuro, C.latonClaro),
+  // La lechuza esmeralda con la pupila de oro, para el encabezado en el modo claro.
+  "brand/symbol-dark.svg": simboloSvg(C.esmeralda, C.oro),
+  // Modo oscuro: la lechuza en verde menta y el oro un tono más claro.
+  "brand/symbol-dark-mode.svg": simboloSvg(C.menta, C.oroClaro),
+  // Sobre fotos o fondos de color: marfil con la pupila de oro.
+  "brand/symbol-white.svg": simboloSvg(C.marfil, C.oroClaro),
+  "brand/emblema.svg": selloSvg(C.esmeralda, C.oro),
+  "brand/emblema-oscuro.svg": selloSvg(C.menta, C.oroClaro),
   "brand/logotipo.svg": logotipoSvg(C.tinta),
   "brand/logotipo-blanco.svg": logotipoSvg(C.marfil),
   "brand/grabado.svg": grabadoSvg(),

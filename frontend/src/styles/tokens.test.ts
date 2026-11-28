@@ -10,19 +10,19 @@ const tokensCss = readFileSync(join(import.meta.dirname, "tokens.css"), "utf8");
 // Colores semánticos de la identidad vigente (ADR-064). Un cambio de valor aquí es un cambio de
 // identidad y debe pasar antes por ese registro.
 const SEMANTIC_COLORS: Record<string, string> = {
-  "--paper": "#F7F3EC",
-  "--paper-raised": "#FFFDF9",
-  "--paper-sunken": "#EFE8DC",
-  "--ink-900": "#6B1E2E",
-  "--ink-700": "#4E1421",
-  "--ink-500": "#8C2A3E",
-  "--brass-600": "#6B1E2E",
-  "--brass-400": "#E3C4C9",
-  "--text": "#1B1714",
-  "--text-2": "#4E463E",
-  "--text-3": "#625A50",
-  "--on-ink": "#FFFAF5",
-  "--on-ink-2": "#F1DDE0",
+  "--paper": "#F7F6F0",
+  "--paper-raised": "#FFFFFF",
+  "--paper-sunken": "#ECEEE6",
+  "--ink-900": "#0B6E4F",
+  "--ink-700": "#08573F",
+  "--ink-500": "#0A7A57",
+  "--brass-600": "#0A6448",
+  "--brass-400": "#BFE6D4",
+  "--text": "#13201B",
+  "--text-2": "#3E4D46",
+  "--text-3": "#56645E",
+  "--on-ink": "#F6FFFB",
+  "--on-ink-2": "#D6F0E4",
   "--ok": "#1F6B4A",
   "--warn": "#8A5A18",
   "--err": "#9B2226",
@@ -259,7 +259,7 @@ describe("legibilidad del modo oscuro", () => {
     ).toBeGreaterThanOrEqual(1.3);
   });
 
-  it("el texto sobre el burdeos de relleno alcanza AA en los dos modos", () => {
+  it("el texto sobre el esmeralda de relleno alcanza AA en los dos modos", () => {
     for (const ink of [declaredValue("--ink-900")!, darkValue("--ink-900")]) {
       expect(ratio("#ffffff", ink)).toBeGreaterThanOrEqual(4.5);
       expect(ratio(darkValue("--on-ink-2"), ink)).toBeGreaterThanOrEqual(4.5);

@@ -21,7 +21,7 @@
      se pinta en los colores del modo oscuro: el panel siempre es oscuro. */
   --brand-text: #f3ede4;
   --seal: #d6b370;
-  background: #2a1016;
+  background: #0c241b;
 }
 .visual::before {
   content: "";
@@ -55,7 +55,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #2a1016;
+  background: #0c241b;
   color: var(--on-ink);
 }
 
