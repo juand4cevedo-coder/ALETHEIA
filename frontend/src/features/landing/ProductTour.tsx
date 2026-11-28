@@ -40,6 +40,7 @@ export function ProductTour() {
     <section
       id="recorrido"
       className={section.section}
+      data-ambiente="oro"
       aria-labelledby="titulo-producto"
     >
       <div className={section.inner}>
