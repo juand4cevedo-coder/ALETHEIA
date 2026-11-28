@@ -73,7 +73,7 @@ export const PAGINAS = {
   marca: pagina("/marca", {
     titulo: "Uso de la marca y descarga del símbolo" + MARCA,
     descripcion:
-      "Uso del nombre y del símbolo de ALETHEIA: proporciones, espacio libre y contraste, con el símbolo en burdeos y en marfil para descargar en formato SVG.",
+      "Uso del nombre y del símbolo de ALETHEIA: proporciones, espacio libre y contraste, con el símbolo esmeralda y el de marfil para descargar en formato SVG.",
   }),
   estado: pagina("/estado", {
     titulo: "Estado del servicio" + MARCA,

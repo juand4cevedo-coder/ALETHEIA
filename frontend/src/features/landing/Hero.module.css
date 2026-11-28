@@ -11,7 +11,7 @@
   margin-top: calc(-1 * var(--header-height));
   padding-top: var(--header-height);
   overflow: hidden;
-  background: #1e0d12;
+  background: #0a1a14;
   color: var(--on-ink);
 }
 
@@ -32,14 +32,14 @@
   animation: acercar 2400ms var(--ease-out) both;
 }
 
-/* El telón: al cargar, un velo burdeos cubre la portada y se retira hacia arriba, como se
+/* El telón: al cargar, un velo esmeralda profundo cubre la portada y se retira hacia arriba, como se
    levanta el velo de una prueba. Va por encima de todo y no recibe clics. */
 .hero::after {
   content: "";
   position: absolute;
   z-index: 3;
   inset: 0;
-  background: #4e1421;
+  background: #073d2c;
   transform-origin: top center;
   animation: telon 1100ms cubic-bezier(0.76, 0, 0.24, 1) 80ms both;
   pointer-events: none;
@@ -62,10 +62,10 @@
   background:
     linear-gradient(
       90deg,
-      rgb(30 13 18 / 94%) 0%,
-      rgb(30 13 18 / 84%) 32%,
-      rgb(30 13 18 / 38%) 58%,
-      rgb(30 13 18 / 8%) 78%
+      rgb(10 26 20 / 94%) 0%,
+      rgb(10 26 20 / 84%) 32%,
+      rgb(10 26 20 / 38%) 58%,
+      rgb(10 26 20 / 8%) 78%
     ),
     linear-gradient(180deg, transparent 72%, var(--paper) 100%);
 }
@@ -193,10 +193,10 @@
   .hero::before {
     background: linear-gradient(
       180deg,
-      rgb(30 13 18 / 0%) 0%,
-      rgb(30 13 18 / 30%) 30%,
-      rgb(30 13 18 / 92%) 56%,
-      #1e0d12 70%
+      rgb(10 26 20 / 0%) 0%,
+      rgb(10 26 20 / 30%) 30%,
+      rgb(10 26 20 / 92%) 56%,
+      #0a1a14 70%
     );
   }
 

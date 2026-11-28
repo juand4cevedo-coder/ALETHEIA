@@ -1,7 +1,7 @@
 /* Ícono en medallón: el mismo lenguaje del sello y de Medalla.tsx. El suave es un círculo de
    papel con un anillo fino, otro interior y el punto de latón de la pupila; el sólido es un
-   círculo de burdeos. Dentro de un elemento con la clase global `medalla-grupo`, al apuntarlo, el
-   suave se llena de burdeos y el ícono gira apenas. */
+   círculo esmeralda. Dentro de un elemento con la clase global `medalla-grupo`, al apuntarlo, el
+   suave se llena de esmeralda y el ícono gira apenas. */
 .tile {
   position: relative;
   display: inline-grid;
@@ -53,7 +53,7 @@
   transition: transform 520ms var(--ease-out);
 }
 
-/* Sobre burdeos, la capa suave del ícono pasa al latón: la misma pareja del símbolo. */
+/* Sobre esmeralda, la capa suave del ícono pasa al latón: la misma pareja del símbolo. */
 .tile[data-tone="solid"] {
   --icon-duo: var(--seal-line);
   --icon-duo-opacity: 0.6;

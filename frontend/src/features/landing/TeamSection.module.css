@@ -39,7 +39,7 @@
 
 /* Cada punto es una fila entre filetes, con su medallón a la izquierda: se lee como el índice de
    un expediente, no como una lista con viñetas. Al apuntarla, el medallón se llena (Medalla) y
-   el filete inferior se vuelve burdeos de izquierda a derecha. */
+   el filete inferior se vuelve esmeralda de izquierda a derecha. */
 .list {
   display: grid;
   margin: 40px 0 0;

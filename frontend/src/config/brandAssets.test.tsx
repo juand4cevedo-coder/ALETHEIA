@@ -27,12 +27,12 @@ describe("recursos de la marca", () => {
     expect(svg).not.toMatch(/<(?:image|script)|(?:href|src)="https?:\/\//);
   });
 
-  it("el favicon es el ícono: la misma lechuza sobre burdeos", () => {
+  it("el favicon es el ícono: la misma lechuza sobre esmeralda", () => {
     const svg = asset("public/favicon.svg").toString("utf8");
     const simbolo = asset("public/brand/symbol-dark.svg").toString("utf8");
     expect(svg).toContain('data-brand="aletheia-icono"');
     expect(svg).toMatch(/viewBox="0 0 64 64"/);
-    expect(svg).toContain('fill="#6b1e2e"');
+    expect(svg).toContain('fill="#0b6e4f"');
     // La ceja de la lechuza es el mismo trazo en el favicon y en el símbolo.
     const ceja = /<path d="(M3 [^"]+)"/.exec(simbolo)![1]!;
     expect(svg).toContain(ceja);
@@ -59,7 +59,7 @@ describe("recursos de la marca", () => {
     ) as {
       icons: { sizes: string; purpose?: string }[];
     };
-    expect(html).toContain('href="/favicon.ico?v=6"');
+    expect(html).toContain('href="/favicon.ico?v=7"');
     expect(html).toContain('sizes="180x180"');
     expect(manifest.icons).toEqual(
       expect.arrayContaining([

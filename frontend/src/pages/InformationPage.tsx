@@ -288,7 +288,7 @@ export function InformationPage() {
               integridad de cada archivo.
             </p>
             <p>
-              La versión en burdeos va sobre superficies claras; la de marfil,
+              La versión esmeralda va sobre superficies claras; la de marfil,
               sobre fondos oscuros, de marca o fotografías.
             </p>
             <h2>Uso del nombre</h2>
@@ -300,7 +300,7 @@ export function InformationPage() {
             </p>
             <p>
               <a href="/brand/symbol-dark.svg" download="aletheia.svg">
-                Descargar el símbolo en burdeos (SVG)
+                Descargar el símbolo esmeralda (SVG)
               </a>
             </p>
             <p>

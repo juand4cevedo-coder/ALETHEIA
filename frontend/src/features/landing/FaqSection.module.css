@@ -43,7 +43,7 @@
 }
 
 /* La flecha va dentro de un círculo de filete: al abrir la pregunta gira y el círculo se llena
-   de burdeos. La pregunta abierta, o la que se apunta, toma el color de la marca. */
+   de esmeralda. La pregunta abierta, o la que se apunta, toma el color de la marca. */
 .chevron {
   flex: none;
   box-sizing: border-box;

@@ -6,7 +6,7 @@
 // el Areópago. Cada parte cuenta algo del producto:
 // - La ceja en V termina en dos penachos y baja hasta el pico: la mirada atenta de quien revisa.
 // - Los ojos son dos anillos perfectos, como sellos estampados en un documento.
-// - Una sola pupila es de latón, el color del sello: el ojo que ve lo que estaba oculto. Rompe la
+// - Una sola pupila es de oro, el color del sello: el ojo que ve lo que estaba oculto. Rompe la
 //   simetría a propósito, y es lo que la distingue de cualquier otra lechuza.
 // - El sello rodea la lechuza con 64 marcas, los 64 caracteres de una huella SHA-256, en ocho
 //   grupos de ocho, como la aplicación muestra cada huella.
@@ -30,7 +30,7 @@ export const LECHUZA = {
 } as const;
 
 /** La lechuza como elementos SVG, sin la etiqueta <svg>: `tinta` para la ceja, los ojos y el
- * pico, `laton` para la pupila de la derecha. */
+ * pico, `laton` para la pupila de la derecha, en oro. */
 export function lechuza(tinta: string, laton: string): string {
   const { ceja, pico, ojos, radioOjo, grosor, radioPupila } = LECHUZA;
   const [izquierdo, derecho] = ojos;
@@ -109,17 +109,17 @@ export function logotipo(): { d: string; ancho: number } {
 /** Colores fijos de la marca para los archivos estáticos (íconos, correos, imagen social). En la
  * interfaz se usan los tokens de tokens.css. */
 export const COLORES_MARCA = {
-  burdeos: "#6b1e2e",
-  burdeosProfundo: "#4e1421",
-  laton: "#b08a45",
-  latonClaro: "#d6b370",
-  latonOscuro: "#7a5a22",
-  marfil: "#f7f3ec",
-  papel: "#fffdf9",
-  tinta: "#1b1714",
-  noche: "#13110f",
-  /** La lechuza sobre fondos oscuros. */
-  marfilOscuro: "#f3ede4",
+  esmeralda: "#0b6e4f",
+  esmeraldaProfundo: "#074a35",
+  /** La lechuza sobre fondos oscuros: el verde menta del texto de marca en el modo oscuro. */
+  menta: "#6edbb0",
+  oro: "#c8962e",
+  oroClaro: "#ebc46a",
+  oroOscuro: "#86610f",
+  marfil: "#f7f6f0",
+  papel: "#ffffff",
+  tinta: "#13201b",
+  noche: "#13241e",
 } as const;
 
 /** La lechuza sola, sin fondo, en su retícula de 64. */
@@ -127,12 +127,12 @@ export function simboloSvg(tinta: string, laton: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" data-brand="aletheia-lechuza">${lechuza(tinta, laton)}</svg>`;
 }
 
-/** El ícono: la lechuza marfil sobre un cuadrado de burdeos. `margen` es el aire alrededor de la
+/** El ícono: la lechuza marfil sobre un cuadrado esmeralda. `margen` es el aire alrededor de la
  * lechuza, en unidades de 64; `radio`, el de las esquinas (0 cuando el sistema las redondea). */
 export function iconoSvg({
-  fondo = COLORES_MARCA.burdeos,
+  fondo = COLORES_MARCA.esmeralda,
   tinta = COLORES_MARCA.marfil,
-  laton = COLORES_MARCA.latonClaro,
+  laton = COLORES_MARCA.oroClaro,
   margen = 9,
   radio = 14,
 }: {

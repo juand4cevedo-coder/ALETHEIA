@@ -56,7 +56,7 @@
   text-wrap: balance;
 }
 
-/* Una cifra es el dato principal de la tarjeta: más grande y con peso, en el burdeos de marca.
+/* Una cifra es el dato principal de la tarjeta: más grande y con peso, en el esmeralda de marca.
    Los estados en palabras («Cargando») conservan el tamaño contenido de arriba. */
 .value[data-numeric] {
   font-size: clamp(1.75rem, 24cqi, 3.5rem);

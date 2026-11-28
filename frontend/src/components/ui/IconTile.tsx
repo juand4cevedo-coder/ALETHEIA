@@ -3,7 +3,7 @@ import styles from "./IconTile.module.css";
 
 type IconTileProps = {
   icon: IconComponent;
-  /** suave: fondo rosado y trazo burdeos; sólido: fondo burdeos y trazo marfil. */
+  /** suave: fondo de papel y trazo esmeralda; sólido: fondo esmeralda y trazo marfil. */
   tone?: "soft" | "solid";
   size?: "md" | "lg";
 };
