@@ -55,6 +55,12 @@ class AcceptInvitationRequest(BaseModel):
             "o la contraseña de la cuenta existente."
         ),
     )
+    two_factor_code: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        description="Código de autenticación o de respaldo, si la cuenta tiene segundo factor.",
+    )
     full_name: _Name | None = Field(
         default=None, description="Nombre de la persona. Solo para una cuenta nueva."
     )

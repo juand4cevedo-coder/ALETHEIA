@@ -26,6 +26,12 @@ export type AcceptInvitationRequest = {
    */
   password: string;
   /**
+   * Two Factor Code
+   *
+   * Código de autenticación o de respaldo, si la cuenta tiene segundo factor.
+   */
+  two_factor_code?: string | null;
+  /**
    * Full Name
    *
    * Nombre de la persona. Solo para una cuenta nueva.
@@ -6177,6 +6183,10 @@ export type AcceptInvitationErrors = {
    * La cuenta existe y la contraseña no coincide.
    */
   401: Problem;
+  /**
+   * Falta el segundo factor o el código no es válido.
+   */
+  403: Problem;
   /**
    * El correo ya pertenece a una organización, la organización está en solo lectura o los textos legales cambiaron.
    */

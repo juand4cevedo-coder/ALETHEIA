@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core import two_factor as totp
 from app.core.config import Settings
 from app.core.tokens import InvalidLinkError, LinkPurpose, read_link, state_matches
+from app.db.locks import lock_second_factor
 from app.models import Organization, TwoFactorRecoveryCode, User, UserTwoFactor
 from app.services import rate_limit, two_factor_recovery
 from app.services.sessions import (
@@ -214,6 +215,8 @@ def enable(
     user_agent: str | None,
 ) -> list[str]:
     """Confirma la activación con un primer código y entrega los códigos de respaldo una vez."""
+    # Serializa la activación con la aceptación de invitaciones de esta misma cuenta.
+    lock_second_factor(session, user.id)
     verify(
         session,
         settings,
