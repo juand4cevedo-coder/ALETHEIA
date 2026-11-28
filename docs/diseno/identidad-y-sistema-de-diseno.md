@@ -2,85 +2,88 @@
 
 | Campo | Contenido |
 | --- | --- |
-| Estado | Vigente desde la versión 0.50.0, 26 de noviembre de 2026 |
-| Decisión | [ADR-060](../adr/adr-060.md), que reemplaza a [ADR-049](../adr/adr-049.md) |
+| Estado | Vigente desde la versión 0.54.0, 28 de noviembre de 2026 |
+| Decisión | [ADR-064](../adr/adr-064.md), que reemplaza a [ADR-060](../adr/adr-060.md) |
 | Imágenes | [Imágenes del producto](imagenes.md) |
 
 ## Color
 
-Los valores viven en `frontend/src/styles/tokens.css`, la única fuente de la paleta. El sitio público, el acceso y el espacio de trabajo la heredan. Una prueba (`tokens.test.ts`) falla si un `var(--nombre)` no tiene definición, si un valor cambia sin pasar por el ADR o si un par de texto y fondo baja de 4,5:1.
+Los valores viven en `frontend/src/styles/tokens.css`, la única fuente de la paleta. El sitio público, el acceso y el espacio de trabajo la heredan. Una prueba (`tokens.test.ts`) falla si un `var(--nombre)` no tiene definición, si un valor cambia sin pasar por el ADR, si un par de texto y fondo baja de 4,5:1 o si en el modo oscuro la tarjeta y el filete dejan de distinguirse del lienzo.
 
 | Token | Claro | Oscuro | Uso |
 | --- | --- | --- | --- |
-| `--paper` | `#F6F1FB` | `#121016` | Lienzo: una lavanda suave, nunca blanco plano |
-| `--paper-raised` | `#FFFFFF` | `#1A1720` | Tarjetas, paneles y campos, que se levantan sobre la lavanda |
-| `--paper-sunken` | `#EFE7F8` | `#0D0B10` | Superficies hundidas y secundarias |
-| `--paper-warm` | `#FBF5EA` | `#16121C` | Crema de las bandas que alternan con la lavanda |
-| `--ink-900` | `#55278A` | `#7A52B8` | Violeta tinta: marca y acción principal |
-| `--ink-700` | `#3F1C69` | `#6A44A6` | Violeta profundo para contraste y estados activos |
-| `--seal`, `--seal-line` | `#7A5A22`, `#D9C69C` | `#D4B06A`, `#5C4A27` | Latón: solo donde hay sello, custodia o un detalle de marca |
-| `--text`, `--text-2`, `--text-3` | `#16131C`, `#4A4553`, `#6B6575` | tonos claros equivalentes | Texto, AA o mejor sobre las tres superficies |
-| `--ok`, `--warn`, `--err` | `#1F6B4A`, `#8A5A18`, `#9B2226` | `#74D3A3`, `#E8BB6F`, `#FF9499` | Estados, siempre acompañados de texto |
+| `--paper` | `#F7F6F0` | `#13241E` | Lienzo: marfil claro; en el oscuro, verde bosque que no llega al negro |
+| `--paper-raised` | `#FFFFFF` | `#1D3029` | Tarjetas, paneles y campos, un escalón por encima del lienzo |
+| `--paper-sunken` | `#ECEEE6` | `#182A23` | Superficies hundidas y secundarias |
+| `--canvas-app` | `#F2F4EE` | `#0F1D18` | Lienzo del espacio de trabajo |
+| `--ink-900` | `#0B6E4F` | `#0E7D5B` | Esmeralda: marca y acción principal |
+| `--ink-700` | `#08573F` | `#0B6A4D` | Esmeralda profundo: el botón al apuntarlo y superficies de marca |
+| `--brand-text` | `#0A6448` | `#6EDBB0` | Esmeralda como texto; verde menta en el oscuro |
+| `--seal`, `--seal-line` | `#86610F`, `#E3C98C` | `#E0C070`, `#6E5D2B` | Oro: solo donde hay sello, custodia o algo de valor |
+| `--wash-menta`, `--wash-oro`, `--wash-salvia` | `#DFF0E7`, `#F5ECD5`, `#E6EEDD` | `#1A3D32`, `#2B2C19`, `#1D3529` | Ambientes de color de cada sección |
+| `--text`, `--text-2`, `--text-3` | `#13201B`, `#3E4D46`, `#56645E` | `#F1F7F3`, `#CFE0D8`, `#A9BFB5` | Texto, AA o mejor sobre todas las superficies |
+| `--ok`, `--warn`, `--err` | `#1F6B4A`, `#8A5A18`, `#9B2226` | `#7FD1A6`, `#E8BB6F`, `#FF9A9F` | Estados, siempre acompañados de texto |
 
-La psicología del color es deliberada: el violeta tinta es la firma (autoridad y criterio), la lavanda y la crema son sus versiones más claras y dan calma sin el frío del blanco, y el latón, el color del sello, marca lo que quedó guardado. Entre una banda y otra el color pasa con un degradado, sin cortes.
+La psicología del color es deliberada. El esmeralda es el color de la calma, el equilibrio y la confianza, y casi ningún programa jurídico lo usa; el oro dice que lo guardado tiene valor; el marfil cansa menos que el blanco. Cada sección de la portada toma su ambiente (menta, oro o salvia) con degradados lineales que nacen y terminan en el papel, así la página cambia de tono sin cortes. No se usan halos ni degradados radiales.
 
 ## Tipografía
 
 | Familia | Uso |
 | --- | --- |
-| Newsreader | Títulos del sitio, títulos de cada pantalla y panel del espacio de trabajo, cifras y el comprobante en PDF |
-| Geist | Interfaz, texto corrido, formularios y navegación |
-| Geist Mono | Radicados, números de comprobante y valores técnicos |
+| Bodoni Moda | Títulos, cifras, precios y números de apartados, con tamaño óptico |
+| Schibsted Grotesk | Interfaz, texto corrido, formularios y navegación |
+| Geist Mono | Radicados, huellas, números de comprobante y valores técnicos |
 
-En el espacio de trabajo, una regla de especificidad cero (`.main :where(h1, h2)` en `AppShell.module.css`) pone en Newsreader cada título, así ninguna pantalla queda con otra voz.
+El texto se dibuja con interletraje, tamaño óptico y `font-synthesis: none`, para que el navegador nunca imite una negrita o una cursiva. Las cifras son proporcionales: en Schibsted Grotesk la variante tabular también ensancha la coma y el punto. Las tres fuentes se alojan con el producto en subconjunto latino, con respaldos de métricas calculadas para que la página no salte al cargarlas.
 
 ## Marca
 
-El logo es el emblema aprobado: un ojo con la pupila de latón dentro de un anillo de 64 marcas, por los 64 caracteres de una huella SHA-256, con una banda de guilloché. Toda la geometría sale de `frontend/src/brand/geometria.ts`, y `frontend/scripts/marca.mjs` genera los archivos.
+El símbolo es la lechuza de Atenea, que presidió el primer juicio con jurado del mito griego, en el Areópago: una ceja en V que termina en dos penachos y baja hasta el pico, dos ojos en anillo y una sola pupila de oro. Toda la geometría sale de `frontend/src/brand/geometria.ts`, y `frontend/scripts/marca.mjs` genera los archivos. El logotipo es la palabra ALETHEIA en Bodoni Moda convertida en contornos por `frontend/scripts/logotipo.py`; se pinta con una máscara CSS, así toma el color del texto y no suma JavaScript.
 
 | Versión | Dónde va | Archivo |
 | --- | --- | --- |
-| Emblema completo | Portada del ingreso, imágenes para compartir | `public/brand/emblema.svg`, `emblema-oscuro.svg` |
-| Emblema reducido (anillo, 32 marcas, guilloché, ojo y pupila) | Menú, íconos instalables, logo de los correos y comprobante en PDF | `public/brand/symbol-dark.svg`, `symbol-dark-mode.svg`, `symbol-white.svg`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `public/email/logo-claro.png` |
-| Emblema mínimo (círculo, aro de latón y ojo) | Pestaña del navegador a 16 y 32 px | `public/favicon.svg`, `favicon.png`, `favicon.ico` |
-| Logotipo | Junto al emblema en el menú y el pie; en celulares angostos queda el emblema solo | componente `Logotipo` |
+| Sello (la lechuza en el anillo de 64 marcas de la huella) | Portada del ingreso, imágenes para compartir | `public/brand/emblema.svg`, `emblema-oscuro.svg` |
+| Símbolo | Menú y encabezado: esmeralda en el claro, menta en el oscuro, marfil sobre fotos | `public/brand/symbol-dark.svg`, `symbol-dark-mode.svg`, `symbol-white.svg` |
+| Ícono | La lechuza marfil sobre esmeralda: favicon, íconos instalables y logo de los correos | `public/favicon.svg`, `favicon.png`, `favicon.ico`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `public/email/logo-claro.png` |
+| Logotipo | Junto al símbolo en el menú y el pie | `public/brand/logotipo.svg` y componente `Logotipo` |
 
-Los enlaces a íconos, al manifiesto y a la marca llevan `?v=5`; las capturas del producto, `?v=6`. Al cambiar un archivo con el mismo nombre se sube ese número, porque el navegador guarda `/brand` y `/media` una semana.
+Los enlaces a íconos, al manifiesto y a la marca llevan `?v=7`; las capturas del producto, `?v=7`, y las fotografías, `?v=2`. Al cambiar un archivo con el mismo nombre se sube ese número, porque el navegador guarda `/brand` y `/media` una semana.
 
 ## Imágenes
 
-Fotografía editorial de abogados en su trabajo (reuniones con clientes, equipos, acuerdos y la ciudad) y capturas reales del producto. El detalle de cada foto, su autor y su licencia está en [Imágenes del producto](imagenes.md).
+Fotografía editorial de abogados en su trabajo y, al pie, una biblioteca antigua con bustos de mármol. Ninguna página repite foto. El detalle de cada foto, su autor y su licencia está en [Imágenes del producto](imagenes.md).
 
 ## Movimiento
 
 | Elemento | Comportamiento |
 | --- | --- |
-| Portada | El texto entra escalonado y la foto se acerca despacio al cargar. |
-| Secciones | Aparecen al entrar en pantalla (`Reveal`); las cifras cuentan de cero a su valor solo con CSS. |
+| Portada | Un telón esmeralda se retira y el título sube detrás de una máscara; la foto se acerca despacio. Si la página llegó prerenderizada, las animaciones retoman el punto en que iban al montarse. |
+| Secciones | Los títulos suben desde un borde, las imágenes se despliegan desde el centro y los rótulos trazan un filete de oro al entrar en pantalla. |
 | Cinta de áreas del derecho | Se desplaza sola y se pausa al pasar el puntero (WCAG 2.2.2). |
-| Recorrido del producto | La captura y su texto aparecen con un fundido al cambiar de pestaña. |
-| Tarjetas y fotos | Se elevan y la foto se acerca al pasar el puntero. |
-| Movimiento reducido | Con `prefers-reduced-motion` todo queda quieto; la cinta muestra sus áreas completas en una línea. |
+| Botones y campos | El botón principal se llena de un esmeralda más profundo de izquierda a derecha; bajo el campo activo se dibuja una línea de marca. |
+| Medallones | Al apuntar la fila o la tarjeta, el medallón se llena de esmeralda y el ícono gira apenas. |
+| Espacio de trabajo | Las cifras de los indicadores suben desde una máscara al aparecer el panel. |
+| Movimiento reducido | Con `prefers-reduced-motion` todo queda quieto, también si se pide con la página abierta. |
 
-Todo el movimiento de la portada es CSS: no suma JavaScript a la carga inicial.
+Todo el movimiento es CSS: no suma JavaScript a la carga inicial.
 
 ## Componentes
 
 | Elemento | Aplicación |
 | --- | --- |
-| Menú del sitio | Píldora de vidrio que flota separada del borde, gana fondo y sombra al bajar y lleva dentro la línea de lectura. Incluye «Comprobar un archivo». |
+| Menú del sitio | Píldora de vidrio que flota separada del borde; cada enlace traza un subrayado al apuntarlo. Incluye «Comprobar un archivo». |
 | Botón | Primario, secundario, de texto o de peligro, planos, sin halo. |
-| Campo | Etiqueta persistente, borde que toma la tinta al pasar el puntero, foco visible y error con una sacudida corta. |
-| Tarjeta | Blanca sobre la lavanda, radio de 20 a 28 px y sombra con tinte violeta. |
-| Aviso | Filete del color de su tono sobre un tinte suave, en claro y en oscuro. |
-| Aviso de cookies | Tarjeta flotante en la esquina inferior izquierda; en celular, del ancho de la pantalla con margen. |
-| Acceso | Foto bajo la tinta de la marca a la izquierda y el formulario a la derecha. Crear la cuenta con correo tiene el mismo peso que Google. |
-| Espacio de trabajo | El inicio abre con una bienvenida sobre una foto; las pestañas del caso son Historial, Equipo, Tareas y plazos, Notas, Pruebas, Portal del cliente y Expediente. |
-| Correo | Una columna, franja de tinta con filete de latón y logo del emblema. |
-| Comprobante de pago | PDF A4 con Geist, Newsreader y Geist Mono incrustadas, el emblema, una franja de resumen y el total sobre tinta. |
+| Campo | Etiqueta persistente que toma el color de la marca, línea bajo el campo activo, foco visible y error con una sacudida corta. |
+| Medallón | Ícono en un anillo con punto de oro (`Medalla` e `IconTile`), en listas, indicadores y el índice legal. |
+| Planes | Precio en Bodoni, sello de oro en el recomendado y tarjeta que se eleva al apuntarla. |
+| Páginas legales | Encabezado con el ambiente de la marca, texto sobre una hoja con canto de oro y apartados numerados en Bodoni. |
+| Acceso | Foto bajo un velo verde noche a la izquierda y el formulario a la derecha. El registro empieza por correo y contraseña; Google es la segunda opción. |
+| Espacio de trabajo | Lienzo de menta a marfil, menú lateral de menta a salvia, bienvenida sobre una foto y cadena de custodia con canto de oro. |
+| Correo | Una columna, franja esmeralda con filete de oro y logo de la lechuza. |
+| Comprobante de pago | PDF A4 con Schibsted Grotesk, Bodoni Moda y Geist Mono incrustadas, la lechuza dibujada con trazos y los anillos del sello de fondo. |
 
 ## Verificación
 
 - Recorrer con teclado la navegación, las acciones, los formularios y los diálogos.
-- Revisar con Playwright y Microsoft Edge en escritorio (1440), tablet (834) y celular (390), en claro y en oscuro: contraste, controles sin nombre, desbordes y objetivos de menos de 24 px.
+- Revisar con Playwright y Microsoft Edge en escritorio (1440), tablet (834) y celular (390), en claro y en oscuro: contraste, controles sin nombre, desbordes, textos encimados y objetivos de menos de 24 px.
 - Ejecutar `pnpm lint`, `pnpm test` y `pnpm build` en `frontend`. La carga inicial de JavaScript no pasa de 120 kB comprimidos y la de CSS de 36 kB.

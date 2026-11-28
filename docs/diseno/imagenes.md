@@ -68,7 +68,7 @@ vuelvan a pedir.
 ## 4. Tipografías de los PDF
 
 El comprobante de pago se dibuja con reportlab, que solo incrusta TrueType estático. El sitio
-publica Geist, Newsreader y Geist Mono como WOFF2 variables, así que
+publica Schibsted Grotesk, Bodoni Moda y Geist Mono como WOFF2 variables, así que
 `backend/scripts/fuentes_pdf.py` toma esos mismos archivos de `frontend/node_modules`, fija el
 peso y el tamaño óptico de cada estilo y guarda los TTF en `backend/app/assets/fonts/`, junto a
 sus licencias OFL. Se corre solo cuando cambia la versión de las fuentes.
