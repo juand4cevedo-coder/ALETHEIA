@@ -18,7 +18,7 @@ type StatTileProps = {
 // trabajo (especificación de identidad, sección 6).
 export function StatTile({ label, value, note, icon }: StatTileProps) {
   return (
-    <div className={styles.tile}>
+    <div className={`${styles.tile} medalla-grupo`}>
       {icon && (
         <span className={styles.icon}>
           <IconTile icon={icon} />

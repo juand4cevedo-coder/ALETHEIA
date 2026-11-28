@@ -124,7 +124,7 @@
   color: var(--text);
   font-size: var(--font-size-ui);
   line-height: var(--line-height-ui);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 /* Acciones secundarias para conservar una copia del texto vigente. */
@@ -207,7 +207,7 @@
   font-family: var(--font-mono);
   font-size: var(--font-size-mono);
   line-height: 1;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 .keyPointTitle {
@@ -313,7 +313,7 @@
   font-family: var(--font-mono);
   font-size: var(--font-size-mono);
   line-height: var(--line-height-subtitle);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 .section:first-child .sectionNumber {

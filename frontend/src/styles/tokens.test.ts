@@ -20,7 +20,7 @@ const SEMANTIC_COLORS: Record<string, string> = {
   "--brass-400": "#E3C4C9",
   "--text": "#1B1714",
   "--text-2": "#4E463E",
-  "--text-3": "#685F55",
+  "--text-3": "#625A50",
   "--on-ink": "#FFFAF5",
   "--on-ink-2": "#F1DDE0",
   "--ok": "#1F6B4A",

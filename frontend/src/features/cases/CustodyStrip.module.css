@@ -41,7 +41,7 @@
 .value {
   color: var(--text);
   font-size: var(--font-size-subtitle);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   font-weight: 600;
   letter-spacing: var(--tracking-subtitle);
   line-height: var(--line-height-subtitle);

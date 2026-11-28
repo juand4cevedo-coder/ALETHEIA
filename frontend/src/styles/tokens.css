@@ -46,7 +46,7 @@
 
   --text: #1b1714;
   --text-2: #4e463e;
-  --text-3: #685f55;
+  --text-3: #625a50;
 
   --on-ink: #fffaf5;
   --on-ink-2: #f1dde0;
@@ -223,33 +223,33 @@
 /* Modo oscuro. Lo fija /theme.js en <html data-theme="dark"> antes de pintar, según la
    preferencia guardada o la del sistema. No invierte la marca: el burdeos se aclara a un rosa
    viejo para leerse sobre fondo oscuro y las superficies suben de tono en lugar de llevar sombra.
-   Tiene capas, no un solo color: el lienzo es un negro cálido, como cuero, las tarjetas suben un
+   Tiene capas, no un solo color: el lienzo es un espresso cálido, como cuero, sin llegar al negro, las tarjetas suben un
    escalón con un filete visible y un brillo de un píxel arriba, y las bandas que en el claro son
    lino aquí son nogal. El burdeos queda para la marca y la acción; el latón, para la integridad. */
 :root[data-theme="dark"] {
-  --paper: #13110f;
-  --paper-raised: #28221f;
-  --paper-sunken: #0d0b0a;
-  --paper-warm: #1b1613;
+  --paper: #1b1714;
+  --paper-raised: #2c2521;
+  --paper-sunken: #231e1a;
+  --paper-warm: #221c18;
 
-  --ink-900: #ab3a52;
+  --ink-900: #b5405a;
   --ink-700: #94304a;
-  --ink-500: #e8a3ae;
+  --ink-500: #f0b3bd;
 
-  --brand-text: #e8a3ae;
-  --brand-text-strong: #f4c9cf;
+  --brand-text: #f0b3bd;
+  --brand-text-strong: #f8d2d7;
 
-  --brass-600: #e8a3ae;
+  --brass-600: #f0b3bd;
   --brass-400: #f4c9cf;
 
-  --seal: #d6b370;
+  --seal: #e0bf80;
   --seal-strong: #e8cb93;
   --seal-tint: #2a2216;
   --seal-line: #5c4a27;
 
-  --text: #f3ede4;
-  --text-2: #c9bfb2;
-  --text-3: #a59a8c;
+  --text: #f7f1e8;
+  --text-2: #ddd3c6;
+  --text-3: #bcb0a1;
 
   --on-ink: #fffaf5;
   --on-ink-2: #f8e9eb;
@@ -258,8 +258,8 @@
   --warn: #e8bb6f;
   --err: #ff9a9f;
 
-  --line-control: #8d8274;
-  --ink-hairline: #463c35;
+  --line-control: #9a8e80;
+  --ink-hairline: #4b413a;
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 36px rgb(0 0 0 / 30%);
   --shadow-float: 0 4px 12px rgb(0 0 0 / 45%), 0 28px 70px rgb(0 0 0 / 52%);
@@ -267,14 +267,14 @@
   --brass-hairline:
     inset 0 1px 0 rgb(255 248 240 / 7%), inset 0 0 0 1px rgb(255 248 240 / 6%);
 
-  --canvas-app: #0f0d0c;
-  --tint-1: #261e1c;
-  --tint-2: #2f2220;
-  --tint-3: #3e2b2b;
-  --chrome: rgb(19 17 15 / 90%);
+  --canvas-app: #161210;
+  --tint-1: #2f2522;
+  --tint-2: #382a27;
+  --tint-3: #473130;
+  --chrome: rgb(27 23 20 / 90%);
   --scrim: rgb(6 4 3 / 68%);
   --scrim-soft: rgb(6 4 3 / 45%);
-  --surface-inverse: #0a0807;
+  --surface-inverse: #110e0c;
   --on-inverse: #fffaf5;
   --on-inverse-2: #bfb4a8;
   --err-tint: rgb(255 154 159 / 10%);

@@ -46,8 +46,24 @@ body {
   line-height: 1.6;
   color: var(--text);
   background: var(--paper);
+  /* Texto nítido: interletraje y ligaduras de la fuente, tamaño óptico según el cuerpo (Bodoni
+     engrosa sus trazos finos en tamaños pequeños) y nunca negritas ni cursivas imitadas por el
+     navegador, que deforman las letras. */
+  font-kerning: normal;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
+}
+
+/* En el modo claro el texto oscuro sobre marfil se dibuja con el suavizado del sistema, que da
+   trazos más llenos; el suavizado fino queda para el oscuro, donde el texto claro tiende a
+   engordar. */
+:root:not([data-theme="dark"]) body {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
 }
 
 h1,
@@ -72,9 +88,10 @@ a {
   text-decoration-skip-ink: auto;
 }
 
-/* Las cifras de una tabla se alinean en columna: todos los dígitos con el mismo ancho. */
+/* Las cifras de una tabla van alineadas a la línea, con ancho proporcional: en Schibsted Grotesk
+   la variante tabular también ensancha la coma y el punto, y separa «29.900» y «Laboral, Pérez». */
 table {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 /* Firefox atenúa el marcador de ejemplo por su cuenta; aquí lo controla el color del campo. */
