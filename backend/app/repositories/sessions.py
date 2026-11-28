@@ -25,8 +25,29 @@ def refresh_token_for_update(session: Session, token_hash: bytes) -> RefreshToke
     return session.scalar(statement)
 
 
+def lock_user_sessions(session: Session, user_id: uuid.UUID) -> None:
+    """Bloquea hasta el commit la fila de la persona para coordinar sus sesiones.
+
+    Toda renovación y toda revocación toman este bloqueo antes de tocar los tokens. Sin él, una
+    revocación que corre mientras se renueva la sesión ve la lista de tokens de antes de la
+    renovación y deja vivo el token recién emitido. FOR NO KEY UPDATE no frena las filas de
+    otras tablas que apuntan a la persona.
+    """
+    session.execute(select(User.id).where(User.id == user_id).with_for_update(key_share=True))
+
+
+def refresh_token_owner(session: Session, token_hash: bytes) -> uuid.UUID | None:
+    """La persona dueña de un token de renovación, sin bloquearlo, o None."""
+    return session.scalar(select(RefreshToken.user_id).where(RefreshToken.token_hash == token_hash))
+
+
 def revoke_family(session: Session, family_id: uuid.UUID, now: datetime.datetime) -> None:
-    """Revoca los tokens todavía vivos de una familia."""
+    """Revoca los tokens todavía vivos de una familia, con la persona bloqueada antes."""
+    owner = session.scalar(
+        select(RefreshToken.user_id).where(RefreshToken.family_id == family_id).limit(1)
+    )
+    if owner is not None:
+        lock_user_sessions(session, owner)
     statement = (
         update(RefreshToken)
         .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
@@ -47,6 +68,7 @@ def revoke_user_sessions(
     Con keep_family conserva esa sesión: al cambiar la contraseña se cierran las demás, no la
     de quien la cambió. Usa el índice de refresh_tokens.user_id.
     """
+    lock_user_sessions(session, user_id)
     conditions = [RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None)]
     if keep_family is not None:
         conditions.append(RefreshToken.family_id != keep_family)
