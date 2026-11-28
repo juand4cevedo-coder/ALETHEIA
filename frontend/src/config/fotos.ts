@@ -18,8 +18,12 @@ export type Foto =
   | "expediente"
   | "biblioteca";
 
+/** Versión de las fotografías: /media se guarda una semana en el navegador, así que al
+ * regenerarlas (otro color, otra nitidez) se sube este número para que se pidan de nuevo. */
+const VERSION_FOTOS = "?v=2";
+
 function fotoUrl(foto: Foto, ancho: number): string {
-  return `${CDN}/media/fotos/${foto}-${ancho}.webp`;
+  return `${CDN}/media/fotos/${foto}-${ancho}.webp${VERSION_FOTOS}`;
 }
 
 /** Atributos de una fotografía responsive. `sizes` dice cuánto ocupa en pantalla. */
