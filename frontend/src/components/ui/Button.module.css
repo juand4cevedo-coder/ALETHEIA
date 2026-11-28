@@ -64,10 +64,15 @@
   font-size: 15px;
 }
 
-/* Principal: tinta plena, sin halo. Un filete interior de un píxel más claro arriba le da
-   volumen de objeto sin que la luz se derrame fuera del botón. */
+/* Principal: burdeos pleno, sin halo. Un filete interior de un píxel más claro arriba le da
+   volumen de objeto sin que la luz se derrame fuera del botón. Al apuntarlo, un burdeos más
+   profundo lo recorre de izquierda a derecha, como la tinta que empapa el papel. */
 .primary {
   background-color: var(--ink-900);
+  background-image: linear-gradient(var(--ink-700), var(--ink-700));
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
   border-color: var(--ink-900);
   color: var(--on-ink);
   box-shadow:
@@ -76,8 +81,11 @@
 }
 
 .primary:hover:not(:disabled) {
-  background-color: var(--ink-700);
+  background-size: 100% 100%;
   border-color: var(--ink-700);
+  transition-duration:
+    var(--motion-base), var(--motion-base), var(--motion-base),
+    var(--motion-base), 420ms, 160ms;
   /* Al apuntarlo, el botón principal se separa del papel con una sombra de su mismo burdeos. */
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 14%),

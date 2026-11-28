@@ -161,10 +161,24 @@ svg [opacity="0.2"] {
    espacio de trabajo no lo usa: sus paneles entran enteros, con el título dentro. */
 @supports (animation-timeline: view()) {
   @media screen and (prefers-reduced-motion: no-preference) {
-    main:not([data-workspace]) section :is(h2, h2 + p, figure, [data-reveal]) {
+    main:not([data-workspace]) section :is(h2 + p, [data-reveal]) {
       animation: reveal-in linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 55%;
+    }
+
+    /* Los títulos suben detrás de un borde, como una línea que se levanta de la página. */
+    main:not([data-workspace]) section h2 {
+      animation: reveal-titulo linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+
+    /* Las imágenes se despliegan desde el centro hacia sus bordes. */
+    main:not([data-workspace]) section figure {
+      animation: reveal-imagen linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
     }
   }
 }
@@ -173,6 +187,27 @@ svg [opacity="0.2"] {
   from {
     opacity: 0;
     transform: translateY(28px);
+  }
+}
+
+@keyframes reveal-titulo {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.5em);
+  }
+  to {
+    clip-path: inset(-0.2em -0.1em -0.35em -0.1em);
+  }
+}
+
+@keyframes reveal-imagen {
+  from {
+    opacity: 0.4;
+    clip-path: inset(10% 8% 10% 8% round 28px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
   }
 }
 

@@ -90,3 +90,14 @@
     opacity: 1;
   }
 }
+
+/* Si la persona pide menos movimiento con la página ya abierta, el sello se completa al instante
+   aunque ya hubiera empezado a dibujarse. */
+@media (prefers-reduced-motion: reduce) {
+  .emblema :is(.trazo, .marcas path, .relleno, .pupila, .leyenda) {
+    animation: none !important;
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transform: none;
+  }
+}
