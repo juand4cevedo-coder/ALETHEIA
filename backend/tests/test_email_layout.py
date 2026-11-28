@@ -28,7 +28,7 @@ def test_el_boton_escapa_la_etiqueta_y_el_enlace() -> None:
 def test_el_correo_usa_fuentes_del_sistema_y_colores_de_la_marca() -> None:
     correo = _correo()
 
-    assert "background:#55278A" in correo
+    assert "background:#0B6E4F" in correo
     assert "Segoe UI" in correo
     assert "gradient" not in correo
     assert "shadow" not in correo

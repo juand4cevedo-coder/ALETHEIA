@@ -8,16 +8,16 @@ escapados; aquí solo se escapan el botón y su enlace.
 import html
 from typing import Final
 
-# La paleta Tinta violeta del sitio (ADR-060). El latón solo aparece en el filete bajo la franja
-# de tinta, como en el comprobante de pago; todos los textos pasan 4,5:1 sobre su fondo.
-_PAGE: Final = "#F6F3FA"
+# La paleta esmeralda y oro del sitio (ADR-064). El oro solo aparece en el filete bajo la franja
+# esmeralda, como en el comprobante de pago; todos los textos pasan 4,5:1 sobre su fondo.
+_PAGE: Final = "#F7F6F0"
 _CARD: Final = "#FFFFFF"
-_LINE: Final = "#E4DEEC"
-_TEXT: Final = "#17131F"
-_TEXT_2: Final = "#3F3949"
-_MUTED: Final = "#5D566A"
-_INK: Final = "#55278A"
-_BRASS: Final = "#D9B871"
+_LINE: Final = "#DDE4DC"
+_TEXT: Final = "#13201B"
+_TEXT_2: Final = "#3E4D46"
+_MUTED: Final = "#56645E"
+_INK: Final = "#0B6E4F"
+_BRASS: Final = "#C8962E"
 _ACTION: Final = _INK
 _ACTION_TEXT: Final = "#FFFFFF"
 _FONT: Final = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"

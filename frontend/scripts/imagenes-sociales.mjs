@@ -30,10 +30,10 @@ const fuente = (archivo) =>
   readFileSync(
     join(raiz, "node_modules/@fontsource-variable", archivo),
   ).toString("base64");
-const GEIST = fuente("geist/files/geist-latin-wght-normal.woff2");
-const NEWSREADER = fuente(
-  "newsreader/files/newsreader-latin-opsz-normal.woff2",
+const SCHIBSTED = fuente(
+  "schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2",
 );
+const BODONI = fuente("bodoni-moda/files/bodoni-moda-latin-opsz-normal.woff2");
 const marca = (archivo) =>
   readFileSync(join(raiz, "public/brand", archivo), "utf8");
 const SIMBOLO = marca("symbol-dark-mode.svg");
@@ -48,20 +48,20 @@ function escapar(texto) {
 }
 
 const ESTILO = `
-@font-face { font-family: Geist; src: url("${GEIST}") format("woff2-variations"); font-weight: 100 900; }
-@font-face { font-family: News; src: url("${NEWSREADER}") format("woff2-variations"); font-weight: 200 800; }
+@font-face { font-family: Schibsted; src: url("${SCHIBSTED}") format("woff2-variations"); font-weight: 400 900; }
+@font-face { font-family: Bodoni; src: url("${BODONI}") format("woff2-variations"); font-weight: 400 900; }
 * { margin: 0; box-sizing: border-box; }
-body { width: 1200px; height: 630px; background: #121016; color: #eeebf2; font-family: Geist, sans-serif; overflow: hidden; }
+body { width: 1200px; height: 630px; background: linear-gradient(120deg, transparent 45%, rgb(224 192 112 / 16%) 100%), linear-gradient(160deg, #0c2a20 0%, #13241e 55%, #0f1d18 100%); color: #f1f7f3; font-family: Schibsted, sans-serif; overflow: hidden; }
 .lienzo { position: relative; display: grid; grid-template-rows: auto 1fr auto; height: 100%; padding: 68px 80px 60px; }
-.emblema { position: absolute; right: -150px; top: 50%; width: 560px; height: 560px; transform: translateY(-50%); opacity: 0.45; }
+.emblema { position: absolute; right: -130px; top: 44%; width: 500px; height: 500px; transform: translateY(-50%); opacity: 0.32; }
 .emblema svg { width: 100%; height: 100%; }
 .marca { position: relative; display: flex; align-items: center; gap: 18px; }
 .marca > svg:first-child { width: 52px; height: 52px; }
-.marca > svg:last-child { height: 22px; width: auto; }
+.marca > svg:last-child { height: 26px; width: auto; }
 .texto { position: relative; align-self: center; display: grid; gap: 20px; max-width: 820px; }
-.etiqueta { color: #d9b871; font-size: 22px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
-h1 { font-family: News, serif; font-weight: 440; line-height: 1.06; letter-spacing: -0.018em; text-wrap: balance; font-variation-settings: "opsz" 72; }
-.pie { position: relative; display: flex; justify-content: space-between; color: #bdb7c6; font-size: 22px; border-top: 1px solid #2b2732; padding-top: 22px; }
+.etiqueta { color: #e0c070; font-size: 22px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+h1 { font-family: Bodoni, serif; font-weight: 500; line-height: 1.05; letter-spacing: -0.015em; text-wrap: balance; font-variation-settings: "opsz" 72; }
+.pie { position: relative; display: flex; justify-content: space-between; color: #cfe0d8; font-size: 22px; border-top: 1px solid #33493f; padding-top: 22px; }
 `;
 
 function pagina({ etiqueta, titulo }) {
