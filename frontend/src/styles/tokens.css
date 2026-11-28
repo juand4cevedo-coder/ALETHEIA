@@ -1,53 +1,55 @@
-/* Identidad vigente (ADR-060): Tinta violeta. Un violeta profundo de tinta de firma como marca,
-   latón para todo lo que es sello y custodia, y neutros con un matiz violeta muy bajo. Es la única paleta del
-   producto: el sitio público, el acceso y el espacio de trabajo la heredan de aquí y solo
-   ajustan fondos y radios. Los nombres vienen de la identidad anterior y se conservan para no
-   tocar cientos de reglas: ink es la marca (violeta), brass es su acento y paper son las
-   superficies. Un cambio de valor es un cambio de identidad: se documenta en el ADR-049. */
+/* Identidad vigente (ADR-064): burdeos, marfil y latón. El burdeos de las firmas con tradición
+   para la marca y la acción, el marfil del papel de expediente para las superficies y el latón del
+   sello para todo lo que es custodia e integridad. Es la única paleta del producto: el sitio
+   público, el acceso y el espacio de trabajo la heredan de aquí y solo ajustan fondos y radios.
+   Los nombres vienen de identidades anteriores y se conservan para no tocar cientos de reglas:
+   ink es la marca (burdeos), brass es su acento y paper son las superficies. Un cambio de valor
+   es un cambio de identidad: se documenta en el ADR-064. */
 :root {
-  /* Títulos editoriales en serif con tamaño óptico; la interfaz y el texto, en Geist. */
+  /* Títulos y cifras en Bodoni Moda, con tamaño óptico; la interfaz y el texto, en Schibsted
+     Grotesk. */
   --font-editorial:
-    "Newsreader Variable", "Newsreader Fallback", "Iowan Old Style", Georgia,
-    "Times New Roman", serif;
+    "Bodoni Moda Variable", "Bodoni Moda Fallback", Didot, "Bodoni 72", Georgia,
+    serif;
 
   /* Papel: la escala que sube y baja. La profundidad se lee por el tono, no por el borde. */
-  /* El modo claro no es blanco plano: el fondo es una lavanda muy suave y las tarjetas blancas
-     se levantan sobre él. --paper-warm es la crema de las bandas que alternan con la lavanda. */
-  --paper: #f6f1fb;
-  --paper-raised: #ffffff;
-  --paper-sunken: #efe7f8;
-  --paper-warm: #fbf5ea;
+  /* El modo claro no es blanco: el fondo es marfil y las tarjetas, papel de algodón que se
+     levanta sobre él. --paper-warm es el lino de las bandas que alternan con el marfil. */
+  --paper: #f7f3ec;
+  --paper-raised: #fffdf9;
+  --paper-sunken: #efe8dc;
+  --paper-warm: #f1e9dc;
 
   /* Marca: botón principal, enlaces y superficies de marca a sangre completa. */
-  --ink-900: #55278a;
-  --ink-700: #3f1c69;
-  --ink-500: #6c3fa8;
+  --ink-900: #6b1e2e;
+  --ink-700: #4e1421;
+  --ink-500: #8c2a3e;
 
-  /* Violeta como texto: enlaces, íconos activos y etiquetas de marca. Es el mismo de la marca
-     en el modo claro y uno más luminoso en el oscuro, donde el de relleno no alcanza 4,5 a 1. */
-  --brand-text: #55278a;
-  --brand-text-strong: #3f1c69;
-  /* Violeta oscuro sobre superficies que siguen blancas en los dos modos: el botón principal
-     invertido sobre una superficie de tinta. */
-  --brand-on-light: #3f1c69;
+  /* Burdeos como texto: enlaces, íconos activos y etiquetas de marca. Es el mismo de la marca
+     en el modo claro y un rosa viejo en el oscuro, donde el de relleno no alcanza 4,5 a 1. */
+  --brand-text: #6b1e2e;
+  --brand-text-strong: #4e1421;
+  /* Burdeos profundo sobre superficies que siguen claras en los dos modos: el botón principal
+     invertido sobre una superficie de marca. */
+  --brand-on-light: #4e1421;
 
   /* Acento: filetes, subrayados, anillo de foco y estado activo. */
-  --brass-600: #55278a;
-  --brass-400: #c9b3e8;
+  --brass-600: #6b1e2e;
+  --brass-400: #e3c4c9;
 
   /* Latón: el sello y la custodia. Solo donde hay un sello de tiempo, una cadena verificada o
      una marca de integridad; nunca como adorno. */
   --seal: #7a5a22;
   --seal-strong: #5e4518;
-  --seal-tint: #f6f0e3;
+  --seal-tint: #f4ecdc;
   --seal-line: #d9c69c;
 
-  --text: #16131c;
-  --text-2: #4a4553;
-  --text-3: #6b6575;
+  --text: #1b1714;
+  --text-2: #4e463e;
+  --text-3: #685f55;
 
-  --on-ink: #ffffff;
-  --on-ink-2: #e4d9f3;
+  --on-ink: #fffaf5;
+  --on-ink-2: #f1dde0;
 
   /* Los estados siempre van acompañados de texto: el color no es su único portador. */
   --ok: #1f6b4a;
@@ -55,8 +57,8 @@
   --err: #9b2226;
 
   --font-sans:
-    "Geist Variable", "Geist Fallback", system-ui, -apple-system, "Segoe UI",
-    Roboto, sans-serif;
+    "Schibsted Grotesk Variable", "Schibsted Grotesk Fallback", system-ui,
+    -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono:
     "Geist Mono Variable", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
@@ -120,26 +122,25 @@
   --dot-size: 6px;
 
   /* Contorno de todo lo que se puede tocar: 3 a 1 como mínimo contra las tres superficies de papel. */
-  --line-control: #7c7787;
+  --line-control: #877c6f;
 
   --ring-focus:
     0 0 0 1px var(--brass-600),
     0 0 0 4px color-mix(in srgb, var(--brass-600) 22%, transparent);
 
-  /* Sombras de dos capas con tinte violeta: una de contacto, corta y definida, y otra de
-     ambiente, larga y suave. El negro puro ensucia las superficies claras. */
-  /* Sombras cortas y neutras: la profundidad la da el tono de la superficie, no un halo. */
+  /* Sombras de dos capas con tinte de tierra: una de contacto, corta y definida, y otra de
+     ambiente, larga y suave. El negro puro ensucia el marfil. */
   --shadow-card:
-    0 1px 2px rgb(22 18 29 / 4%), 0 8px 24px -10px rgb(63 28 105 / 14%);
+    0 1px 2px rgb(40 24 16 / 5%), 0 10px 26px -12px rgb(60 30 20 / 16%);
   --shadow-float:
-    0 1px 2px rgb(22 18 29 / 5%), 0 10px 28px -8px rgb(22 18 29 / 12%),
-    0 36px 70px -28px rgb(85 39 138 / 24%);
-  /* Filete metálico de un píxel en el borde superior de las tarjetas elevadas. */
-  --brass-hairline: inset 0 0 0 1px rgb(22 19 28 / 6%);
+    0 1px 2px rgb(40 24 16 / 6%), 0 12px 30px -10px rgb(40 24 16 / 14%),
+    0 40px 74px -30px rgb(78 20 33 / 22%);
+  /* Filete de un píxel alrededor de las tarjetas elevadas. */
+  --brass-hairline: inset 0 0 0 1px rgb(40 24 16 / 7%);
 
   /* Filete de tinta: el separador decorativo entre filas y secciones, hermano del filete
      metálico. Nunca como contorno de algo que se toca; para eso está --line-control. */
-  --ink-hairline: #e6e3ec;
+  --ink-hairline: #e3d9ca;
 
   --motion-fast: 120ms;
   /* Estados de control: color y borde. */
@@ -192,93 +193,92 @@
 
   /* Superficies con nombre propio. Cada una tiene su valor en el modo oscuro, más abajo, así
      que ningún componente escribe un color a mano. */
-  /* Lienzo del espacio de trabajo: un gris apenas más bajo que el papel de las tarjetas. */
-  --canvas-app: #f6f5f8;
-  /* Tintes violeta para filas resaltadas, menús y bloques secundarios, de más suave a más
+  /* Lienzo del espacio de trabajo: el marfil, apenas más bajo que el papel de las tarjetas. */
+  --canvas-app: #f5f0e7;
+  /* Tintes de burdeos para filas resaltadas, menús y bloques secundarios, de más suave a más
      marcado. */
-  --tint-1: #f7f4fb;
-  --tint-2: #efe9f6;
-  --tint-3: #e2d8ef;
+  --tint-1: #f8f0ea;
+  --tint-2: #f2e3df;
+  --tint-3: #e8d0cd;
   /* Encabezados fijos: el papel casi opaco para que el contenido que pasa por debajo se lea
      como movimiento y no como texto. */
-  --chrome: rgb(255 255 255 / 94%);
+  --chrome: rgb(255 253 249 / 94%);
   /* Velo de los diálogos y paneles. */
-  --scrim: rgb(18 12 28 / 52%);
-  --scrim-soft: rgb(18 12 28 / 22%);
+  --scrim: rgb(27 16 12 / 52%);
+  --scrim-soft: rgb(27 16 12 / 22%);
   /* Pie del sitio público: la única superficie siempre oscura. */
-  --surface-inverse: #121016;
-  --on-inverse: #ffffff;
-  --on-inverse-2: #c9c9c9;
+  --surface-inverse: #15100e;
+  --on-inverse: #fffaf5;
+  --on-inverse-2: #cfc5ba;
   /* Acciones destructivas: el rojo de error a baja intensidad como fondo. */
   --err-tint: rgb(155 34 38 / 8%);
   --ok-tint: rgb(31 107 74 / 10%);
   --warn-tint: rgb(138 90 24 / 10%);
   /* Profundidad de la tarjeta al apuntarla. */
-  --shadow-lift: 0 2px 6px rgb(22 19 28 / 6%), 0 14px 32px rgb(22 19 28 / 10%);
+  --shadow-lift: 0 2px 6px rgb(40 24 16 / 7%), 0 16px 34px rgb(60 30 20 / 12%);
 
   color-scheme: light;
 }
 
 /* Modo oscuro. Lo fija /theme.js en <html data-theme="dark"> antes de pintar, según la
-   preferencia guardada o la del sistema. No invierte la marca: el violeta se aclara para
-   leerse sobre fondo oscuro y las superficies suben de tono en lugar de llevar sombra. */
-/* Modo oscuro con capas, no un solo color: el lienzo es grafito casi neutro, las tarjetas suben
-   un escalón con un filete visible y un brillo de un píxel arriba, y las bandas que en el claro
-   son crema aquí son grafito cálido. El violeta queda para la marca y la acción; el latón del
-   sello, para la integridad. */
+   preferencia guardada o la del sistema. No invierte la marca: el burdeos se aclara a un rosa
+   viejo para leerse sobre fondo oscuro y las superficies suben de tono en lugar de llevar sombra.
+   Tiene capas, no un solo color: el lienzo es un negro cálido, como cuero, las tarjetas suben un
+   escalón con un filete visible y un brillo de un píxel arriba, y las bandas que en el claro son
+   lino aquí son nogal. El burdeos queda para la marca y la acción; el latón, para la integridad. */
 :root[data-theme="dark"] {
-  --paper: #121115;
-  --paper-raised: #23212a;
-  --paper-sunken: #0c0b0e;
-  --paper-warm: #17140f;
+  --paper: #13110f;
+  --paper-raised: #28221f;
+  --paper-sunken: #0d0b0a;
+  --paper-warm: #1b1613;
 
-  --ink-900: #7a52b8;
-  --ink-700: #6a44a6;
-  --ink-500: #c4a9ee;
+  --ink-900: #ab3a52;
+  --ink-700: #94304a;
+  --ink-500: #e8a3ae;
 
-  --brand-text: #c4a9ee;
-  --brand-text-strong: #ddcbf7;
+  --brand-text: #e8a3ae;
+  --brand-text-strong: #f4c9cf;
 
-  --brass-600: #c4a9ee;
-  --brass-400: #ddcbf7;
+  --brass-600: #e8a3ae;
+  --brass-400: #f4c9cf;
 
-  --seal: #d4b06a;
-  --seal-strong: #e6c88b;
-  --seal-tint: #2a2416;
+  --seal: #d6b370;
+  --seal-strong: #e8cb93;
+  --seal-tint: #2a2216;
   --seal-line: #5c4a27;
 
-  --text: #eeebf2;
-  --text-2: #bdb7c6;
-  --text-3: #9d96a8;
+  --text: #f3ede4;
+  --text-2: #c9bfb2;
+  --text-3: #a59a8c;
 
-  --on-ink: #ffffff;
-  --on-ink-2: #f3eefa;
+  --on-ink: #fffaf5;
+  --on-ink-2: #f8e9eb;
 
-  --ok: #74d3a3;
+  --ok: #7fd1a6;
   --warn: #e8bb6f;
-  --err: #ff9499;
+  --err: #ff9a9f;
 
-  --line-control: #807a8b;
-  --ink-hairline: #3b3845;
+  --line-control: #8d8274;
+  --ink-hairline: #463c35;
 
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 36px rgb(0 0 0 / 28%);
-  --shadow-float: 0 4px 12px rgb(0 0 0 / 45%), 0 28px 70px rgb(0 0 0 / 50%);
-  --shadow-lift: 0 2px 6px rgb(0 0 0 / 40%), 0 22px 48px rgb(0 0 0 / 40%);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 36px rgb(0 0 0 / 30%);
+  --shadow-float: 0 4px 12px rgb(0 0 0 / 45%), 0 28px 70px rgb(0 0 0 / 52%);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 40%), 0 22px 48px rgb(0 0 0 / 42%);
   --brass-hairline:
-    inset 0 1px 0 rgb(255 255 255 / 7%), inset 0 0 0 1px rgb(255 255 255 / 6%);
+    inset 0 1px 0 rgb(255 248 240 / 7%), inset 0 0 0 1px rgb(255 248 240 / 6%);
 
-  --canvas-app: #0e0d11;
-  --tint-1: #211d29;
-  --tint-2: #282133;
-  --tint-3: #352b45;
-  --chrome: rgb(17 16 21 / 90%);
-  --scrim: rgb(5 3 8 / 68%);
-  --scrim-soft: rgb(5 3 8 / 45%);
-  --surface-inverse: #09080b;
-  --on-inverse: #ffffff;
-  --on-inverse-2: #b9b2c2;
-  --err-tint: rgb(255 148 153 / 10%);
-  --ok-tint: rgb(116 211 163 / 10%);
+  --canvas-app: #0f0d0c;
+  --tint-1: #261e1c;
+  --tint-2: #2f2220;
+  --tint-3: #3e2b2b;
+  --chrome: rgb(19 17 15 / 90%);
+  --scrim: rgb(6 4 3 / 68%);
+  --scrim-soft: rgb(6 4 3 / 45%);
+  --surface-inverse: #0a0807;
+  --on-inverse: #fffaf5;
+  --on-inverse-2: #bfb4a8;
+  --err-tint: rgb(255 154 159 / 10%);
+  --ok-tint: rgb(127 209 166 / 10%);
   --warn-tint: rgb(232 187 111 / 12%);
 
   color-scheme: dark;

@@ -78,7 +78,7 @@
   background: linear-gradient(
     150deg,
     color-mix(in srgb, var(--ink-900) 16%, var(--paper)) 0%,
-    color-mix(in srgb, #c25e8a 9%, var(--paper)) 55%,
+    color-mix(in srgb, #b08a45 9%, var(--paper)) 55%,
     color-mix(in srgb, var(--seal-line) 32%, var(--paper)) 100%
   );
   perspective: 1600px;
@@ -147,8 +147,8 @@
   object-position: top;
   border-radius: 0 0 16px 16px;
   box-shadow:
-    0 1px 2px rgb(22 18 29 / 6%),
-    0 40px 80px -32px rgb(63 28 105 / 45%);
+    0 1px 2px rgb(40 24 16 / 6%),
+    0 40px 80px -32px rgb(78 20 33 / 45%);
   animation: aparecer-captura 600ms var(--ease-out) both;
 }
 

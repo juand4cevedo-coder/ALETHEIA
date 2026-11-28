@@ -6,15 +6,13 @@ import { Field } from "../components/ui/Field.tsx";
 import { CandadoIcon, CorreoIcon } from "../components/ui/icons.tsx";
 import { LEGAL_VERSION } from "../config/legal.ts";
 import { ROUTES } from "../config/routes.ts";
-import { TRIAL_DAYS } from "../config/site.ts";
+import { SITE_URL, TRIAL_DAYS, pageTitle } from "../config/site.ts";
 import { AccountTypeChoice } from "../features/auth/AccountTypeChoice.tsx";
 import { LegalConsent } from "../features/auth/LegalConsent.tsx";
 import { SocialAccess } from "../features/auth/SocialAccess.tsx";
 import type { AccountType } from "../features/auth/signUp.ts";
 import { CATALOGO_PUBLICADO } from "../features/billing/published.ts";
 import styles from "../features/auth/AccessScreen.module.css";
-import { CabeceraSeo } from "../seo/CabeceraSeo.tsx";
-import { PAGINAS } from "../seo/fichas.ts";
 
 const TITLE_ID = "titulo-registro";
 
@@ -70,7 +68,10 @@ export function SignUpPage() {
 
   return (
     <>
-      <CabeceraSeo meta={PAGINAS.registro} />
+      {/* La ficha de /registro es la del registro con correo; esta variante se enlaza desde ahí y
+          su canónica apunta a la principal. */}
+      <title>{pageTitle("Crear la cuenta con Google")}</title>
+      <link rel="canonical" href={`${SITE_URL}${ROUTES.signUp}`} />
 
       <div className={styles.screen}>
         <header className={styles.intro}>
@@ -157,10 +158,7 @@ export function SignUpPage() {
           <span>o</span>
         </div>
         <div className={styles.wide}>
-          <ButtonLink
-            to={ROUTES.signUp + location.search}
-            variant="secondary"
-          >
+          <ButtonLink to={ROUTES.signUp + location.search} variant="secondary">
             <CorreoIcon size={18} aria-hidden="true" />
             Crear la cuenta con correo y contraseña
           </ButtonLink>

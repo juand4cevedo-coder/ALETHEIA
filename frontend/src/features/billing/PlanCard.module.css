@@ -136,7 +136,7 @@
   display: none;
 }
 
-/* En la tarjeta recomendada, el fondo ya es oscuro o violeta: el botón principal se invierte para
+/* En la tarjeta recomendada, el fondo ya es oscuro o burdeos: el botón principal se invierte para
    no perderse contra él. */
 .card[data-recommended] .action a {
   border-color: var(--on-ink);

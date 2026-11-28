@@ -7,22 +7,22 @@ import { describe, expect, it } from "vitest";
 // Se lee del disco: en las pruebas, Vite entrega vacío todo CSS importado, incluso con ?raw.
 const tokensCss = readFileSync(join(import.meta.dirname, "tokens.css"), "utf8");
 
-// Colores semánticos de la identidad vigente (ADR-049). Un cambio de valor aquí es un cambio de
+// Colores semánticos de la identidad vigente (ADR-064). Un cambio de valor aquí es un cambio de
 // identidad y debe pasar antes por ese registro.
 const SEMANTIC_COLORS: Record<string, string> = {
-  "--paper": "#F6F1FB",
-  "--paper-raised": "#FFFFFF",
-  "--paper-sunken": "#EFE7F8",
-  "--ink-900": "#55278A",
-  "--ink-700": "#3F1C69",
-  "--ink-500": "#6C3FA8",
-  "--brass-600": "#55278A",
-  "--brass-400": "#C9B3E8",
-  "--text": "#16131C",
-  "--text-2": "#4A4553",
-  "--text-3": "#6B6575",
-  "--on-ink": "#FFFFFF",
-  "--on-ink-2": "#E4D9F3",
+  "--paper": "#F7F3EC",
+  "--paper-raised": "#FFFDF9",
+  "--paper-sunken": "#EFE8DC",
+  "--ink-900": "#6B1E2E",
+  "--ink-700": "#4E1421",
+  "--ink-500": "#8C2A3E",
+  "--brass-600": "#6B1E2E",
+  "--brass-400": "#E3C4C9",
+  "--text": "#1B1714",
+  "--text-2": "#4E463E",
+  "--text-3": "#685F55",
+  "--on-ink": "#FFFAF5",
+  "--on-ink-2": "#F1DDE0",
   "--ok": "#1F6B4A",
   "--warn": "#8A5A18",
   "--err": "#9B2226",
@@ -259,7 +259,7 @@ describe("legibilidad del modo oscuro", () => {
     ).toBeGreaterThanOrEqual(1.3);
   });
 
-  it("el texto sobre el violeta de relleno alcanza AA en los dos modos", () => {
+  it("el texto sobre el burdeos de relleno alcanza AA en los dos modos", () => {
     for (const ink of [declaredValue("--ink-900")!, darkValue("--ink-900")]) {
       expect(ratio("#ffffff", ink)).toBeGreaterThanOrEqual(4.5);
       expect(ratio(darkValue("--on-ink-2"), ink)).toBeGreaterThanOrEqual(4.5);

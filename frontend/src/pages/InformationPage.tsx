@@ -15,6 +15,7 @@ import { PAGINAS, paginaInformativa } from "../seo/fichas.ts";
 import { metaAyuda } from "../seo/contenidos.ts";
 import { EnterprisePage } from "./EnterprisePage.tsx";
 import { NotFoundPage } from "./NotFoundPage.tsx";
+import { Logotipo } from "../components/brand/Logotipo.tsx";
 import styles from "./EditorialPage.module.css";
 
 type Section = { title: string; text: string };
@@ -274,30 +275,37 @@ export function InformationPage() {
         <>
           <div className={styles.wordmarkSample}>
             <BrandMark size={80} />
-            <span>ALETHEIA</span>
+            <Logotipo alto={40} />
           </div>
           <div className={styles.prose}>
             <h2>El símbolo de ALETHEIA</h2>
             <p>
-              El símbolo es un ojo dentro de un recuadro de esquinas
-              redondeadas. El ojo expresa observación cuidadosa y búsqueda de
-              claridad; el iris, el punto exacto en que se fija la huella de
-              cada archivo. La versión violeta sirve sobre superficies claras y
-              la blanca sobre superficies de marca.
+              El símbolo es la lechuza de Atenea. En el mito griego, Atenea
+              presidió el primer juicio con jurado, en la colina del Areópago, y
+              la lechuza era su ave: ve en la oscuridad y no parpadea. La ceja
+              en V termina en dos penachos, los ojos son dos anillos y una sola
+              pupila es de latón, el color que en ALETHEIA marca el sello y la
+              integridad de cada archivo.
+            </p>
+            <p>
+              La versión en burdeos va sobre superficies claras; la de marfil,
+              sobre fondos oscuros, de marca o fotografías.
             </p>
             <h2>Uso del nombre</h2>
             <p>
-              Se escribe ALETHEIA. Mantenga el símbolo proporcionado, con un
-              espacio libre mínimo equivalente al ancho del iris y contraste
-              suficiente. No cambie sus proporciones ni añada sombras,
-              inclinaciones o elementos alrededor del recuadro.
+              Se escribe ALETHEIA, en mayúsculas. Deje alrededor del símbolo un
+              espacio libre igual al ancho de uno de sus ojos y cuide que
+              contraste con el fondo. No cambie sus proporciones ni sus colores,
+              no lo incline y no le agregue sombras ni marcos.
             </p>
-            <a href="/brand/symbol-white.svg" download="aletheia-blanco.svg">
-              Descargar símbolo blanco (SVG)
-            </a>
             <p>
               <a href="/brand/symbol-dark.svg" download="aletheia.svg">
-                Descargar símbolo violeta (SVG)
+                Descargar el símbolo en burdeos (SVG)
+              </a>
+            </p>
+            <p>
+              <a href="/brand/symbol-white.svg" download="aletheia-marfil.svg">
+                Descargar el símbolo en marfil (SVG)
               </a>
             </p>
           </div>

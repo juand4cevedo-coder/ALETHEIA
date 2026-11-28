@@ -19,22 +19,23 @@ describe("recursos de la marca", () => {
     "public/brand/symbol-dark-mode.svg",
     "public/brand/symbol-dark.svg",
     "public/brand/symbol-white.svg",
-  ])(
-    "%s usa el símbolo vectorial aprobado y sigue siendo escalable",
-    (path) => {
-      const svg = asset(path).toString("utf8");
-      expect(svg).toContain('data-brand="aletheia-eye"');
-      expect(svg).toMatch(/viewBox="0 0 64 64"/);
-      expect(svg).not.toMatch(/<svg[^>]+(?:width|height)=/);
-      expect(svg).not.toMatch(/<(?:image|script)|(?:href|src)="https?:\/\//);
-    },
-  );
-
-  it("conserva el mismo símbolo en el favicon", () => {
-    const svg = asset("public/favicon.svg").toString("utf8");
-    expect(svg).toContain('data-brand="aletheia-eye"');
-    expect(svg).toContain('data-variant="small"');
+  ])("%s usa la lechuza aprobada y sigue siendo escalable", (path) => {
+    const svg = asset(path).toString("utf8");
+    expect(svg).toContain('data-brand="aletheia-lechuza"');
     expect(svg).toMatch(/viewBox="0 0 64 64"/);
+    expect(svg).not.toMatch(/<svg[^>]+(?:width|height)=/);
+    expect(svg).not.toMatch(/<(?:image|script)|(?:href|src)="https?:\/\//);
+  });
+
+  it("el favicon es el ícono: la misma lechuza sobre burdeos", () => {
+    const svg = asset("public/favicon.svg").toString("utf8");
+    const simbolo = asset("public/brand/symbol-dark.svg").toString("utf8");
+    expect(svg).toContain('data-brand="aletheia-icono"');
+    expect(svg).toMatch(/viewBox="0 0 64 64"/);
+    expect(svg).toContain('fill="#6b1e2e"');
+    // La ceja de la lechuza es el mismo trazo en el favicon y en el símbolo.
+    const ceja = /<path d="(M3 [^"]+)"/.exec(simbolo)![1]!;
+    expect(svg).toContain(ceja);
   });
 
   it.each([
@@ -58,7 +59,7 @@ describe("recursos de la marca", () => {
     ) as {
       icons: { sizes: string; purpose?: string }[];
     };
-    expect(html).toContain('href="/favicon.ico?v=5"');
+    expect(html).toContain('href="/favicon.ico?v=6"');
     expect(html).toContain('sizes="180x180"');
     expect(manifest.icons).toEqual(
       expect.arrayContaining([

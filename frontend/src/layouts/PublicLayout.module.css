@@ -74,8 +74,8 @@
   to {
     background: color-mix(in srgb, var(--paper-raised) 92%, transparent);
     box-shadow:
-      0 1px 2px rgb(22 18 29 / 6%),
-      0 14px 36px -12px rgb(63 28 105 / 26%);
+      0 1px 2px rgb(40 24 16 / 6%),
+      0 14px 36px -12px rgb(78 20 33 / 26%);
   }
 }
 
@@ -93,7 +93,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--paper-raised) 88%, transparent);
   backdrop-filter: blur(18px) saturate(1.6);
-  box-shadow: 0 1px 2px rgb(22 18 29 / 4%);
+  box-shadow: 0 1px 2px rgb(40 24 16 / 4%);
   pointer-events: auto;
 }
 /* Símbolo y logotipo: el logotipo es un dibujo de trazos, así que no depende de la fuente. El
@@ -486,7 +486,7 @@
   bottom: -55%;
   width: min(1100px, 110vw);
   aspect-ratio: 1;
-  background: #d9b871;
+  background: #d6b370;
   opacity: 0.08;
   mask: url("/brand/grabado.svg") center / contain no-repeat;
   pointer-events: none;

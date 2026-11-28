@@ -1,6 +1,14 @@
 .logotipo {
   display: block;
   flex: none;
-  width: auto;
-  overflow: visible;
+  background: currentColor;
+  mask: url("/brand/logotipo.svg?v=6") center / 100% 100% no-repeat;
+}
+
+/* Con colores forzados el fondo se pierde: el logotipo toma el color del texto del sistema. */
+@media (forced-colors: active) {
+  .logotipo {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
 }
