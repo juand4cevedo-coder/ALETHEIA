@@ -65,7 +65,7 @@
 
 .counter {
   margin-left: auto;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 .breakdown {

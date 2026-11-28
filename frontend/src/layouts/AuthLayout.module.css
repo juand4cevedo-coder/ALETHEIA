@@ -19,15 +19,15 @@
   height: clamp(148px, 34vw, 220px);
   /* Panel de tinta con el emblema de la marca dibujándose y el grabado de fondo. El emblema
      se pinta en los colores del modo oscuro: el panel siempre es oscuro. */
-  --brand-text: #e4d9f3;
-  --seal: #d9b871;
-  background: #241338;
+  --brand-text: #f3ede4;
+  --seal: #d6b370;
+  background: #0c241b;
 }
 .visual::before {
   content: "";
   position: absolute;
   inset: -20%;
-  background: #e4d9f3;
+  background: #f3ede4;
   opacity: 0.06;
   mask: url("/brand/grabado.svg") center / cover no-repeat;
 }
@@ -55,7 +55,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #241338;
+  background: #0c241b;
   color: var(--on-ink);
 }
 
@@ -106,24 +106,55 @@
   letter-spacing: -0.018em;
   text-wrap: balance;
 }
+/* Lo que trae la prueba, como el índice de un expediente: cada punto con su número en Bodoni
+   y latón, entre filetes finos. Los puntos entran uno tras otro. */
 .trialList {
   display: grid;
-  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
+  counter-reset: punto;
   font-size: 16px;
   line-height: 1.5;
 }
 .trialList li {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-columns: 2.25rem minmax(0, 1fr);
   gap: var(--space-3);
-  align-items: start;
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+  counter-increment: punto;
+  animation: punto-entra 700ms var(--ease-out) both;
+  animation-delay: calc(500ms + var(--n, 0) * 110ms);
 }
-.trialList svg {
-  margin-top: 3px;
-  color: var(--on-ink-2);
+.trialList li:nth-child(2) {
+  --n: 1;
+}
+.trialList li:nth-child(3) {
+  --n: 2;
+}
+.trialList li:nth-child(4) {
+  --n: 3;
+}
+.trialList li::before {
+  content: counter(punto, decimal-leading-zero);
+  color: #e8cb93;
+  font-family: var(--font-editorial);
+  font-size: 20px;
+  font-style: italic;
+  line-height: 1;
+}
+@keyframes punto-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trialList li {
+    animation: none;
+  }
 }
 .trialNote {
   margin: 0;

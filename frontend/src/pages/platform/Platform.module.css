@@ -139,7 +139,7 @@
   color: var(--text);
   font-size: 30px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   letter-spacing: -0.025em;
   line-height: 1.1;
 }
@@ -205,7 +205,7 @@
   flex: none;
   color: var(--text-3);
   font-size: var(--font-size-support);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 .quiet {
@@ -254,7 +254,7 @@
   margin: 0;
   color: var(--text);
   font-weight: 650;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 .stats {
@@ -342,7 +342,7 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--font-size-ui);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   text-align: left;
 }
 
@@ -403,7 +403,7 @@
 }
 
 .number {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 .rowAction {
@@ -743,7 +743,7 @@
   color: var(--text);
   font-size: 32px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   letter-spacing: -0.025em;
   line-height: 1.1;
 }

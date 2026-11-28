@@ -42,16 +42,41 @@
   border-radius: var(--radius-sm);
 }
 
+/* La flecha va dentro de un círculo de filete: al abrir la pregunta gira y el círculo se llena
+   de esmeralda. La pregunta abierta, o la que se apunta, toma el color de la marca. */
 .chevron {
   flex: none;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  border: 1px solid var(--line-control);
+  border-radius: 50%;
   color: var(--text-2);
+  transition:
+    background-color var(--motion-base) var(--ease-standard),
+    border-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard);
+}
+
+.summary {
+  transition: color var(--motion-base) var(--ease-standard);
+}
+
+.summary:hover,
+.item[open] .summary {
+  color: var(--brand-text);
 }
 
 .summary:hover .chevron {
-  color: var(--text);
+  border-color: var(--ink-900);
+  color: var(--brand-text);
 }
 
 .item[open] .chevron {
+  border-color: var(--ink-900);
+  background: var(--ink-900);
+  color: var(--on-ink);
   transform: rotate(180deg);
 }
 
@@ -83,7 +108,11 @@
   }
 
   .chevron {
-    transition: transform var(--motion-fast) var(--ease-standard);
+    transition:
+      transform 420ms var(--ease-out),
+      background-color var(--motion-base) var(--ease-standard),
+      border-color var(--motion-base) var(--ease-standard),
+      color var(--motion-base) var(--ease-standard);
   }
 }
 

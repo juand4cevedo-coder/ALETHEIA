@@ -2,6 +2,7 @@ import { createBrowserRouter, type RouteObject } from "react-router";
 
 import { ROUTES } from "../config/routes.ts";
 import { CaseAccessGuard } from "./CaseAccessGuard.tsx";
+import { LegacySignUpRedirect } from "./LegacySignUpRedirect.tsx";
 import type { AuthSwitch } from "../layouts/AuthLayout.tsx";
 import { PublicLayout } from "../layouts/PublicLayout.tsx";
 import { HomePage } from "../pages/HomePage.tsx";
@@ -163,8 +164,9 @@ export const routes: RouteObject[] = [
             },
           },
           {
+            // El registro empieza por correo y contraseña; Google es la segunda opción.
             path: ROUTES.signUp.slice(1),
-            lazy: { Component: loadSignUpPage },
+            lazy: { Component: loadSignUpWithEmailPage },
             handle: {
               redirectSignedIn: true,
               authSwitch: {
@@ -176,7 +178,11 @@ export const routes: RouteObject[] = [
           },
           {
             path: ROUTES.signUpEmail.slice(1),
-            lazy: { Component: loadSignUpWithEmailPage },
+            element: <LegacySignUpRedirect />,
+          },
+          {
+            path: ROUTES.signUpGoogle.slice(1),
+            lazy: { Component: loadSignUpPage },
             handle: {
               redirectSignedIn: true,
               authSwitch: {

@@ -1,5 +1,5 @@
 // Genera los archivos de la marca en public/ a partir de src/brand/geometria.ts: el símbolo en
-// sus tres variantes, el emblema, el logotipo, los íconos PNG y el favicon.ico. Se corre a mano
+// sus tres variantes, el sello, el logotipo, los íconos PNG y el favicon.ico. Se corre a mano
 // cuando cambia la geometría y los archivos se versionan:
 //
 //   node scripts/marca.mjs
@@ -11,9 +11,10 @@ import { join, resolve } from "node:path";
 
 import {
   COLORES_MARCA as C,
-  emblemaSvg,
   grabadoSvg,
+  iconoSvg,
   logotipoSvg,
+  selloSvg,
   simboloSvg,
 } from "../src/brand/geometria.ts";
 
@@ -22,18 +23,19 @@ const publico = join(raiz, "public");
 mkdirSync(join(publico, "brand"), { recursive: true });
 
 const archivos = {
-  // El emblema reducido: tinta profunda con líneas de lavanda y latón, como el emblema completo.
-  "brand/symbol-dark.svg": simboloSvg(C.tintaProfunda, C.lavanda, C.laton),
-  // Modo oscuro: el círculo sube un tono para no perderse en el fondo casi negro.
-  "brand/symbol-dark-mode.svg": simboloSvg("#2e1a4f", C.lavanda, C.laton),
-  // Sobre fondos de color o fotos: círculo blanco con líneas de tinta.
-  "brand/symbol-white.svg": simboloSvg(C.papel, C.tinta, C.latonOscuro),
-  "brand/emblema.svg": emblemaSvg(C.tinta, C.latonOscuro),
-  "brand/emblema-oscuro.svg": emblemaSvg("#eeebf2", C.laton),
+  // La lechuza esmeralda con la pupila de oro, para el encabezado en el modo claro.
+  "brand/symbol-dark.svg": simboloSvg(C.esmeralda, C.oro),
+  // Modo oscuro: la lechuza en verde menta y el oro un tono más claro.
+  "brand/symbol-dark-mode.svg": simboloSvg(C.menta, C.oroClaro),
+  // Sobre fotos o fondos de color: marfil con la pupila de oro.
+  "brand/symbol-white.svg": simboloSvg(C.marfil, C.oroClaro),
+  "brand/emblema.svg": selloSvg(C.esmeralda, C.oro),
+  "brand/emblema-oscuro.svg": selloSvg(C.menta, C.oroClaro),
   "brand/logotipo.svg": logotipoSvg(C.tinta),
-  "brand/logotipo-blanco.svg": logotipoSvg(C.papel),
+  "brand/logotipo-blanco.svg": logotipoSvg(C.marfil),
   "brand/grabado.svg": grabadoSvg(),
-  "favicon.svg": simboloSvg(C.tintaProfunda, C.papel, C.laton, "small"),
+  // La pestaña: el ícono con poco margen, para que la lechuza ocupe lo más posible a 16 px.
+  "favicon.svg": iconoSvg({ margen: 4, radio: 12 }),
 };
 for (const [ruta, contenido] of Object.entries(archivos)) {
   writeFileSync(join(publico, ruta), contenido + "\n");
@@ -63,24 +65,16 @@ async function png(svg, tam, ruta, margen = 0) {
   });
 }
 
-// La pestaña usa la variante mínima; los íconos instalables, el emblema reducido.
+// La pestaña usa el ícono con poco margen; los íconos instalables, con el aire de un ícono de
+// aplicación. El de 512 es «maskable»: Android lo recorta en círculo, así que la lechuza queda dentro
+// del 80 % central.
 const simbolo = archivos["favicon.svg"];
-const emblema = archivos["brand/symbol-dark.svg"];
+const instalable = iconoSvg({ radio: 0 });
 await png(simbolo, 32, "favicon.png");
-await png(emblema, 192, "icon-192.png");
-await png(emblema, 512, "icon-512.png");
-// El ícono de iOS no admite transparencia: el emblema va sobre un cuadrado de tinta profunda, iOS
-// redondea las esquinas.
-await png(
-  emblema.replace(
-    '<circle cx="32" cy="32" r="31.5"',
-    '<rect width="64" height="64" fill="' +
-      C.tintaProfunda +
-      '"/><circle cx="32" cy="32" r="29"',
-  ),
-  180,
-  "apple-touch-icon.png",
-);
+await png(iconoSvg(), 192, "icon-192.png");
+await png(iconoSvg({ margen: 13, radio: 0 }), 512, "icon-512.png");
+// El ícono de iOS no admite transparencia ni esquinas propias: iOS las redondea.
+await png(instalable, 180, "apple-touch-icon.png");
 
 // favicon.ico con tres tamaños en PNG, el formato que aceptan todos los navegadores actuales.
 const tamanos = [16, 32, 48];
@@ -107,7 +101,7 @@ writeFileSync(
 );
 
 // Símbolo para los correos, cuadrado de 128 px: el texto del correo ya lleva el nombre.
-await png(emblema, 128, "email/logo-claro.png");
+await png(iconoSvg(), 128, "email/logo-claro.png");
 
 await navegador.close();
 console.log("Marca generada:", Object.keys(archivos).length, "SVG y los PNG");

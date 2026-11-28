@@ -1,0 +1,85 @@
+/* Medallón: el ícono en esmeralda con su segundo tono en latón, dentro de un anillo de un píxel y
+   otro interior separado por un aro de papel. El punto de latón arriba a la derecha es la pupila
+   de la lechuza: lo que ve. */
+.medalla {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--ink-900) 22%, var(--ink-hairline));
+  border-radius: 50%;
+  background: var(--paper-raised);
+  box-shadow:
+    inset 0 0 0 4px var(--paper-raised),
+    inset 0 0 0 5px color-mix(in srgb, var(--ink-900) 10%, transparent),
+    var(--shadow-card);
+  color: var(--brand-text);
+  --icon-duo: var(--seal);
+  --icon-duo-opacity: 0.55;
+  transition:
+    background-color 420ms var(--ease-out),
+    color 420ms var(--ease-out),
+    box-shadow 420ms var(--ease-out),
+    transform 520ms var(--ease-out);
+}
+
+.medalla::after {
+  content: "";
+  position: absolute;
+  top: 6%;
+  right: 6%;
+  width: 18%;
+  height: 18%;
+  border: 2px solid var(--paper-raised);
+  border-radius: 50%;
+  background: var(--seal);
+  transition: transform 520ms var(--ease-out);
+}
+
+.medalla svg {
+  transition: transform 520ms var(--ease-out);
+}
+
+/* Al apuntar la fila o la tarjeta que lo contiene, el medallón se llena y el ícono gira apenas,
+   como una moneda que se voltea a la luz. */
+@media (hover: hover) {
+  :is(li, a, :global(.medalla-grupo)):hover > .medalla,
+  :is(li, a, :global(.medalla-grupo)):hover .medalla {
+    background-color: var(--ink-900);
+    color: var(--on-ink);
+    box-shadow:
+      inset 0 0 0 4px var(--ink-900),
+      inset 0 0 0 5px rgb(255 255 255 / 22%),
+      var(--shadow-lift);
+    transform: translateY(-2px);
+    --icon-duo: var(--on-ink);
+    --icon-duo-opacity: 0.35;
+  }
+
+  :is(li, a, :global(.medalla-grupo)):hover .medalla svg {
+    transform: rotate(-8deg) scale(1.06);
+  }
+
+  :is(li, a, :global(.medalla-grupo)):hover .medalla::after {
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .medalla,
+  .medalla svg,
+  .medalla::after {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .medalla::after {
+    background: CanvasText;
+  }
+}
+
+/* En el oscuro la capa de latón baja para que el trazo del ícono se lea nítido. */
+:global(:root[data-theme="dark"]) .medalla {
+  --icon-duo-opacity: 0.32;
+}

@@ -14,7 +14,7 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-height) + var(--space-4));
   overflow-x: clip;
-  /* Controles nativos (casillas, selectores, barras) con el violeta de la marca. */
+  /* Controles nativos (casillas, selectores, barras) con el esmeralda de la marca. */
   accent-color: var(--ink-900);
   scrollbar-color: color-mix(in srgb, var(--ink-900) 38%, transparent)
     transparent;
@@ -46,8 +46,24 @@ body {
   line-height: 1.6;
   color: var(--text);
   background: var(--paper);
+  /* Texto nítido: interletraje y ligaduras de la fuente, tamaño óptico según el cuerpo (Bodoni
+     engrosa sus trazos finos en tamaños pequeños) y nunca negritas ni cursivas imitadas por el
+     navegador, que deforman las letras. */
+  font-kerning: normal;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
+}
+
+/* En el modo claro el texto oscuro sobre marfil se dibuja con el suavizado del sistema, que da
+   trazos más llenos; el suavizado fino queda para el oscuro, donde el texto claro tiende a
+   engordar. */
+:root:not([data-theme="dark"]) body {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
 }
 
 h1,
@@ -64,12 +80,55 @@ h3 {
   text-wrap: balance;
 }
 
-p {
-  text-wrap: pretty;
-}
-
 a {
   color: var(--brass-600);
+  /* Subrayado fino, separado de los descendentes y del color del enlace en todo el producto. */
+  text-decoration-thickness: max(1px, 0.06em);
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: auto;
+}
+
+/* Las cifras de una tabla van alineadas a la línea, con ancho proporcional: en Schibsted Grotesk
+   la variante tabular también ensancha la coma y el punto, y separa «29.900» y «Laboral, Pérez». */
+table {
+  font-variant-numeric: lining-nums proportional-nums;
+}
+
+/* Firefox atenúa el marcador de ejemplo por su cuenta; aquí lo controla el color del campo. */
+::placeholder {
+  opacity: 1;
+}
+
+/* La equis nativa de los buscadores es gris y cambia por navegador: la del producto usa el
+   color del texto secundario y el mismo trazo de los íconos. */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: 14px;
+  block-size: 14px;
+  background: var(--text-2);
+  mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linecap=%27round%27%3E%3Cpath d=%27M6 6l12 12M18 6L6 18%27/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  cursor: pointer;
+}
+
+/* Atajos de teclado (Ctrl K, Esc): una tecla, no texto suelto. */
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--ink-hairline);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--paper-sunken);
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: 0.78em;
+  font-weight: 500;
+}
+
+/* En el modo oscuro las fotos bajan un punto de brillo: sobre el grafito, una foto clara a
+   plena luz deslumbra y se come el texto de alrededor. */
+:root[data-theme="dark"] img:not([src$=".svg"]) {
+  filter: brightness(0.92) saturate(0.96);
 }
 
 /* Capa suave de los íconos duotone de Phosphor (la que trae opacity 0.2). Toma su color de
@@ -119,10 +178,24 @@ svg [opacity="0.2"] {
    espacio de trabajo no lo usa: sus paneles entran enteros, con el título dentro. */
 @supports (animation-timeline: view()) {
   @media screen and (prefers-reduced-motion: no-preference) {
-    main:not([data-workspace]) section :is(h2, h2 + p, figure, [data-reveal]) {
+    main:not([data-workspace]) section :is(h2 + p, [data-reveal]) {
       animation: reveal-in linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 55%;
+    }
+
+    /* Los títulos suben detrás de un borde, como una línea que se levanta de la página. */
+    main:not([data-workspace]) section h2 {
+      animation: reveal-titulo linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+
+    /* Las imágenes se despliegan desde el centro hacia sus bordes. */
+    main:not([data-workspace]) section figure {
+      animation: reveal-imagen linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
     }
   }
 }
@@ -131,6 +204,27 @@ svg [opacity="0.2"] {
   from {
     opacity: 0;
     transform: translateY(28px);
+  }
+}
+
+@keyframes reveal-titulo {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.5em);
+  }
+  to {
+    clip-path: inset(-0.2em -0.1em -0.35em -0.1em);
+  }
+}
+
+@keyframes reveal-imagen {
+  from {
+    opacity: 0.4;
+    clip-path: inset(10% 8% 10% 8% round 28px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
   }
 }
 

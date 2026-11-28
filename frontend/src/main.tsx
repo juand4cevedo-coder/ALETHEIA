@@ -33,19 +33,24 @@ function mount() {
       </StrictMode>,
     ),
   );
-  // La página ya estaba a la vista: sus animaciones de entrada no se repiten.
-  if (prerendered) finishEntranceAnimations(container);
+  // La página ya estaba a la vista y su entrada empezó con la primera pintura: los elementos que
+  // React acaba de montar retoman cada animación en el punto en que iba, sin repetirla ni
+  // cortarla en seco.
+  if (prerendered) resumeEntranceAnimations(container);
 }
 
-function finishEntranceAnimations(container: HTMLElement) {
+function resumeEntranceAnimations(container: HTMLElement) {
+  const firstPaint =
+    performance.getEntriesByName("first-paint")[0]?.startTime ?? 0;
+  const elapsed = Math.max(0, performance.now() - firstPaint);
   for (const animation of document.getAnimations()) {
     const target = (animation.effect as KeyframeEffect | null)?.target;
     if (animation.timeline !== document.timeline) continue;
     if (!(target instanceof Node) || !container.contains(target)) continue;
     try {
-      animation.finish();
+      animation.currentTime = elapsed;
     } catch {
-      // Una animación sin fin no se puede terminar; se deja como está.
+      // Una animación que no admite saltos se deja como está.
     }
   }
 }

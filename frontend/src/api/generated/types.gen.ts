@@ -4951,6 +4951,16 @@ export type GoogleLoginStartData = {
   url: "/api/v1/auth/google/login";
 };
 
+export type GoogleLoginStartErrors = {
+  /**
+   * El acceso con Google no está configurado en este despliegue.
+   */
+  503: Problem;
+};
+
+export type GoogleLoginStartError =
+  GoogleLoginStartErrors[keyof GoogleLoginStartErrors];
+
 export type GoogleLoginStartResponses = {
   /**
    * Successful Response
@@ -4970,6 +4980,10 @@ export type GoogleRegisterStartErrors = {
    * La solicitud tiene datos inválidos.
    */
   422: ValidationProblem;
+  /**
+   * El acceso con Google no está configurado en este despliegue.
+   */
+  503: Problem;
 };
 
 export type GoogleRegisterStartError =
@@ -4988,6 +5002,16 @@ export type GoogleLinkStartData = {
   query?: never;
   url: "/api/v1/auth/google/link";
 };
+
+export type GoogleLinkStartErrors = {
+  /**
+   * El acceso con Google no está configurado en este despliegue.
+   */
+  503: Problem;
+};
+
+export type GoogleLinkStartError =
+  GoogleLinkStartErrors[keyof GoogleLinkStartErrors];
 
 export type GoogleLinkStartResponses = {
   /**
@@ -5021,6 +5045,10 @@ export type GoogleCallbackErrors = {
    * La solicitud tiene datos inválidos.
    */
   422: ValidationProblem;
+  /**
+   * El acceso con Google no está configurado en este despliegue.
+   */
+  503: Problem;
 };
 
 export type GoogleCallbackError =

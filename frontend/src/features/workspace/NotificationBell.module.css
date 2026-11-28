@@ -49,7 +49,7 @@
   box-shadow: 0 0 0 2px var(--paper);
   color: var(--on-ink);
   font-size: 11px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   font-weight: 600;
   line-height: 1;
   animation: badge-in 320ms var(--ease-out);

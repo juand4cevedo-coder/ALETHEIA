@@ -1,12 +1,22 @@
+/* Ícono en medallón: el mismo lenguaje del sello y de Medalla.tsx. El suave es un círculo de
+   papel con un anillo fino, otro interior y el punto de latón de la pupila; el sólido es un
+   círculo esmeralda. Dentro de un elemento con la clase global `medalla-grupo`, al apuntarlo, el
+   suave se llena de esmeralda y el ícono gira apenas. */
 .tile {
+  position: relative;
   display: inline-grid;
   flex: none;
   place-items: center;
-  border-radius: 14px;
+  border-radius: 50%;
   transition:
-    background-color var(--motion-base) var(--ease-standard),
-    color var(--motion-base) var(--ease-standard),
-    transform var(--motion-base) var(--ease-out);
+    background-color 420ms var(--ease-out),
+    color 420ms var(--ease-out),
+    box-shadow 420ms var(--ease-out),
+    transform 520ms var(--ease-out);
+}
+
+.tile svg {
+  transition: transform 520ms var(--ease-out);
 }
 
 .tile[data-size="md"] {
@@ -17,19 +27,80 @@
 .tile[data-size="lg"] {
   width: 56px;
   height: 56px;
-  border-radius: 18px;
 }
 
 .tile[data-tone="soft"] {
-  background: color-mix(in srgb, var(--ink-900) 10%, var(--paper-raised));
+  border: 1px solid color-mix(in srgb, var(--ink-900) 22%, var(--ink-hairline));
+  background: var(--paper-raised);
+  box-shadow:
+    inset 0 0 0 3px var(--paper-raised),
+    inset 0 0 0 4px color-mix(in srgb, var(--ink-900) 10%, transparent);
   color: var(--brand-text);
+  --icon-duo: var(--seal);
+  --icon-duo-opacity: 0.5;
 }
 
-/* Sobre tinta, la capa suave del ícono pasa al latón: la misma pareja del símbolo. */
+.tile[data-tone="soft"]::after {
+  content: "";
+  position: absolute;
+  top: 4%;
+  right: 4%;
+  width: 22%;
+  height: 22%;
+  border: 2px solid var(--paper-raised);
+  border-radius: 50%;
+  background: var(--seal);
+  transition: transform 520ms var(--ease-out);
+}
+
+/* Sobre esmeralda, la capa suave del ícono pasa al latón: la misma pareja del símbolo. */
 .tile[data-tone="solid"] {
   --icon-duo: var(--seal-line);
   --icon-duo-opacity: 0.6;
 
   background: var(--ink-900);
   color: var(--on-ink);
+}
+
+@media (hover: hover) {
+  :global(.medalla-grupo):hover .tile[data-tone="soft"],
+  a:hover > .tile[data-tone="soft"] {
+    background-color: var(--ink-900);
+    box-shadow:
+      inset 0 0 0 3px var(--ink-900),
+      inset 0 0 0 4px rgb(255 255 255 / 22%);
+    color: var(--on-ink);
+    --icon-duo: var(--on-ink);
+    --icon-duo-opacity: 0.35;
+  }
+
+  :global(.medalla-grupo):hover .tile[data-tone="soft"] svg,
+  a:hover > .tile[data-tone="soft"] svg {
+    transform: rotate(-8deg) scale(1.06);
+  }
+
+  :global(.medalla-grupo):hover .tile[data-tone="soft"]::after,
+  a:hover > .tile[data-tone="soft"]::after {
+    border-color: var(--ink-900);
+    transform: scale(1.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .tile svg,
+  .tile::after {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .tile[data-tone="soft"]::after {
+    background: CanvasText;
+  }
+}
+
+/* En el oscuro la capa de latón baja para que el trazo del ícono se lea nítido. */
+:global(:root[data-theme="dark"]) .tile[data-tone="soft"] {
+  --icon-duo-opacity: 0.3;
 }

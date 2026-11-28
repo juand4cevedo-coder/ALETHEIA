@@ -3,18 +3,16 @@ import { Link, useLocation } from "react-router";
 
 import { ButtonLink } from "../components/ui/ButtonLink.tsx";
 import { Field } from "../components/ui/Field.tsx";
-import { CorreoIcon } from "../components/ui/icons.tsx";
+import { CandadoIcon, CorreoIcon } from "../components/ui/icons.tsx";
 import { LEGAL_VERSION } from "../config/legal.ts";
 import { ROUTES } from "../config/routes.ts";
-import { TRIAL_DAYS } from "../config/site.ts";
+import { SITE_URL, TRIAL_DAYS, pageTitle } from "../config/site.ts";
 import { AccountTypeChoice } from "../features/auth/AccountTypeChoice.tsx";
 import { LegalConsent } from "../features/auth/LegalConsent.tsx";
 import { SocialAccess } from "../features/auth/SocialAccess.tsx";
 import type { AccountType } from "../features/auth/signUp.ts";
 import { CATALOGO_PUBLICADO } from "../features/billing/published.ts";
 import styles from "../features/auth/AccessScreen.module.css";
-import { CabeceraSeo } from "../seo/CabeceraSeo.tsx";
-import { PAGINAS } from "../seo/fichas.ts";
 
 const TITLE_ID = "titulo-registro";
 
@@ -70,12 +68,15 @@ export function SignUpPage() {
 
   return (
     <>
-      <CabeceraSeo meta={PAGINAS.registro} />
+      {/* La ficha de /registro es la del registro con correo; esta variante se enlaza desde ahí y
+          su canónica apunta a la principal. */}
+      <title>{pageTitle("Crear la cuenta con Google")}</title>
+      <link rel="canonical" href={`${SITE_URL}${ROUTES.signUp}`} />
 
       <div className={styles.screen}>
         <header className={styles.intro}>
           <h1 id={TITLE_ID} className={styles.title}>
-            Cree su cuenta
+            Cree su cuenta con Google
           </h1>
           <p className={styles.lead}>
             ¿Ya tiene cuenta? <Link to={ROUTES.signIn}>Ingresar</Link>
@@ -144,11 +145,12 @@ export function SignUpPage() {
             <p className={styles.trialHint}>
               Empieza con {TRIAL_DAYS} días de prueba, sin tarjeta de crédito.
             </p>
+            <p className={styles.googleNote}>
+              <CandadoIcon size={14} aria-hidden="true" />
+              Google solo nos comparte su nombre y su correo verificado; nunca
+              su contraseña.
+            </p>
           </div>
-          <p className={styles.help}>
-            ALETHEIA recibirá de Google su nombre, correo verificado e
-            identificador estable. No recibirá su contraseña de Google.
-          </p>
         </form>
         {/* El correo es un camino tan válido como Google: va con el mismo peso, no como un
             enlace al pie. Conserva el plan elegido en la dirección. */}
@@ -156,10 +158,7 @@ export function SignUpPage() {
           <span>o</span>
         </div>
         <div className={styles.wide}>
-          <ButtonLink
-            to={ROUTES.signUpEmail + location.search}
-            variant="secondary"
-          >
+          <ButtonLink to={ROUTES.signUp + location.search} variant="secondary">
             <CorreoIcon size={18} aria-hidden="true" />
             Crear la cuenta con correo y contraseña
           </ButtonLink>

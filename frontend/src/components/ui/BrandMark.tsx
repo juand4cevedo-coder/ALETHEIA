@@ -1,13 +1,13 @@
 import styles from "./BrandMark.module.css";
 
-// Símbolo de ALETHEIA en el modo de color vigente. En el oscuro el recuadro sube a un violeta
-// más luminoso: el de la marca vibra sobre un fondo casi negro y pierde el borde. El cambio de
+// La lechuza de ALETHEIA en el modo de color vigente: esmeralda en el claro y verde menta en el
+// oscuro, donde el esmeralda se perdería sobre el fondo verde noche. El cambio de
 // archivo lo hace el CSS (BrandMark.module.css), sin código: la portada no paga por él.
 export function BrandMark({ size = 28 }: { size?: number }) {
   return (
     <img
       className={styles.mark}
-      src="/brand/symbol-dark.svg?v=5"
+      src="/brand/symbol-dark.svg?v=7"
       alt=""
       width={size}
       height={size}

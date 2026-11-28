@@ -1,13 +1,4 @@
-/* La banda crema nace y termina en la lavanda del fondo: el color cambia sin un corte. */
-.section {
-  background: linear-gradient(
-    180deg,
-    var(--paper) 0%,
-    var(--paper-warm) 14%,
-    var(--paper-warm) 86%,
-    var(--paper) 100%
-  );
-}
+/* El fondo lo pone el ambiente de la sección (Section.module.css, data-ambiente="menta"). */
 
 .kicker {
   margin-bottom: var(--space-3);
@@ -128,5 +119,33 @@
   .card,
   .media img {
     transition: none;
+  }
+}
+
+/* El rótulo lleva delante un filete de latón que se dibuja cuando la sección entra en pantalla. */
+.kicker::before {
+  content: "";
+  display: inline-block;
+  width: 28px;
+  height: 1px;
+  margin-right: 12px;
+  background: var(--seal);
+  vertical-align: 0.3em;
+  transform-origin: left center;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .kicker::before {
+      animation: trazar-filete linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 70%;
+    }
+  }
+}
+
+@keyframes trazar-filete {
+  from {
+    transform: scaleX(0);
   }
 }

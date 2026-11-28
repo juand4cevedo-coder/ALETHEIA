@@ -18,14 +18,24 @@ type StatTileProps = {
 // trabajo (especificación de identidad, sección 6).
 export function StatTile({ label, value, note, icon }: StatTileProps) {
   return (
-    <div className={styles.tile}>
+    <div className={`${styles.tile} medalla-grupo`}>
       {icon && (
         <span className={styles.icon}>
           <IconTile icon={icon} />
         </span>
       )}
       <p className={styles.label}>{label}</p>
-      <strong className={styles.value}>{value}</strong>
+      <strong
+        className={styles.value}
+        data-numeric={
+          typeof value === "number" ||
+          (typeof value === "string" && /^[d.,s%]+(MB|GB|KB)?$/.test(value))
+            ? ""
+            : undefined
+        }
+      >
+        {value}
+      </strong>
       {note && <p className={styles.note}>{note}</p>}
     </div>
   );

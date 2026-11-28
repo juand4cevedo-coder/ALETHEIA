@@ -219,7 +219,7 @@
   background: var(--paper-sunken);
   color: var(--text-2);
   font-size: var(--font-size-label);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   line-height: var(--line-height-label);
 }
 

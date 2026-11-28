@@ -1,17 +1,21 @@
 import { CAPTCHA_HEADER } from "../features/captcha/captcha.ts";
 import { CaptchaNotice } from "../features/captcha/CaptchaNotice.tsx";
 import { useCaptcha } from "../features/captcha/useCaptcha.ts";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import type { RegisterAccountError } from "../api/generated";
 import { registerAccountMutation } from "../api/generated/@tanstack/react-query.gen.ts";
 import { Button } from "../components/ui/Button.tsx";
+import { ButtonLink } from "../components/ui/ButtonLink.tsx";
+import { GoogleIcon } from "../features/auth/SocialAccess.tsx";
 import { SystemError } from "../components/ui/SystemError.tsx";
 import { ROUTES } from "../config/routes.ts";
-import { SITE_URL, TRIAL_DAYS, pageTitle } from "../config/site.ts";
+import { TRIAL_DAYS } from "../config/site.ts";
 import { MESSAGES } from "../content/messages.ts";
+import { CabeceraSeo } from "../seo/CabeceraSeo.tsx";
+import { PAGINAS } from "../seo/fichas.ts";
 import { AccountTypeChoice } from "../features/auth/AccountTypeChoice.tsx";
 import { Field } from "../components/ui/Field.tsx";
 import { PasswordMeter } from "../features/auth/PasswordMeter.tsx";
@@ -64,6 +68,7 @@ function problemFrom(error: unknown): FormProblem | null {
 // responde, el botón dice que trabaja; al crearse la cuenta el formulario da paso al aviso de
 // revisar el correo (NAV-002), que es el mismo exista o no el correo.
 export function SignUpWithEmailPage() {
+  const location = useLocation();
   const [values, setValues] = useState<SignUpValues>(EMPTY);
   const [errors, setErrors] = useState<SignUpErrors>({});
   // Antes del primer envío no se marcan errores mientras la persona escribe.
@@ -145,12 +150,7 @@ export function SignUpWithEmailPage() {
 
   return (
     <>
-      <title>{pageTitle("Crear cuenta con correo")}</title>
-      <meta
-        name="description"
-        content="Cree su cuenta de ALETHEIA y empiece la prueba gratuita, sin tarjeta de crédito."
-      />
-      <link rel="canonical" href={`${SITE_URL}${ROUTES.signUpEmail}`} />
+      <CabeceraSeo meta={PAGINAS.registro} />
 
       <div className={styles.screen}>
         <header className={styles.intro}>
@@ -286,10 +286,22 @@ export function SignUpWithEmailPage() {
           </form>
         )}
         {!sentTo && (
-          <p className={styles.lead}>
-            ¿Prefiere usar Google?{" "}
-            <Link to={ROUTES.signUp}>Crear la cuenta con Google</Link>
-          </p>
+          <>
+            {/* Google es la segunda opción: un botón secundario bajo el formulario, con el
+                mismo plan elegido en la dirección. */}
+            <div className={styles.or} aria-hidden="true">
+              <span>o</span>
+            </div>
+            <div className={styles.wide}>
+              <ButtonLink
+                to={ROUTES.signUpGoogle + location.search}
+                variant="secondary"
+              >
+                <GoogleIcon />
+                Crear la cuenta con Google
+              </ButtonLink>
+            </div>
+          </>
         )}
       </div>
     </>
