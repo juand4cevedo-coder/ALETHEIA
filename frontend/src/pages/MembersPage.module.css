@@ -48,7 +48,7 @@
 .seatsCount strong {
   color: var(--on-ink);
   font-size: var(--font-size-subtitle);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   font-weight: 600;
   line-height: var(--line-height-subtitle);
 }
@@ -197,7 +197,7 @@
 
 .detail time,
 .meta time {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 /* Una invitación vencida se lee en el color del texto, más fuerte que la fecha de una vigente;

@@ -115,7 +115,7 @@
 .segmentCount {
   color: var(--text-3);
   font-size: var(--font-size-label);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   line-height: var(--line-height-label);
 }
 
@@ -330,7 +330,7 @@
 
 .retention time {
   color: var(--text);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 .retentionTable thead th:nth-child(5) {
@@ -458,7 +458,7 @@
 .evidenceCount {
   color: var(--text);
   font-size: var(--font-size-ui);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   font-weight: 500;
   line-height: var(--line-height-ui);
 }
@@ -491,7 +491,7 @@
 }
 
 .when time {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   white-space: nowrap;
 }
 

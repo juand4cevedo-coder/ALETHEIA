@@ -78,3 +78,8 @@
     background: CanvasText;
   }
 }
+
+/* En el oscuro la capa de latón baja para que el trazo del ícono se lea nítido. */
+:global(:root[data-theme="dark"]) .medalla {
+  --icon-duo-opacity: 0.32;
+}

@@ -108,7 +108,7 @@ button.figure:focus-visible {
 
 .figureValue {
   font-size: 1.75rem;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   line-height: 1.1;
 }
 

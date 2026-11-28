@@ -3,7 +3,6 @@
    celular de 360 px y todo lo demás se agrega con min-width. */
 .shell {
   --paper: var(--canvas-app);
-  --paper-sunken: var(--tint-2);
   --sidebar-width: 264px;
   --rail-width: 76px;
   --content-width: 1240px;

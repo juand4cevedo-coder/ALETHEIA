@@ -15,7 +15,7 @@ export type ResolvedTheme = "light" | "dark";
 const KEY = BROWSER_STORAGE.theme.key;
 const THEME_COLOR: Record<ResolvedTheme, string> = {
   light: "#f7f3ec",
-  dark: "#13110f",
+  dark: "#1b1714",
 };
 
 export const THEME_LABELS: Record<ThemePreference, string> = {
