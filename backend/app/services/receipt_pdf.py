@@ -17,7 +17,7 @@ import io
 import math
 from collections.abc import Iterable
 from pathlib import Path
-from typing import Final
+from typing import Final, cast
 from zoneinfo import ZoneInfo
 
 from reportlab.lib.colors import Color, HexColor, white
@@ -152,7 +152,8 @@ def _symbol(pdf: canvas.Canvas, left: float, top: float, size: float) -> None:
 def _logotype(pdf: canvas.Canvas, left: float, baseline: float, height: float) -> float:
     """ALETHEIA en Bodoni Moda con el espaciado del logotipo (0,3 em), con las mayúsculas a la
     altura pedida. Devuelve el ancho dibujado."""
-    cap = pdfmetrics.getFont(SERIF).face.capHeight / 1000
+    fuente = cast(TTFont, pdfmetrics.getFont(SERIF))
+    cap = float(fuente.face.capHeight) / 1000
     size = height / cap
     word = "ALETHEIA"
     spacing = 0.3 * size
@@ -164,7 +165,7 @@ def _logotype(pdf: canvas.Canvas, left: float, baseline: float, height: float) -
     text.textOut(word)
     pdf.drawText(text)
     pdf.restoreState()
-    return pdfmetrics.stringWidth(word, SERIF, size) + spacing * (len(word) - 1)
+    return float(pdfmetrics.stringWidth(word, SERIF, size)) + spacing * (len(word) - 1)
 
 
 def _emblem_watermark(pdf: canvas.Canvas, cx: float, cy: float, radius: float) -> None:

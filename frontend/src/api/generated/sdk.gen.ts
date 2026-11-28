@@ -149,8 +149,10 @@ import type {
   GoogleCallbackErrors,
   GoogleCallbackResponses,
   GoogleLinkStartData,
+  GoogleLinkStartErrors,
   GoogleLinkStartResponses,
   GoogleLoginStartData,
+  GoogleLoginStartErrors,
   GoogleLoginStartResponses,
   GoogleRegisterStartData,
   GoogleRegisterStartErrors,
@@ -486,10 +488,14 @@ export const googleStatus = <ThrowOnError extends boolean = false>(
  */
 export const googleLoginStart = <ThrowOnError extends boolean = false>(
   options?: Options<GoogleLoginStartData, ThrowOnError>,
-): RequestResult<GoogleLoginStartResponses, unknown, ThrowOnError> =>
+): RequestResult<
+  GoogleLoginStartResponses,
+  GoogleLoginStartErrors,
+  ThrowOnError
+> =>
   (options?.client ?? client).get<
     GoogleLoginStartResponses,
-    unknown,
+    GoogleLoginStartErrors,
     ThrowOnError
   >({ url: "/api/v1/auth/google/login", ...options });
 
@@ -522,10 +528,14 @@ export const googleRegisterStart = <ThrowOnError extends boolean = false>(
  */
 export const googleLinkStart = <ThrowOnError extends boolean = false>(
   options?: Options<GoogleLinkStartData, ThrowOnError>,
-): RequestResult<GoogleLinkStartResponses, unknown, ThrowOnError> =>
+): RequestResult<
+  GoogleLinkStartResponses,
+  GoogleLinkStartErrors,
+  ThrowOnError
+> =>
   (options?.client ?? client).get<
     GoogleLinkStartResponses,
-    unknown,
+    GoogleLinkStartErrors,
     ThrowOnError
   >({
     security: [

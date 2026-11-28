@@ -6,7 +6,7 @@ API-012)."""
 import hmac
 import logging
 import uuid
-from typing import Annotated, Final
+from typing import Annotated, Any, Final
 
 from fastapi import (
     APIRouter,
@@ -145,6 +145,15 @@ def _google_start(
     return response
 
 
+# Sin credenciales de Google en este despliegue, las rutas que hablan con Google responden 503:
+# el acceso con Google no está disponible y el cliente lo sabe por /auth/google/status.
+_GOOGLE_NO_DISPONIBLE: dict[int | str, dict[str, Any]] = {
+    status.HTTP_503_SERVICE_UNAVAILABLE: {
+        "description": "El acceso con Google no está configurado en este despliegue."
+    }
+}
+
+
 @router.get("/auth/google/status", summary="Saber si el acceso con Google está configurado")
 def google_status(
     response: Response, settings: Annotated[Settings, Depends(get_app_settings)]
@@ -155,7 +164,11 @@ def google_status(
     )
 
 
-@router.get("/auth/google/login", summary="Empezar el ingreso seguro con Google")
+@router.get(
+    "/auth/google/login",
+    summary="Empezar el ingreso seguro con Google",
+    responses=_GOOGLE_NO_DISPONIBLE,
+)
 def google_login_start(
     settings: Annotated[Settings, Depends(get_app_settings)],
     google: Annotated[GoogleOidc, Depends(get_google_oidc)],
@@ -163,7 +176,11 @@ def google_login_start(
     return _google_start(settings, google, mode="login")
 
 
-@router.post("/auth/google/register", summary="Crear una cuenta mediante Google")
+@router.post(
+    "/auth/google/register",
+    summary="Crear una cuenta mediante Google",
+    responses=_GOOGLE_NO_DISPONIBLE,
+)
 def google_register_start(
     registration: Annotated[GoogleRegisterRequest, Form()],
     settings: Annotated[Settings, Depends(get_app_settings)],
@@ -177,7 +194,11 @@ def google_register_start(
     return _google_start(settings, google, mode="register", registration=registration)
 
 
-@router.get("/auth/google/link", summary="Vincular Google a la cuenta con sesión")
+@router.get(
+    "/auth/google/link",
+    summary="Vincular Google a la cuenta con sesión",
+    responses=_GOOGLE_NO_DISPONIBLE,
+)
 def google_link_start(
     principal: Annotated[Principal, Depends(get_principal)],
     settings: Annotated[Settings, Depends(get_app_settings)],
@@ -195,7 +216,11 @@ def google_link_start(
 _google_cookie = APIKeyCookie(name=_GOOGLE_COOKIE, auto_error=False)
 
 
-@router.get("/auth/google/callback", summary="Completar el ingreso o la vinculación con Google")
+@router.get(
+    "/auth/google/callback",
+    summary="Completar el ingreso o la vinculación con Google",
+    responses=_GOOGLE_NO_DISPONIBLE,
+)
 def google_callback(
     session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_app_settings)],
