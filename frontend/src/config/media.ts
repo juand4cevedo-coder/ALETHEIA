@@ -12,7 +12,7 @@ export function mediaUrl(path: string): string {
  * grande, por ejemplo «/media/producto/tareas.webp». */
 /** Versión de las capturas: /media se guarda una semana en el navegador, así que al rehacer las
  * capturas se sube este número para que se pidan de nuevo. */
-const VERSION_CAPTURAS = "?v=6";
+const VERSION_CAPTURAS = "?v=7";
 
 export function productShotProps(
   path: string,

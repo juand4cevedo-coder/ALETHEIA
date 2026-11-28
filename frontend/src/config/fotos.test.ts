@@ -15,7 +15,7 @@ it("las fotografías traen su versión de 2560 px para pantallas retina", async 
   const { fotoProps } = await cargar();
 
   expect(fotoProps("cliente", "50vw").srcSet).toContain(
-    "/media/fotos/cliente-2560.webp 2560w",
+    "/media/fotos/cliente-2560.webp?v=2 2560w",
   );
 });
 
@@ -24,6 +24,6 @@ it("con red de distribución las fotos se piden al subdominio", async () => {
   const { fotoProps } = await cargar();
 
   expect(fotoProps("firma", "100vw").src).toBe(
-    "https://cdn.aletheia.sbs/media/fotos/firma-1280.webp",
+    "https://cdn.aletheia.sbs/media/fotos/firma-1280.webp?v=2",
   );
 });
