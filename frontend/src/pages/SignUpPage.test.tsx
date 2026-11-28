@@ -19,7 +19,10 @@ describe("Crear cuenta con Google", () => {
     const { container } = await renderRoute("/registro/google");
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Cree su cuenta con Google" }),
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Cree su cuenta con Google",
+      }),
     ).toBeInTheDocument();
     // El botón nace deshabilitado y se habilita cuando el servidor confirma Google.
     const google = await screen.findByRole("button", {
