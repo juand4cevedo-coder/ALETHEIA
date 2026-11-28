@@ -1,13 +1,4 @@
-/* La banda de lino nace y termina en el marfil del fondo: el color cambia sin un corte. */
-.section {
-  background: linear-gradient(
-    180deg,
-    var(--paper) 0%,
-    var(--paper-warm) 14%,
-    var(--paper-warm) 86%,
-    var(--paper) 100%
-  );
-}
+/* El fondo lo pone el ambiente de la sección (Section.module.css, data-ambiente="menta"). */
 
 .kicker {
   margin-bottom: var(--space-3);

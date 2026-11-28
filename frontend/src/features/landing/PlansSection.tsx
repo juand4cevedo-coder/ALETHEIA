@@ -15,7 +15,11 @@ export function PlansSection() {
   const { plans } = usePlanCatalog();
   const monthsSaved = plans ? annualMonthsSaved(plans) : null;
   return (
-    <section className={section.section} aria-labelledby="titulo-planes">
+    <section
+      className={section.section}
+      data-ambiente="menta"
+      aria-labelledby="titulo-planes"
+    >
       <div className={section.inner}>
         <SectionHeading
           id="titulo-planes"

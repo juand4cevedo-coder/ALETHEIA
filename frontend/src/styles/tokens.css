@@ -206,6 +206,12 @@
   /* Velo de los diálogos y paneles. */
   --scrim: rgb(8 20 16 / 52%);
   --scrim-soft: rgb(8 20 16 / 22%);
+  /* Ambientes de sección: tres matices que tiñen el fondo de cada sección con un degradado
+     lineal que nace y termina en el papel. Menta de la marca, oro del sello y salvia, que une
+     los dos. Dan variación entre secciones sin cortar la página. */
+  --wash-menta: #dff0e7;
+  --wash-oro: #f5ecd5;
+  --wash-salvia: #e6eedd;
   /* Pie del sitio público: la única superficie siempre oscura. */
   --surface-inverse: #0c1814;
   --on-inverse: #f6fffb;
@@ -280,6 +286,10 @@
   --err-tint: rgb(255 154 159 / 10%);
   --ok-tint: rgb(127 209 166 / 10%);
   --warn-tint: rgb(232 187 111 / 12%);
+
+  --wash-menta: #1a3d32;
+  --wash-oro: #2b2c19;
+  --wash-salvia: #1d3529;
 
   color-scheme: dark;
 }
