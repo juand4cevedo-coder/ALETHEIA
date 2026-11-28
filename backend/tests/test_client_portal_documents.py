@@ -3,6 +3,7 @@
 import hashlib
 import re
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -183,6 +184,34 @@ def test_otro_cliente_o_otro_caso_no_alcanza_el_documento(
     assert _upload(lawyer, case_id).status_code == 201
 
     assert _download(anonymous, settings, token, foreign).status_code == 404
+
+
+def test_un_enlace_renovado_durante_la_verificacion_no_descarga(
+    dispositivo: NuevoCliente,
+    db: Session,
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    office, lawyer, case_id, anonymous, token = _setup(dispositivo, db, settings)
+    document_id = _upload(lawyer, case_id).json()["id"]
+    original_chunks = evidence_download_service.PreparedDownload.chunks
+
+    def renovar_al_verificar(
+        download: evidence_download_service.PreparedDownload,
+    ) -> Iterator[bytes]:
+        yield from original_chunks(download)
+        response = lawyer.post(
+            f"{_CASES}/{case_id}/portal/accesses",
+            json={"client_name": "María Pérez", "client_email": "cliente@example.com"},
+        )
+        assert response.status_code == 201, response.text
+
+    monkeypatch.setattr(evidence_download_service.PreparedDownload, "chunks", renovar_al_verificar)
+
+    response = _download(anonymous, settings, token, document_id)
+
+    assert response.status_code == 404
+    assert _audit(db, office, "client_portal_document_downloaded") == 0
 
 
 def test_solo_quien_maneja_el_portal_sube_y_lista_documentos(

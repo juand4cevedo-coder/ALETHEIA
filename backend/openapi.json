@@ -2354,6 +2354,16 @@
               }
             }
           },
+          "403": {
+            "description": "Falta el segundo factor o el código no es válido.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "409": {
             "description": "El correo ya pertenece a una organización, la organización está en solo lectura o los textos legales cambiaron.",
             "content": {
@@ -9267,6 +9277,20 @@
             "minLength": 1,
             "title": "Password",
             "description": "Contraseña nueva de 12 a 128 caracteres para una cuenta nueva, o la contraseña de la cuenta existente."
+          },
+          "two_factor_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Two Factor Code",
+            "description": "Código de autenticación o de respaldo, si la cuenta tiene segundo factor."
           },
           "full_name": {
             "anyOf": [
