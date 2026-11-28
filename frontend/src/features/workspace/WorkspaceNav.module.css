@@ -200,6 +200,18 @@
   font-weight: 600;
 }
 
+/* Una barra corta de marca en el borde marca dónde está la persona, además del peso del texto:
+   se lee de reojo, sin depender del fondo de la pastilla. */
+.link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 25%;
+  inset-inline-start: -1px;
+  inline-size: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-text);
+}
+
 /* El ícono activo va en tinta con su capa suave en latón, como la pupila del símbolo. */
 .link[aria-current="page"] .icon {
   --icon-duo: var(--seal);

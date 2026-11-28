@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router";
 
 import { ButtonLink } from "../components/ui/ButtonLink.tsx";
 import { Field } from "../components/ui/Field.tsx";
-import { CorreoIcon } from "../components/ui/icons.tsx";
+import { CandadoIcon, CorreoIcon } from "../components/ui/icons.tsx";
 import { LEGAL_VERSION } from "../config/legal.ts";
 import { ROUTES } from "../config/routes.ts";
 import { TRIAL_DAYS } from "../config/site.ts";
@@ -75,7 +75,7 @@ export function SignUpPage() {
       <div className={styles.screen}>
         <header className={styles.intro}>
           <h1 id={TITLE_ID} className={styles.title}>
-            Cree su cuenta
+            Cree su cuenta con Google
           </h1>
           <p className={styles.lead}>
             ¿Ya tiene cuenta? <Link to={ROUTES.signIn}>Ingresar</Link>
@@ -144,11 +144,12 @@ export function SignUpPage() {
             <p className={styles.trialHint}>
               Empieza con {TRIAL_DAYS} días de prueba, sin tarjeta de crédito.
             </p>
+            <p className={styles.googleNote}>
+              <CandadoIcon size={14} aria-hidden="true" />
+              Google solo nos comparte su nombre y su correo verificado; nunca
+              su contraseña.
+            </p>
           </div>
-          <p className={styles.help}>
-            ALETHEIA recibirá de Google su nombre, correo verificado e
-            identificador estable. No recibirá su contraseña de Google.
-          </p>
         </form>
         {/* El correo es un camino tan válido como Google: va con el mismo peso, no como un
             enlace al pie. Conserva el plan elegido en la dirección. */}
@@ -157,7 +158,7 @@ export function SignUpPage() {
         </div>
         <div className={styles.wide}>
           <ButtonLink
-            to={ROUTES.signUpEmail + location.search}
+            to={ROUTES.signUp + location.search}
             variant="secondary"
           >
             <CorreoIcon size={18} aria-hidden="true" />

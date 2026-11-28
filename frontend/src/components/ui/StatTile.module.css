@@ -8,11 +8,17 @@
   border: 1px solid var(--ink-hairline);
   border-radius: var(--radius-md);
   background: var(--paper-raised);
-  transition: border-color var(--motion-base) var(--ease-standard);
+  box-shadow: var(--brass-hairline);
+  transition:
+    border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out);
 }
 
 .tile:hover {
   border-color: var(--line-control);
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-2px);
 }
 
 .icon {
@@ -51,6 +57,15 @@
   text-wrap: balance;
 }
 
+/* Una cifra es el dato principal de la tarjeta: más grande y con peso, en el violeta de marca.
+   Los estados en palabras («Cargando») conservan el tamaño contenido de arriba. */
+.value[data-numeric] {
+  font-size: clamp(1.75rem, 24cqi, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
 .note {
   margin: var(--space-2) 0 0;
   color: var(--text-3);
@@ -72,9 +87,10 @@
   }
 
   /* En fila la cifra comparte renglón con su rótulo: tamaño fijo y alineada a la derecha. */
-  .value {
+  .value,
+  .value[data-numeric] {
     margin-top: 0;
-    font-size: 1.5rem;
+    font-size: 1.75rem;
     text-align: right;
   }
 }

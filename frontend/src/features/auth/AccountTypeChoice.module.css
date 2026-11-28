@@ -60,9 +60,17 @@
 /* La elegida se distingue por su borde --line-control (3,5:1 sobre --paper-raised y 3,3:1 sobre
    --paper-sunken), además de la superficie y el texto. */
 .option[data-checked] {
-  background: var(--paper-sunken);
+  /* Tinte de marca en los dos modos: en el oscuro, el papel hundido es el tono más oscuro y la
+     opción elegida se leía apagada, al revés de lo que es. */
+  background: var(--tint-2);
   border-color: var(--line-control);
   color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(22 19 28 / 8%);
+}
+
+.option[data-checked] svg {
+  color: var(--brand-text);
 }
 
 .option:has(input:focus-visible) {

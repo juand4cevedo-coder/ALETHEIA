@@ -47,7 +47,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 export function AuthLayout() {
   const { pathname } = useLocation();
   const signingUp =
-    pathname === ROUTES.signUp || pathname === ROUTES.signUpEmail;
+    pathname === ROUTES.signUp || pathname === ROUTES.signUpGoogle;
   const primaryAccess = pathname === ROUTES.signIn || signingUp;
   const {
     panel: cookiePanel,

@@ -25,7 +25,17 @@ export function StatTile({ label, value, note, icon }: StatTileProps) {
         </span>
       )}
       <p className={styles.label}>{label}</p>
-      <strong className={styles.value}>{value}</strong>
+      <strong
+        className={styles.value}
+        data-numeric={
+          typeof value === "number" ||
+          (typeof value === "string" && /^[d.,s%]+(MB|GB|KB)?$/.test(value))
+            ? ""
+            : undefined
+        }
+      >
+        {value}
+      </strong>
       {note && <p className={styles.note}>{note}</p>}
     </div>
   );
