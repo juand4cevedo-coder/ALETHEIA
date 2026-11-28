@@ -26,7 +26,7 @@ const FOTO_DEL_TEMA: Record<Motivo, Foto> = {
   procesos: "equipo",
   sellos: "firma",
   huella: "expediente",
-  acceso: "socio",
+  acceso: "despacho",
   expediente: "reunion",
 };
 
