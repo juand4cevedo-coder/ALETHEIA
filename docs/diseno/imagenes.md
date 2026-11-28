@@ -8,26 +8,26 @@
 
 ## 1. Fotografías
 
-Desde la versión 0.49.0 el sitio usa fotografía editorial de abogados latinos en su trabajo: reuniones con clientes, equipos revisando documentos, acuerdos y la ciudad. Le dan vida a cada sección y muestran a quién sirve el producto. Ninguna muestra martillos de juez ni balanzas: esa iconografía delata una plantilla comprada.
+Desde la versión 0.49.0 el sitio usa fotografía editorial de abogados latinos en su trabajo: reuniones con clientes, equipos revisando documentos, acuerdos y, al pie, una biblioteca antigua. Le dan vida a cada sección y muestran a quién sirve el producto. Ninguna muestra martillos de juez ni balanzas: esa iconografía delata una plantilla comprada.
 
 Todas vienen de Unsplash con su licencia gratuita, que permite el uso comercial sin pagar ni pedir permiso. Ninguna es de Unsplash+, el servicio de pago. La licencia no exige atribución; esta tabla la registra de todos modos. Casi todas son de la misma sesión de Vitaly Gariev, por eso comparten luz, color y vestuario.
 
-| Archivo           | Autor              | Fuente                                                                     |
-| ----------------- | ------------------ | -------------------------------------------------------------------------- |
-| `equipo-portada`  | Vitaly Gariev      | [unsplash.com/photos/gItonyvrdUA](https://unsplash.com/photos/gItonyvrdUA) |
-| `abogado-llamada` | Vitaly Gariev      | [unsplash.com/photos/NWT8Hya-_WQ](https://unsplash.com/photos/NWT8Hya-_WQ) |
-| `cliente`         | Vitaly Gariev      | [unsplash.com/photos/Hl1HIQ0fmQk](https://unsplash.com/photos/Hl1HIQ0fmQk) |
-| `equipo`          | Vitaly Gariev      | [unsplash.com/photos/8k5j5z6ZYT4](https://unsplash.com/photos/8k5j5z6ZYT4) |
-| `acuerdo`         | Md Ishak Rahman    | [unsplash.com/photos/MkNnPlMThgk](https://unsplash.com/photos/MkNnPlMThgk) |
-| `socio`           | Vitaly Gariev      | [unsplash.com/photos/VpCJ42lG7sk](https://unsplash.com/photos/VpCJ42lG7sk) |
-| `despacho`        | Vitaly Gariev      | [unsplash.com/photos/yI6b7L1PDxs](https://unsplash.com/photos/yI6b7L1PDxs) |
-| `firma`           | Vitaly Gariev      | [unsplash.com/photos/iPheGw7_UaI](https://unsplash.com/photos/iPheGw7_UaI) |
-| `reunion`         | Vitaly Gariev      | [unsplash.com/photos/r-W9R70iY5c](https://unsplash.com/photos/r-W9R70iY5c) |
-| `revision`        | Olena Kholina      | [unsplash.com/photos/MhqUBTxQ3Hw](https://unsplash.com/photos/MhqUBTxQ3Hw) |
-| `expediente`      | TRAN NHU TUAN      | [unsplash.com/photos/Ydnhp9z0FOU](https://unsplash.com/photos/Ydnhp9z0FOU) |
-| `ciudad`          | Jack’s Flight Club | [unsplash.com/photos/psQjHZRR46o](https://unsplash.com/photos/psQjHZRR46o) |
+| Archivo           | Autor             | Fuente                                                                     |
+| ----------------- | ----------------- | -------------------------------------------------------------------------- |
+| `equipo-portada`  | Vitaly Gariev     | [unsplash.com/photos/gItonyvrdUA](https://unsplash.com/photos/gItonyvrdUA) |
+| `abogado-llamada` | Vitaly Gariev     | [unsplash.com/photos/NWT8Hya-_WQ](https://unsplash.com/photos/NWT8Hya-_WQ) |
+| `cliente`         | Vitaly Gariev     | [unsplash.com/photos/Hl1HIQ0fmQk](https://unsplash.com/photos/Hl1HIQ0fmQk) |
+| `equipo`          | Vitaly Gariev     | [unsplash.com/photos/8k5j5z6ZYT4](https://unsplash.com/photos/8k5j5z6ZYT4) |
+| `acuerdo`         | Md Ishak Rahman   | [unsplash.com/photos/MkNnPlMThgk](https://unsplash.com/photos/MkNnPlMThgk) |
+| `socio`           | Vitaly Gariev     | [unsplash.com/photos/VpCJ42lG7sk](https://unsplash.com/photos/VpCJ42lG7sk) |
+| `despacho`        | Vitaly Gariev     | [unsplash.com/photos/yI6b7L1PDxs](https://unsplash.com/photos/yI6b7L1PDxs) |
+| `firma`           | Vitaly Gariev     | [unsplash.com/photos/iPheGw7_UaI](https://unsplash.com/photos/iPheGw7_UaI) |
+| `reunion`         | Vitaly Gariev     | [unsplash.com/photos/r-W9R70iY5c](https://unsplash.com/photos/r-W9R70iY5c) |
+| `revision`        | Olena Kholina     | [unsplash.com/photos/MhqUBTxQ3Hw](https://unsplash.com/photos/MhqUBTxQ3Hw) |
+| `expediente`      | TRAN NHU TUAN     | [unsplash.com/photos/Ydnhp9z0FOU](https://unsplash.com/photos/Ydnhp9z0FOU) |
+| `biblioteca`      | Giammarco Boscaro | [unsplash.com/photos/zeH-ljawHtg](https://unsplash.com/photos/zeH-ljawHtg) |
 
-Se publican en `frontend/public/media/fotos/` como WebP a 640, 1280 y 1920 px. Las que van a pantalla completa suman 2560 px para pantallas retina grandes. `fotoProps` en `frontend/src/config/media.ts` arma el `srcset`. Se descargaron ya redimensionadas desde el servicio de imágenes de Unsplash; las dos de ciudad llevan menos calidad porque siempre van bajo una capa de tinta. Ninguna se pide a Unsplash desde el sitio: se alojan con el producto.
+Se publican en `frontend/public/media/fotos/` como WebP a 640, 1280 y 1920 px. En la versión 0.54.0 todas se regeneraron desde su versión de 2560 px con un ajuste parejo de contraste, color y nitidez. Las que van a pantalla completa suman 2560 px para pantallas retina grandes. `fotoProps` en `frontend/src/config/media.ts` arma el `srcset`. Se descargaron ya redimensionadas desde el servicio de imágenes de Unsplash; la de la biblioteca va al pie bajo una capa de verde noche. Ninguna se pide a Unsplash desde el sitio: se alojan con el producto.
 
 Las capturas de la aplicación, el emblema, el grabado y las láminas del blog siguen como antes.
 

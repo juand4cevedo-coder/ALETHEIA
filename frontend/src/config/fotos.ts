@@ -16,7 +16,7 @@ export type Foto =
   | "reunion"
   | "revision"
   | "expediente"
-  | "ciudad";
+  | "biblioteca";
 
 function fotoUrl(foto: Foto, ancho: number): string {
   return `${CDN}/media/fotos/${foto}-${ancho}.webp`;
