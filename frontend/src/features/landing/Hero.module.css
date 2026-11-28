@@ -1,6 +1,6 @@
 /* Portada a pantalla completa. La foto del equipo ocupa todo el fondo; un degradado de tinta
    profunda sube desde la izquierda para que el texto se lea, y abajo la imagen se funde con la
-   lavanda de la página, sin corte. Todo el movimiento es CSS y se apaga con movimiento
+   marfil de la página, sin corte. Todo el movimiento es CSS y se apaga con movimiento
    reducido. */
 .hero {
   position: relative;
@@ -11,7 +11,7 @@
   margin-top: calc(-1 * var(--header-height));
   padding-top: var(--header-height);
   overflow: hidden;
-  background: #21123a;
+  background: #1e0d12;
   color: var(--on-ink);
 }
 
@@ -40,10 +40,10 @@
   background:
     linear-gradient(
       90deg,
-      rgb(33 18 58 / 94%) 0%,
-      rgb(33 18 58 / 84%) 32%,
-      rgb(33 18 58 / 38%) 58%,
-      rgb(33 18 58 / 8%) 78%
+      rgb(30 13 18 / 94%) 0%,
+      rgb(30 13 18 / 84%) 32%,
+      rgb(30 13 18 / 38%) 58%,
+      rgb(30 13 18 / 8%) 78%
     ),
     linear-gradient(180deg, transparent 72%, var(--paper) 100%);
 }
@@ -87,7 +87,7 @@
   border-radius: 999px;
   background: rgb(255 255 255 / 10%);
   backdrop-filter: blur(10px);
-  color: #f3eefa;
+  color: #fbf4ec;
   font-size: 13.5px;
   font-weight: 500;
   line-height: 20px;
@@ -106,13 +106,13 @@
 }
 
 .title em {
-  color: #d9c9f0;
+  color: #e8cb93;
   font-style: italic;
 }
 
 .lead {
   max-width: 32em;
-  color: #e9e1f6;
+  color: #eadfd3;
   font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.2rem);
   line-height: 1.6;
   text-wrap: pretty;
@@ -158,10 +158,10 @@
   .hero::before {
     background: linear-gradient(
       180deg,
-      rgb(33 18 58 / 0%) 0%,
-      rgb(33 18 58 / 30%) 30%,
-      rgb(33 18 58 / 92%) 56%,
-      #21123a 70%
+      rgb(30 13 18 / 0%) 0%,
+      rgb(30 13 18 / 30%) 30%,
+      rgb(30 13 18 / 92%) 56%,
+      #1e0d12 70%
     );
   }
 

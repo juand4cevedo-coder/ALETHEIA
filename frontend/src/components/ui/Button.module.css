@@ -72,13 +72,13 @@
   color: var(--on-ink);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 14%),
-    0 1px 2px rgb(22 19 28 / 16%);
+    0 1px 2px rgb(40 24 16 / 16%);
 }
 
 .primary:hover:not(:disabled) {
   background-color: var(--ink-700);
   border-color: var(--ink-700);
-  /* Al apuntarlo, el botón principal se separa del papel con una sombra de su mismo violeta. */
+  /* Al apuntarlo, el botón principal se separa del papel con una sombra de su mismo burdeos. */
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 14%),
     0 6px 16px color-mix(in srgb, var(--ink-900) 32%, transparent);
@@ -89,7 +89,7 @@
   background-color: var(--paper-raised);
   border-color: var(--line-control);
   color: var(--text);
-  box-shadow: 0 1px 2px rgb(22 19 28 / 5%);
+  box-shadow: 0 1px 2px rgb(40 24 16 / 5%);
 }
 
 .secondary:hover:not(:disabled) {
@@ -179,7 +179,7 @@
   background-color: var(--on-ink);
   border-color: var(--on-ink);
   color: var(--brand-on-light);
-  box-shadow: 0 6px 18px rgb(20 0 30 / 22%);
+  box-shadow: 0 6px 18px rgb(30 13 18 / 22%);
 }
 
 :global(.on-ink) .primary:hover:not(:disabled) {

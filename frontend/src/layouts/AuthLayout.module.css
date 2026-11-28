@@ -19,15 +19,15 @@
   height: clamp(148px, 34vw, 220px);
   /* Panel de tinta con el emblema de la marca dibujándose y el grabado de fondo. El emblema
      se pinta en los colores del modo oscuro: el panel siempre es oscuro. */
-  --brand-text: #e4d9f3;
-  --seal: #d9b871;
-  background: #241338;
+  --brand-text: #f3ede4;
+  --seal: #d6b370;
+  background: #2a1016;
 }
 .visual::before {
   content: "";
   position: absolute;
   inset: -20%;
-  background: #e4d9f3;
+  background: #f3ede4;
   opacity: 0.06;
   mask: url("/brand/grabado.svg") center / cover no-repeat;
 }
@@ -55,7 +55,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #241338;
+  background: #2a1016;
   color: var(--on-ink);
 }
 

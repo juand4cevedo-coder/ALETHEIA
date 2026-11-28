@@ -12,8 +12,10 @@ import { ButtonLink } from "../components/ui/ButtonLink.tsx";
 import { GoogleIcon } from "../features/auth/SocialAccess.tsx";
 import { SystemError } from "../components/ui/SystemError.tsx";
 import { ROUTES } from "../config/routes.ts";
-import { SITE_URL, TRIAL_DAYS, pageTitle } from "../config/site.ts";
+import { TRIAL_DAYS } from "../config/site.ts";
 import { MESSAGES } from "../content/messages.ts";
+import { CabeceraSeo } from "../seo/CabeceraSeo.tsx";
+import { PAGINAS } from "../seo/fichas.ts";
 import { AccountTypeChoice } from "../features/auth/AccountTypeChoice.tsx";
 import { Field } from "../components/ui/Field.tsx";
 import { PasswordMeter } from "../features/auth/PasswordMeter.tsx";
@@ -148,12 +150,7 @@ export function SignUpWithEmailPage() {
 
   return (
     <>
-      <title>{pageTitle("Crear cuenta con correo")}</title>
-      <meta
-        name="description"
-        content="Cree su cuenta de ALETHEIA y empiece la prueba gratuita, sin tarjeta de crédito."
-      />
-      <link rel="canonical" href={`${SITE_URL}${ROUTES.signUpEmail}`} />
+      <CabeceraSeo meta={PAGINAS.registro} />
 
       <div className={styles.screen}>
         <header className={styles.intro}>

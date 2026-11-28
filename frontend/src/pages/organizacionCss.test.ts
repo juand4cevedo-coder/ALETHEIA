@@ -196,6 +196,7 @@ describe("indicadores del resumen", () => {
   it("se separan del fondo con un filete visible, que también se ve en alto contraste", () => {
     const tile = rule(read("components/ui/StatTile.module.css"), ".tile");
     expect(tile).toMatch(/border:\s*1px solid var\(--ink-hairline\)/);
-    expect(tile).not.toMatch(/box-shadow/);
+    // Sin sombra en reposo: solo al apuntarla, en .tile:hover.
+    expect(tile).not.toMatch(/(?:^|[;{\s])box-shadow\s*:/);
   });
 });
