@@ -32,6 +32,28 @@
   animation: acercar 2400ms var(--ease-out) both;
 }
 
+/* El telón: al cargar, un velo burdeos cubre la portada y se retira hacia arriba, como se
+   levanta el velo de una prueba. Va por encima de todo y no recibe clics. */
+.hero::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: #4e1421;
+  transform-origin: top center;
+  animation: telon 1100ms cubic-bezier(0.76, 0, 0.24, 1) 80ms both;
+  pointer-events: none;
+}
+
+@keyframes telon {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0);
+  }
+}
+
 .hero::before {
   content: "";
   position: absolute;
@@ -68,16 +90,29 @@
 }
 
 .copy > * {
-  animation: subir 900ms var(--ease-out) both;
-}
-.copy > :nth-child(2) {
-  animation-delay: 90ms;
+  animation: subir 900ms var(--ease-out) 700ms both;
 }
 .copy > :nth-child(3) {
-  animation-delay: 180ms;
+  animation-delay: 1000ms;
 }
 .copy > :nth-child(4) {
-  animation-delay: 270ms;
+  animation-delay: 1100ms;
+}
+
+/* El título sube detrás de un borde mientras el telón termina de abrirse. */
+.copy > .title {
+  animation: subir-titulo 1300ms var(--ease-out) 620ms both;
+}
+
+@keyframes subir-titulo {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.45em);
+  }
+  to {
+    clip-path: inset(-0.2em -0.1em -0.4em -0.1em);
+  }
 }
 
 .eyebrow {
@@ -174,7 +209,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .copy > *,
+  .copy > .title,
   .photo {
     animation: none;
+  }
+}
+
+/* Sin movimiento, al imprimir o con colores forzados, el telón no existe: la portada se ve desde
+   el principio. */
+@media (prefers-reduced-motion: reduce), print, (forced-colors: active) {
+  .hero::after {
+    display: none;
   }
 }
