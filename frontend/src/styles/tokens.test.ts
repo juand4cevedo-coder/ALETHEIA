@@ -7,22 +7,22 @@ import { describe, expect, it } from "vitest";
 // Se lee del disco: en las pruebas, Vite entrega vacío todo CSS importado, incluso con ?raw.
 const tokensCss = readFileSync(join(import.meta.dirname, "tokens.css"), "utf8");
 
-// Colores semánticos de la identidad vigente (ADR-049). Un cambio de valor aquí es un cambio de
+// Colores semánticos de la identidad vigente (ADR-064). Un cambio de valor aquí es un cambio de
 // identidad y debe pasar antes por ese registro.
 const SEMANTIC_COLORS: Record<string, string> = {
-  "--paper": "#F6F1FB",
+  "--paper": "#F7F6F0",
   "--paper-raised": "#FFFFFF",
-  "--paper-sunken": "#EFE7F8",
-  "--ink-900": "#55278A",
-  "--ink-700": "#3F1C69",
-  "--ink-500": "#6C3FA8",
-  "--brass-600": "#55278A",
-  "--brass-400": "#C9B3E8",
-  "--text": "#16131C",
-  "--text-2": "#4A4553",
-  "--text-3": "#6B6575",
-  "--on-ink": "#FFFFFF",
-  "--on-ink-2": "#E4D9F3",
+  "--paper-sunken": "#ECEEE6",
+  "--ink-900": "#0B6E4F",
+  "--ink-700": "#08573F",
+  "--ink-500": "#0A7A57",
+  "--brass-600": "#0A6448",
+  "--brass-400": "#BFE6D4",
+  "--text": "#13201B",
+  "--text-2": "#3E4D46",
+  "--text-3": "#56645E",
+  "--on-ink": "#F6FFFB",
+  "--on-ink-2": "#D6F0E4",
   "--ok": "#1F6B4A",
   "--warn": "#8A5A18",
   "--err": "#9B2226",
@@ -226,7 +226,7 @@ describe("legibilidad del modo oscuro", () => {
     expect(darkBlock).toMatch(/color-scheme:\s*dark/);
   });
 
-  it.each(["--paper", "--paper-raised", "--paper-sunken"])(
+  it.each(["--paper", "--paper-raised", "--paper-sunken", "--paper-warm"])(
     "el texto, los enlaces y los estados alcanzan AA sobre %s",
     (surface) => {
       for (const foreground of [
@@ -249,7 +249,17 @@ describe("legibilidad del modo oscuro", () => {
     },
   );
 
-  it("el texto sobre el violeta de relleno alcanza AA en los dos modos", () => {
+  it("las capas se distinguen: la tarjeta sube sobre el lienzo y el filete se ve", () => {
+    // Sin esta diferencia el modo oscuro se lee como un solo color.
+    expect(
+      ratio(darkValue("--paper-raised"), darkValue("--canvas-app")),
+    ).toBeGreaterThanOrEqual(1.2);
+    expect(
+      ratio(darkValue("--ink-hairline"), darkValue("--paper-raised")),
+    ).toBeGreaterThanOrEqual(1.3);
+  });
+
+  it("el texto sobre el esmeralda de relleno alcanza AA en los dos modos", () => {
     for (const ink of [declaredValue("--ink-900")!, darkValue("--ink-900")]) {
       expect(ratio("#ffffff", ink)).toBeGreaterThanOrEqual(4.5);
       expect(ratio(darkValue("--on-ink-2"), ink)).toBeGreaterThanOrEqual(4.5);

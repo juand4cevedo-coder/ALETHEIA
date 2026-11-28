@@ -14,7 +14,6 @@ import { readMeOptions } from "../api/generated/@tanstack/react-query.gen.ts";
 
 import { LEGAL_PAGES, legalRoute, ROUTES } from "../config/routes.ts";
 import { SITE_NAME, TRIAL_DAYS, WORDMARK } from "../config/site.ts";
-import { VistoIcon } from "../components/ui/icons.tsx";
 import { useCookiePanel } from "../features/consent/useCookiePanel.tsx";
 import { hasSessionHint } from "../features/session/sessionHint.ts";
 import styles from "./AuthLayout.module.css";
@@ -47,7 +46,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 export function AuthLayout() {
   const { pathname } = useLocation();
   const signingUp =
-    pathname === ROUTES.signUp || pathname === ROUTES.signUpEmail;
+    pathname === ROUTES.signUp || pathname === ROUTES.signUpGoogle;
   const primaryAccess = pathname === ROUTES.signIn || signingUp;
   const {
     panel: cookiePanel,
@@ -192,14 +191,11 @@ function TrialReminder() {
         <h2 id="titulo-prueba" className={styles.trialTitle}>
           La prueba trae todas las funciones
         </h2>
-        <ul className={styles.trialList}>
+        <ol className={styles.trialList}>
           {TRIAL_INCLUDES.map((item) => (
-            <li key={item}>
-              <VistoIcon size={18} aria-hidden="true" />
-              {item}
-            </li>
+            <li key={item}>{item}</li>
           ))}
-        </ul>
+        </ol>
         <p className={styles.trialNote}>
           Al terminar, usted elige el plan. Nada se cobra solo: si no elige
           ninguno, la cuenta queda 30 días en solo lectura para que exporte lo

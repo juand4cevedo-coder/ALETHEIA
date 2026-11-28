@@ -8,11 +8,16 @@
   border: 1px solid var(--ink-hairline);
   border-radius: var(--radius-md);
   background: var(--paper-raised);
-  transition: border-color var(--motion-base) var(--ease-standard);
+  transition:
+    border-color var(--motion-base) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-out);
 }
 
 .tile:hover {
   border-color: var(--line-control);
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-2px);
 }
 
 .icon {
@@ -42,13 +47,40 @@
   font-family: var(--font-editorial);
   font-size: clamp(1.1rem, 14cqi, 2.8rem);
   font-weight: 450;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   letter-spacing: -0.018em;
   line-height: 1.2;
   overflow-wrap: normal;
   word-break: normal;
   hyphens: manual;
   text-wrap: balance;
+}
+
+/* Una cifra es el dato principal de la tarjeta: más grande y con peso, en el esmeralda de marca.
+   Los estados en palabras («Cargando») conservan el tamaño contenido de arriba. */
+.value[data-numeric] {
+  font-size: clamp(1.75rem, 24cqi, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+/* La cifra sube detrás de un borde al aparecer el panel, como en los títulos de la portada. */
+@media (prefers-reduced-motion: no-preference) {
+  .value[data-numeric] {
+    animation: cifra-sube 900ms var(--ease-out) 120ms both;
+  }
+}
+
+@keyframes cifra-sube {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.4em);
+  }
+  to {
+    clip-path: inset(-0.2em -0.1em -0.3em -0.1em);
+  }
 }
 
 .note {
@@ -72,9 +104,10 @@
   }
 
   /* En fila la cifra comparte renglón con su rótulo: tamaño fijo y alineada a la derecha. */
-  .value {
+  .value,
+  .value[data-numeric] {
     margin-top: 0;
-    font-size: 1.5rem;
+    font-size: 1.75rem;
     text-align: right;
   }
 }

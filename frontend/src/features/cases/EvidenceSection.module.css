@@ -156,13 +156,13 @@
 }
 
 .chip[aria-pressed="true"] {
-  border-color: var(--text);
-  background: var(--text);
-  color: var(--paper);
+  border-color: var(--ink-900);
+  background: var(--ink-900);
+  color: var(--on-ink);
 }
 
 .count {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   opacity: 0.75;
 }
 

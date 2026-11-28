@@ -115,7 +115,7 @@
   font-family: var(--font-mono);
   font-size: var(--font-size-mono);
   line-height: var(--line-height-ui);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   content: counter(cambio, decimal-leading-zero);
 }
 

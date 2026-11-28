@@ -37,7 +37,8 @@ export function BenefitsSection() {
   return (
     <section
       id="como-le-ayuda"
-      className={`${section.section} ${styles.section}`}
+      className={section.section}
+      data-ambiente="menta"
       aria-labelledby="titulo-ayuda"
     >
       <div className={section.inner}>

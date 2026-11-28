@@ -48,8 +48,8 @@ const FEATURE_SHOTS: Record<string, string> = {
   Recursos: "/media/producto/verificador.webp",
 };
 const FEATURE_PHOTOS: Record<string, Foto> = {
-  Equipos: "equipo",
-  Nosotros: "reunion",
+  Equipos: "socio",
+  Nosotros: "abogado-llamada",
 };
 
 // Se carga aparte: los íconos y la estructura del panel no pesan en la primera visita; el navegador

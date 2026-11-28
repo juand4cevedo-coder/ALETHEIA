@@ -287,7 +287,9 @@ import type {
   GoogleCallbackData,
   GoogleCallbackError,
   GoogleLinkStartData,
+  GoogleLinkStartError,
   GoogleLoginStartData,
+  GoogleLoginStartError,
   GoogleRegisterStartData,
   GoogleRegisterStartError,
   GoogleStatusData,
@@ -708,7 +710,7 @@ export const googleLoginStartOptions = (
 ) =>
   queryOptions<
     unknown,
-    DefaultError,
+    GoogleLoginStartError,
     unknown,
     ReturnType<typeof googleLoginStartQueryKey>
   >({
@@ -763,7 +765,7 @@ export const googleLinkStartOptions = (
 ) =>
   queryOptions<
     unknown,
-    DefaultError,
+    GoogleLinkStartError,
     unknown,
     ReturnType<typeof googleLinkStartQueryKey>
   >({

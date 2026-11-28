@@ -35,8 +35,9 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-4);
-  border-radius: 18px;
-  background: var(--paper-sunken);
+  border: 1px solid var(--ink-hairline);
+  border-radius: var(--radius-md);
+  background: var(--paper-raised);
 }
 
 .meterLabel {
@@ -59,14 +60,14 @@
   height: 10px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink-900) 10%, var(--paper));
+  background: var(--paper-sunken);
 }
 
 .meter meter::-webkit-meter-bar {
   height: 10px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ink-900) 10%, var(--paper));
+  background: var(--paper-sunken);
 }
 
 .meter meter::-webkit-meter-optimum-value,

@@ -1,18 +1,17 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-import { arco, guilloche, marcas, ojo } from "../../brand/geometria.ts";
+import { LECHUZA, arco, marcas } from "../../brand/geometria.ts";
 import styles from "./Emblema.module.css";
 import { movimientoReducido } from "../../lib/preferencias.ts";
 
 const C = 120;
 const MARCAS = marcas(C, C, 95, 5, 10);
-const BANDA = [0, 1, 2, 3].map((k) =>
-  guilloche(C, C, 66, 8, 24, (k * Math.PI) / 2),
-);
+const [OJO_IZQUIERDO, OJO_DERECHO] = LECHUZA.ojos;
 
-/** El emblema completo: el sello con las 64 marcas de la huella, la banda de guilloché y el ojo.
- * Al entrar en pantalla se dibuja trazo por trazo, una sola vez; con movimiento reducido aparece
- * completo. Es decorativo salvo que se le pase `titulo`. */
+/** El sello completo: los anillos con las 64 marcas de la huella, la leyenda y la lechuza al
+ * centro. Al entrar en pantalla se dibuja trazo por trazo, una sola vez: los anillos, las marcas
+ * una tras otra, los ojos, y al final la ceja, el pico y la pupila de latón. Con movimiento
+ * reducido aparece completo. Es decorativo salvo que se le pase `titulo`. */
 export function Emblema({
   tamano = 240,
   titulo,
@@ -98,52 +97,34 @@ export function Emblema({
           strokeWidth={1}
         />
       </g>
-      <g className={styles.laton}>
-        {BANDA.map((d, i) => (
-          <path
+      {/* La lechuza, en su retícula de 64, ocupa el círculo interior. */}
+      <g transform="translate(70 70) scale(1.5625)">
+        <path className={styles.relleno} d={LECHUZA.ceja} />
+        {LECHUZA.ojos.map((o, i) => (
+          <circle
             key={i}
-            className={styles.trazo}
-            d={d}
+            className={`${styles.tinta} ${styles.trazo}`}
+            cx={o.cx}
+            cy={o.cy}
+            r={LECHUZA.radioOjo}
             pathLength={1}
-            strokeWidth={0.55}
-            style={{ ["--i" as string]: i }}
+            strokeWidth={LECHUZA.grosor}
+            style={{ ["--i" as string]: 4 + i }}
           />
         ))}
-      </g>
-      <g className={styles.tinta}>
         <circle
-          className={styles.trazo}
-          cx={C}
-          cy={C}
-          r={52}
-          pathLength={1}
-          strokeWidth={1}
+          className={styles.relleno}
+          cx={OJO_IZQUIERDO.cx}
+          cy={OJO_IZQUIERDO.cy}
+          r={LECHUZA.radioPupila}
         />
-        <path
-          className={styles.trazo}
-          d={ojo(C, C, 84, 34)}
-          pathLength={1}
-          strokeWidth={3}
-        />
+        <path className={styles.relleno} d={LECHUZA.pico} />
         <circle
-          className={styles.trazo}
-          cx={C}
-          cy={C}
-          r={15.5}
-          pathLength={1}
-          strokeWidth={2.6}
+          className={styles.pupila}
+          cx={OJO_DERECHO.cx}
+          cy={OJO_DERECHO.cy}
+          r={LECHUZA.radioPupila}
         />
-      </g>
-      <g className={styles.laton}>
-        <circle
-          className={styles.trazo}
-          cx={C}
-          cy={C}
-          r={10}
-          pathLength={1}
-          strokeWidth={1.2}
-        />
-        <circle className={styles.pupila} cx={C} cy={C} r={5.2} />
       </g>
       {leyenda && (
         <g className={styles.leyenda}>

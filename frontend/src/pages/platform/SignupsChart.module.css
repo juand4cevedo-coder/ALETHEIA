@@ -16,7 +16,7 @@
   color: var(--text);
   font-size: 28px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   letter-spacing: -0.02em;
 }
 
@@ -35,7 +35,7 @@
   justify-content: space-between;
   color: var(--text-3);
   font-size: 11px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   line-height: 1;
   text-align: right;
 }
@@ -110,7 +110,7 @@
 .tooltip strong {
   color: var(--on-inverse);
   font-size: 15px;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 .details summary {
@@ -129,7 +129,7 @@
   margin-top: var(--space-3);
   border-collapse: collapse;
   font-size: var(--font-size-support);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 .table :is(th, td) {

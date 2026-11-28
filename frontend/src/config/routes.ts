@@ -13,6 +13,9 @@ export const ROUTES = {
   // su propio alcance funcional (HU-026).
   signIn: "/ingresar",
   signUp: "/registro",
+  /** Registro con Google: la segunda opción, detrás del correo y la contraseña. */
+  signUpGoogle: "/registro/google",
+  /** Dirección anterior del registro con correo; hoy lleva a /registro. */
   signUpEmail: "/registro/correo",
   verifyEmail: "/verificar-correo",
   forgotPassword: "/recuperar",
