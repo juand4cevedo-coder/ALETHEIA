@@ -1,7 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Outlet, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { InboxOut } from "../../api/generated";
@@ -45,8 +45,17 @@ function renderBell() {
     >
       <MemoryRouter initialEntries={["/app"]}>
         <Routes>
-          <Route path="/app" element={<NotificationBell />} />
-          <Route path="/app/casos/:caseId" element={<p>Caso abierto</p>} />
+          <Route
+            element={
+              <>
+                <NotificationBell />
+                <Outlet />
+              </>
+            }
+          >
+            <Route path="/app" element={null} />
+            <Route path="/app/casos/:caseId" element={<p>Caso abierto</p>} />
+          </Route>
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -104,6 +113,57 @@ describe("NotificationBell", () => {
     expect(
       screen.queryByRole("button", { name: "Marcar todo como leído" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("permite reintentar cuando no se pueden consultar los avisos", async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(jsonResponse(inbox()));
+    const user = userEvent.setup();
+    renderBell();
+
+    await user.click(await screen.findByRole("button", { name: "Avisos" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No pudimos traer sus avisos.",
+    );
+    await user.click(screen.getByRole("button", { name: "Intentar de nuevo" }));
+
+    expect(
+      await screen.findByText("Nueva tarea en Sucesión Gómez"),
+    ).toBeInTheDocument();
+  });
+
+  it("muestra el fallo de lectura tras navegar y lo retira al marcar todos", async () => {
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.endsWith(`/notifications/${ID}/read`))
+        return new Response(null, { status: 503 });
+      if (url.endsWith("/notifications/read-all"))
+        return new Response(null, { status: 204 });
+      return jsonResponse(inbox());
+    });
+    const user = userEvent.setup();
+    renderBell();
+    await user.click(
+      await screen.findByRole("button", { name: "Avisos, 1 sin leer" }),
+    );
+    await user.click(
+      screen.getByRole("link", { name: /Nueva tarea en Sucesión Gómez/ }),
+    );
+
+    expect(await screen.findByText("Caso abierto")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No pudimos marcar el aviso",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Avisos, 1 sin leer" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Marcar todo como leído" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
+    );
   });
 });
 

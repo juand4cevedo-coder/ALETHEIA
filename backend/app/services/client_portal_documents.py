@@ -25,11 +25,8 @@ from app.adapters.keys import KeyWrapper, WrappedKey
 from app.core.case_keys import open_case_key
 from app.core.config import Settings
 from app.core.tokens import InvalidPortalLinkError
-from app.db.tenancy import TenantContext, set_tenant
 from app.models import (
     AuditLog,
-    Case,
-    ClientPortalAccess,
     ClientPortalDocument,
     Organization,
     Plan,
@@ -323,7 +320,6 @@ def prepare_download(
     if case.wrapped_key is None:
         raise EvidenceIntegrityError
     organization_id = access.organization_id
-    access_id = access.id
     case_id = case.id
     wrapped = WrappedKey(case.wrapped_key, case.key_version)
     download = PreparedDownload(
@@ -338,22 +334,22 @@ def prepare_download(
     session.commit()  # KMS y S3 se consultan sin una transacción abierta.
     for _ in download.chunks():
         pass  # Verifica todo el contenido antes de registrar y ofrecer la descarga.
+    # La verificación no toca la base, pero si algo dejó una transacción abierta mientras tanto,
+    # se cierra: la comprobación final debe leer el estado vigente del enlace en una propia.
+    if session.in_transaction():
+        session.commit()
     with session.begin():
-        set_tenant(session, TenantContext(organization_id=organization_id))
-        still_open = session.scalar(
-            select(ClientPortalAccess.id)
-            .join(ClientPortalDocument, ClientPortalDocument.case_id == ClientPortalAccess.case_id)
-            .join(Case, Case.id == ClientPortalAccess.case_id)
-            .where(
-                ClientPortalAccess.id == access_id,
-                ClientPortalAccess.revoked_at.is_(None),
-                ClientPortalAccess.expires_at > _now(),
+        current_access, current_case = _live_access(session, settings, token, lock=True)
+        if current_access.notice_accepted_at is None or current_case.id != case_id:
+            raise InvalidPortalLinkError
+        current_document = session.scalar(
+            select(ClientPortalDocument.id).where(
                 ClientPortalDocument.id == document_id,
+                ClientPortalDocument.case_id == current_case.id,
                 ClientPortalDocument.removed_at.is_(None),
-                Case.status != "deleting",
             )
         )
-        if still_open is None:
+        if current_document is None:
             raise InvalidPortalLinkError
         session.add(
             AuditLog(

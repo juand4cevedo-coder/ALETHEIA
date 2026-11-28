@@ -36,6 +36,7 @@ const KIND_ICONS: Record<NotificationOut["kind"], IconComponent> = {
 
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
+  const [readFailed, setReadFailed] = useState(false);
   const panelId = useId();
   const titleId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -52,10 +53,14 @@ export function NotificationBell() {
     queryClient.invalidateQueries({ queryKey: listNotificationsQueryKey() });
   const readOne = useMutation({
     ...readNotificationMutation(),
+    onSuccess: () => setReadFailed(false),
+    onError: () => setReadFailed(true),
     onSettled: refresh,
   });
   const readAll = useMutation({
     ...readAllNotificationsMutation(),
+    onSuccess: () => setReadFailed(false),
+    onError: () => setReadFailed(true),
     onSettled: refresh,
   });
 
@@ -82,9 +87,11 @@ export function NotificationBell() {
   const unread = inbox.data?.unread ?? 0;
   const badge = unread > 9 ? "9+" : String(unread);
   const label =
-    unread === 0
-      ? "Avisos, no tiene avisos sin leer"
-      : `Avisos, ${unread} sin leer`;
+    inbox.data === undefined
+      ? "Avisos"
+      : unread === 0
+        ? "Avisos, no tiene avisos sin leer"
+        : `Avisos, ${unread} sin leer`;
 
   return (
     <div ref={rootRef} className={styles.root}>
@@ -105,6 +112,22 @@ export function NotificationBell() {
           </span>
         )}
       </button>
+
+      {readFailed && !open && (
+        <div className={styles.mutationError} role="alert">
+          <p>
+            No pudimos marcar el aviso como leído. Abra Avisos e inténtelo de
+            nuevo.
+          </p>
+          <button
+            type="button"
+            className={styles.readAll}
+            onClick={() => setReadFailed(false)}
+          >
+            Cerrar aviso
+          </button>
+        </div>
+      )}
 
       <section
         id={panelId}
@@ -128,13 +151,26 @@ export function NotificationBell() {
           )}
         </header>
 
+        {readFailed && (
+          <p className={styles.empty} role="alert">
+            No pudimos marcar el aviso como leído. Inténtelo de nuevo.
+          </p>
+        )}
+
         {inbox.isPending ? (
           <p className={styles.empty}>Cargando sus avisos</p>
         ) : inbox.isError ? (
-          <p className={styles.empty}>
-            No pudimos traer sus avisos. Vuelva a abrir este panel en un
-            momento.
-          </p>
+          <div className={styles.empty} role="alert">
+            <p>No pudimos traer sus avisos.</p>
+            <button
+              type="button"
+              className={styles.readAll}
+              onClick={() => void inbox.refetch()}
+              disabled={inbox.isFetching}
+            >
+              Intentar de nuevo
+            </button>
+          </div>
         ) : items.length === 0 ? (
           <div className={styles.emptyState}>
             <span className={styles.emptyMark} aria-hidden="true">

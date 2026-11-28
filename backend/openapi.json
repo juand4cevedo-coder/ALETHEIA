@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ALETHEIA API",
-    "version": "0.54.1"
+    "version": "0.55.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -2346,6 +2346,16 @@
           },
           "401": {
             "description": "La cuenta existe y la contraseña no coincide.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Falta el segundo factor o el código no es válido.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9267,6 +9277,20 @@
             "minLength": 1,
             "title": "Password",
             "description": "Contraseña nueva de 12 a 128 caracteres para una cuenta nueva, o la contraseña de la cuenta existente."
+          },
+          "two_factor_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Two Factor Code",
+            "description": "Código de autenticación o de respaldo, si la cuenta tiene segundo factor."
           },
           "full_name": {
             "anyOf": [

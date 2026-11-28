@@ -269,9 +269,15 @@ def rotate(
     key = settings.signing_key()
     if not refresh_token or len(refresh_token) > _MAX_REFRESH_TOKEN_LENGTH:
         raise RefreshRejectedError
-    current = sessions_repository.refresh_token_for_update(
-        session, refresh_token_hash(refresh_token)
-    )
+    token_hash = refresh_token_hash(refresh_token)
+    # Primero la persona y después el token, el mismo orden de toda revocación: así una
+    # revocación simultánea espera a que termine la renovación y alcanza el token nuevo.
+    owner = sessions_repository.refresh_token_owner(session, token_hash)
+    if owner is None:
+        session.rollback()
+        raise RefreshRejectedError
+    sessions_repository.lock_user_sessions(session, owner)
+    current = sessions_repository.refresh_token_for_update(session, token_hash)
     now = datetime.datetime.now(datetime.UTC)
     if current is None or current.revoked_at is not None or current.expires_at <= now:
         session.rollback()
