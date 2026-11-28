@@ -226,7 +226,7 @@ describe("legibilidad del modo oscuro", () => {
     expect(darkBlock).toMatch(/color-scheme:\s*dark/);
   });
 
-  it.each(["--paper", "--paper-raised", "--paper-sunken"])(
+  it.each(["--paper", "--paper-raised", "--paper-sunken", "--paper-warm"])(
     "el texto, los enlaces y los estados alcanzan AA sobre %s",
     (surface) => {
       for (const foreground of [
@@ -248,6 +248,16 @@ describe("legibilidad del modo oscuro", () => {
       }
     },
   );
+
+  it("las capas se distinguen: la tarjeta sube sobre el lienzo y el filete se ve", () => {
+    // Sin esta diferencia el modo oscuro se lee como un solo color.
+    expect(
+      ratio(darkValue("--paper-raised"), darkValue("--canvas-app")),
+    ).toBeGreaterThanOrEqual(1.2);
+    expect(
+      ratio(darkValue("--ink-hairline"), darkValue("--paper-raised")),
+    ).toBeGreaterThanOrEqual(1.3);
+  });
 
   it("el texto sobre el violeta de relleno alcanza AA en los dos modos", () => {
     for (const ink of [declaredValue("--ink-900")!, darkValue("--ink-900")]) {

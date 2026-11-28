@@ -222,11 +222,15 @@
 /* Modo oscuro. Lo fija /theme.js en <html data-theme="dark"> antes de pintar, según la
    preferencia guardada o la del sistema. No invierte la marca: el violeta se aclara para
    leerse sobre fondo oscuro y las superficies suben de tono en lugar de llevar sombra. */
+/* Modo oscuro con capas, no un solo color: el lienzo es grafito casi neutro, las tarjetas suben
+   un escalón con un filete visible y un brillo de un píxel arriba, y las bandas que en el claro
+   son crema aquí son grafito cálido. El violeta queda para la marca y la acción; el latón del
+   sello, para la integridad. */
 :root[data-theme="dark"] {
-  --paper: #121016;
-  --paper-raised: #1a1720;
-  --paper-sunken: #0d0b10;
-  --paper-warm: #16121c;
+  --paper: #121115;
+  --paper-raised: #23212a;
+  --paper-sunken: #0c0b0e;
+  --paper-warm: #17140f;
 
   --ink-900: #7a52b8;
   --ink-700: #6a44a6;
@@ -254,19 +258,20 @@
   --warn: #e8bb6f;
   --err: #ff9499;
 
-  --line-control: #7d7788;
-  --ink-hairline: #2b2732;
+  --line-control: #807a8b;
+  --ink-hairline: #3b3845;
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 40%), 0 14px 36px rgb(0 0 0 / 28%);
   --shadow-float: 0 4px 12px rgb(0 0 0 / 45%), 0 28px 70px rgb(0 0 0 / 50%);
   --shadow-lift: 0 2px 6px rgb(0 0 0 / 40%), 0 22px 48px rgb(0 0 0 / 40%);
-  --brass-hairline: inset 0 0 0 1px rgb(255 255 255 / 6%);
+  --brass-hairline:
+    inset 0 1px 0 rgb(255 255 255 / 7%), inset 0 0 0 1px rgb(255 255 255 / 6%);
 
-  --canvas-app: #0d0b10;
-  --tint-1: #1d1824;
-  --tint-2: #241d30;
-  --tint-3: #30273f;
-  --chrome: rgb(18 16 22 / 88%);
+  --canvas-app: #0e0d11;
+  --tint-1: #211d29;
+  --tint-2: #282133;
+  --tint-3: #352b45;
+  --chrome: rgb(17 16 21 / 90%);
   --scrim: rgb(5 3 8 / 68%);
   --scrim-soft: rgb(5 3 8 / 45%);
   --surface-inverse: #09080b;

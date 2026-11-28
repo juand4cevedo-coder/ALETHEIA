@@ -91,6 +91,25 @@
   text-align: center;
 }
 
+/* Qué recibe ALETHEIA de Google: una línea discreta con candado, bajo el botón que la causa. */
+.googleNote {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  margin: var(--space-1) 0 0;
+  color: var(--text-3);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  text-align: center;
+}
+
+.googleNote svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--seal);
+}
+
 .alert {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -228,7 +228,7 @@ def test_registro_google_no_enlaza_una_cuenta_existente_por_correo(
         follow_redirects=False,
     )
 
-    assert callback.headers["location"] == "/registro?google=correo-en-uso"
+    assert callback.headers["location"] == "/registro/google?google=correo-en-uso"
     assert client.get("/api/v1/me").status_code == 401
     assert db.scalar(select(OAuthIdentity).where(OAuthIdentity.user_id == user.id)) is None
 
@@ -266,7 +266,7 @@ def test_ingresar_con_google_sin_cuenta_lleva_al_registro(
         follow_redirects=False,
     )
 
-    assert callback.headers["location"] == "/registro?google=sin-cuenta"
+    assert callback.headers["location"] == "/registro/google?google=sin-cuenta"
     assert client.get("/api/v1/me").status_code == 401
 
 

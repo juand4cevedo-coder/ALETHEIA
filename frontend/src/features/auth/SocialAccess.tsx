@@ -83,7 +83,7 @@ export function SocialAccess({ mode = "login", linked = false }: Props) {
 }
 
 /** La "G" de Google en sus cuatro colores, como pide su guía de marca para el botón. */
-function GoogleIcon() {
+export function GoogleIcon() {
   return (
     <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
       <path

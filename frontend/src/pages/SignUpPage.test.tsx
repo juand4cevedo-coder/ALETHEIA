@@ -16,10 +16,10 @@ beforeEach(() => {
 
 describe("Crear cuenta con Google", () => {
   it("presenta solo Google y no pide correo ni contraseña", async () => {
-    const { container } = await renderRoute("/registro");
+    const { container } = await renderRoute("/registro/google");
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Cree su cuenta" }),
+      screen.getByRole("heading", { level: 1, name: "Cree su cuenta con Google" }),
     ).toBeInTheDocument();
     // El botón nace deshabilitado y se habilita cuando el servidor confirma Google.
     const google = await screen.findByRole("button", {
@@ -38,18 +38,18 @@ describe("Crear cuenta con Google", () => {
   });
 
   it("ofrece crear la cuenta con correo y contraseña como alternativa", async () => {
-    await renderRoute("/registro");
+    await renderRoute("/registro/google");
 
     expect(
       await screen.findByRole("link", {
         name: "Crear la cuenta con correo y contraseña",
       }),
-    ).toHaveAttribute("href", "/registro/correo");
+    ).toHaveAttribute("href", "/registro");
   });
 
   it("no presume la aceptación legal y enfoca la casilla", async () => {
     const user = userEvent.setup();
-    await renderRoute("/registro");
+    await renderRoute("/registro/google");
     const submit = await screen.findByRole("button", {
       name: "Crear cuenta con Google",
     });
@@ -65,7 +65,7 @@ describe("Crear cuenta con Google", () => {
 
   it("envía el tipo personal y la versión legal al inicio OIDC", async () => {
     const user = userEvent.setup();
-    const { container } = await renderRoute("/registro");
+    const { container } = await renderRoute("/registro/google");
     const form = container.querySelector("form");
     expect(form).not.toBeNull();
     form!.addEventListener("submit", (event) => event.preventDefault());
@@ -85,7 +85,7 @@ describe("Crear cuenta con Google", () => {
 
   it("exige el nombre de la firma y luego lo incluye", async () => {
     const user = userEvent.setup();
-    const { container } = await renderRoute("/registro");
+    const { container } = await renderRoute("/registro/google");
     const form = container.querySelector("form")!;
     form.addEventListener("submit", (event) => event.preventDefault());
     await user.click(screen.getByRole("radio", { name: "Oficina o firma" }));
@@ -109,7 +109,7 @@ describe("Crear cuenta con Google", () => {
   });
 
   it("explica por qué un correo existente no se enlaza automáticamente", async () => {
-    await renderRoute("/registro?google=correo-en-uso");
+    await renderRoute("/registro/google?google=correo-en-uso");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Ya existe una cuenta con ese correo. Ingrese y vincule Google desde Mi cuenta.",
@@ -117,7 +117,7 @@ describe("Crear cuenta con Google", () => {
   });
 
   it("invita a crear la cuenta cuando se intentó ingresar con un Google sin cuenta", async () => {
-    await renderRoute("/registro?google=sin-cuenta");
+    await renderRoute("/registro/google?google=sin-cuenta");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Ese correo de Google todavía no tiene cuenta en ALETHEIA.",
@@ -126,7 +126,7 @@ describe("Crear cuenta con Google", () => {
 
   it("mantiene deshabilitado Google cuando faltan sus credenciales", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ enabled: false }));
-    await renderRoute("/registro");
+    await renderRoute("/registro/google");
 
     expect(
       await screen.findByRole("button", { name: "Crear cuenta con Google" }),

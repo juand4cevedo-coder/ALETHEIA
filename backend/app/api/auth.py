@@ -268,21 +268,21 @@ def google_callback(
         set_two_factor_cookie(response, required.challenge)
         response.headers["location"] = "/ingresar?verificacion=2fa"
     except google_auth_service.GoogleAccountMissingError:
-        response.headers["location"] = "/registro?google=sin-cuenta"
+        response.headers["location"] = "/registro/google?google=sin-cuenta"
     except google_auth_service.GoogleIdentityNotLinkedError:
         response.headers["location"] = "/ingresar?google=sin-vinculo"
     except google_auth_service.GoogleAccountBlockedError:
         response.headers["location"] = "/ingresar?google=bloqueada"
     except google_auth_service.GoogleRegistrationEmailInUseError:
-        response.headers["location"] = "/registro?google=correo-en-uso"
+        response.headers["location"] = "/registro/google?google=correo-en-uso"
     except rate_limit.RateLimitExceededError:
-        response.headers["location"] = "/registro?google=limite"
+        response.headers["location"] = "/registro/google?google=limite"
     except google_auth_service.GoogleIdentityAlreadyLinkedError:
         response.headers["location"] = "/app/cuenta?google=ocupado"
     except google_auth_service.GoogleLinkSessionEndedError:
         response.headers["location"] = "/ingresar?google=sesion-vencida"
     except LegalVersionMismatchError:
-        response.headers["location"] = "/registro?google=legal-cambio"
+        response.headers["location"] = "/registro/google?google=legal-cambio"
     except InvalidGoogleFlowError:
         logger.warning("Google: el flujo no es válido (cookie vencida o state distinto)")
     except GoogleOidcError as failure:
