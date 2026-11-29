@@ -12,7 +12,7 @@ Revisión de la versión desplegada en https://aletheia.sbs y del código de `de
 | A-04 | Interfaz | Baja | Corregido |
 | A-05 | Accesibilidad | Baja | Corregido |
 | A-06 | Accesibilidad | Baja | Corregido |
-| A-07 | Rendimiento | Observación | Pendiente de decisión |
+| A-07 | Rendimiento | Observación | Límite revisado |
 | A-08 | Rendimiento | Observación | Pendiente de decisión |
 | A-09 | Infraestructura | Observación | Corregido |
 
@@ -68,7 +68,7 @@ En `/docs/revisar-un-sello-de-tiempo`, el bloque con el comando de OpenSSL se de
 
 El JavaScript inicial pesa 119,81 kB comprimido y el límite de `check-bundle-budget.mjs` es 120 kB. Quedan 0,19 kB: el próximo cambio de la portada probablemente rompa la construcción.
 
-Según los mapas de fuente, la carga inicial es casi toda de dependencias: `react-dom` y `scheduler` suman unos 60 kB, `react-router` unos 32 kB y el código propio (enrutador, encabezado y pie públicos, portada) unos 10 kB. No hay un módulo propio grande que se pueda sacar de la carga inicial, así que ganar margen de verdad exige cambiar de enrutador o de biblioteca de interfaz. La salida razonable es revisar el límite, y esa decisión es del equipo; no se cambió en esta auditoría.
+Según los mapas de fuente, la carga inicial es casi toda de dependencias: `react-dom` y `scheduler` suman unos 60 kB, `react-router` unos 32 kB y el código propio (enrutador, encabezado y pie públicos, portada) unos 10 kB. No hay un módulo propio grande que se pueda sacar de la carga inicial, así que ganar margen de verdad exige cambiar de enrutador o de biblioteca de interfaz. Se decidió subir el límite a 125 kB en `check-bundle-budget.mjs`, lo que deja unos 5 kB de margen para la portada.
 
 ### A-08. Entrada de la portada y LCP
 
