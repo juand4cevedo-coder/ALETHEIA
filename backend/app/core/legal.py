@@ -10,6 +10,12 @@ from typing import Final
 
 LEGAL_VERSION: Final = "2026-11-27"
 
+# Aviso que el cliente de un despacho acepta antes de entrar al portal (ADR-065). Se guarda con
+# cada aceptación; si el texto cambia, la fecha cambia aquí y en frontend/src/config/legal.ts, y
+# el cliente vuelve a leerlo y aceptarlo en su siguiente visita. El de 2026-11-29 deja claro
+# que el despacho es el responsable y ALETHEIA la encargada.
+PORTAL_NOTICE_VERSION: Final = "2026-11-29"
+
 # Tipo de Problem Details de un 403 por textos sin aceptar. Es un identificador, no una página:
 # la interfaz lo compara tal cual para mostrar los textos nuevos.
 LEGAL_ACCEPTANCE_REQUIRED: Final = "https://aletheia.sbs/problemas/aceptar-textos-legales"

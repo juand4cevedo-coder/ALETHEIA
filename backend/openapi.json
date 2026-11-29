@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ALETHEIA API",
-    "version": "1.1.1"
+    "version": "1.2.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -14533,13 +14533,19 @@
             "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
             "title": "Client Email",
             "description": "Correo al que llega el enlace del portal."
+          },
+          "client_authorized": {
+            "type": "boolean",
+            "title": "Client Authorized",
+            "description": "El despacho confirma que su cliente lo autorizó a tratar sus datos y a compartirlos por el portal. Sin esa confirmación no se invita (ADR-065)."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
           "client_name",
-          "client_email"
+          "client_email",
+          "client_authorized"
         ],
         "title": "PortalInvite"
       },

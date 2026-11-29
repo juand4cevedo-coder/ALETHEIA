@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.legal import PORTAL_NOTICE_VERSION
 from app.core.tokens import InvalidPortalLinkError, issue_portal_link, read_portal_link
 from app.db.tenancy import TenantContext, set_tenant
 from app.models import AuditLog, ClientPortalAccess, Job, Organization
@@ -48,7 +49,7 @@ def _case(dispositivo: NuevoCliente, db: Session) -> tuple[Oficina, TestClient, 
 def _invite(client: TestClient, case_id: str, email: str = "cliente@example.com") -> dict[str, Any]:
     response = client.post(
         f"{_CASES}/{case_id}/portal/accesses",
-        json={"client_name": "María Pérez", "client_email": email},
+        json={"client_name": "María Pérez", "client_email": email, "client_authorized": True},
     )
     assert response.status_code == 201, response.text
     return dict(response.json())
@@ -114,7 +115,11 @@ def test_solo_duenos_y_abogados_del_caso_manejan_el_portal(
     assistant_client = _session(dispositivo, db, assistant)
     stranger = crear_miembro(db, office, "ajena.portal@example.com", "lawyer")
     stranger_client = _session(dispositivo, db, stranger)
-    body = {"client_name": "María", "client_email": "cliente@example.com"}
+    body = {
+        "client_name": "María",
+        "client_email": "cliente@example.com",
+        "client_authorized": True,
+    }
 
     by_assistant = assistant_client.post(f"{_CASES}/{case_id}/portal/accesses", json=body)
     by_stranger = stranger_client.post(f"{_CASES}/{case_id}/portal/accesses", json=body)
@@ -229,7 +234,11 @@ def test_un_caso_archivado_no_admite_invitaciones_ni_avisos_nuevos(
 
     invite = lawyer.post(
         f"{_CASES}/{case_id}/portal/accesses",
-        json={"client_name": "María", "client_email": "cliente@example.com"},
+        json={
+            "client_name": "María",
+            "client_email": "cliente@example.com",
+            "client_authorized": True,
+        },
     )
     update_response = lawyer.post(f"{_CASES}/{case_id}/portal/updates", json={"body": "Hola"})
 
@@ -481,3 +490,61 @@ def test_un_despacho_en_solo_lectura_deja_leer_pero_no_escribir_y_uno_cerrado_co
     assert anonymous.post(_ACCEPT, json={"token": token}).status_code == 404
     assert anonymous.post(_RENEW, json={"token": token}).status_code == 202  # misma respuesta
     assert len(_invites(db)) == 1  # y no se mandó otro enlace
+
+
+def test_invitar_exige_que_el_despacho_confirme_la_autorizacion_del_cliente(
+    dispositivo: NuevoCliente, db: Session, settings: Settings
+) -> None:
+    """El despacho es el responsable de los datos de su cliente (ADR-065): sin confirmar que
+    tiene su autorización no hay invitación, y la confirmación queda en la auditoría."""
+    office, lawyer, case_id = _case(dispositivo, db)
+    path = f"{_CASES}/{case_id}/portal/accesses"
+    datos = {"client_name": "María Pérez", "client_email": "cliente@example.com"}
+
+    sin_campo = lawyer.post(path, json=datos)
+    sin_confirmar = lawyer.post(path, json={**datos, "client_authorized": False})
+
+    assert sin_campo.status_code == 422
+    assert sin_confirmar.status_code == 422
+    assert "autorización" in sin_confirmar.json()["detail"]
+    assert _invites(db) == []
+
+    _invite(lawyer, case_id)
+    set_tenant(db, TenantContext(organization_id=office.organization_id, user_id=office.owner.id))
+    [registro] = db.scalars(
+        select(AuditLog).where(AuditLog.action == "client_portal_invited")
+    ).all()
+    assert registro.details is not None
+    assert registro.details["client_authorized"] == "true"
+
+
+def test_un_aviso_aceptado_con_un_texto_anterior_se_vuelve_a_aceptar(
+    dispositivo: NuevoCliente, db: Session, settings: Settings
+) -> None:
+    """Quien aceptó el aviso que llamaba corresponsables al despacho y a ALETHEIA lee el nuevo
+    antes de volver a ver su caso, y cada aceptación guarda la versión del texto."""
+    office, lawyer, case_id = _case(dispositivo, db)
+    _invite(lawyer, case_id)
+    token = _token_of_last_invite(db, settings)
+    anonymous = dispositivo()
+    assert anonymous.post(_ACCEPT, json={"token": token}).status_code == 204
+
+    set_tenant(db, TenantContext(organization_id=office.organization_id, user_id=office.owner.id))
+    access = db.scalars(select(ClientPortalAccess)).one()
+    assert access.notice_version == PORTAL_NOTICE_VERSION
+    # Una aceptación de antes de que se guardara la versión.
+    access.notice_version = None
+    db.flush()
+
+    vista = anonymous.post(_VIEW, json={"token": token}).json()
+    mensaje = anonymous.post(_MESSAGES, json={"token": token, "body": "Hola"})
+
+    assert vista["notice_accepted"] is False
+    assert vista["case_title"] is None
+    assert mensaje.status_code != 201
+
+    assert anonymous.post(_ACCEPT, json={"token": token}).status_code == 204
+    assert anonymous.post(_VIEW, json={"token": token}).json()["notice_accepted"] is True
+    db.expire_all()
+    assert db.scalar(select(ClientPortalAccess.notice_version)) == PORTAL_NOTICE_VERSION
+    assert _actions(db, office, "client_portal_notice_accepted") == 2

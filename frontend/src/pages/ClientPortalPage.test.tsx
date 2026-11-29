@@ -124,7 +124,12 @@ describe("Portal del cliente (ADR-054)", () => {
     expect(
       await screen.findByRole("heading", { name: "Hola, María Pérez" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/corresponsables/)).toBeInTheDocument();
+    // El despacho es el responsable y ALETHEIA la encargada (ADR-065).
+    expect(
+      screen.getByText(/es el responsable del tratamiento/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/como encargada/)).toBeInTheDocument();
+    expect(screen.queryByText(/corresponsables/)).not.toBeInTheDocument();
     expect(screen.queryByText("Caso de María")).not.toBeInTheDocument();
     expect(await seriousAxeViolations(container)).toEqual([]);
 

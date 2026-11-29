@@ -145,9 +145,19 @@ def invite_client(
             case_id,
             name=data.client_name,
             email=data.client_email,
+            client_authorized=data.client_authorized,
             client_ip=client_ip,
             user_agent=user_agent,
         )
+    except portal.ClientAuthorizationRequiredError:
+        raise HTTPException(
+            422,
+            detail=(
+                "Antes de invitar a su cliente, confirme que tiene su autorización para tratar "
+                "sus datos y compartirlos por el portal."
+            ),
+            headers=_NO_STORE,
+        ) from None
     except portal.CaseNotFoundError:
         raise HTTPException(404, detail=_NOT_FOUND, headers=_NO_STORE) from None
     except portal.PortalNotAllowedError:

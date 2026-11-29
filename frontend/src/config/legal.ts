@@ -6,6 +6,11 @@
 export const LEGAL_VERSION = "2026-11-27";
 export const LEGAL_EFFECTIVE_DATE = LEGAL_VERSION;
 
+// Aviso de datos que acepta el cliente de un despacho al entrar al portal (ADR-065), con su texto
+// en pages/ClientPortalPage.tsx. Si el texto cambia, la fecha cambia aquí y en
+// backend/app/core/legal.py, y el cliente lo acepta de nuevo en su siguiente visita.
+export const PORTAL_NOTICE_VERSION = "2026-11-29";
+
 // Responsable del tratamiento y proveedor del servicio. El Decreto 1377 de 2013 (art. 13,
 // compilado en el Decreto 1074 de 2015) exige publicar nombre, domicilio, dirección, correo y
 // teléfono, y la Ley 1480 de 2011 (art. 50, literal a) agrega el NIT y la dirección de

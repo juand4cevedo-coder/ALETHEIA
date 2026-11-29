@@ -194,10 +194,13 @@ export function ClientPortalPage() {
             </header>
             <div className={portal.notice}>
               <h2>Aviso sobre sus datos personales</h2>
+              {/* Texto de la versión PORTAL_NOTICE_VERSION (config/legal.ts). Si cambia, cambia
+                  también esa fecha. */}
               <p>
-                {data.organization_name} y ALETHEIA son corresponsables del
-                tratamiento de sus datos en este espacio, conforme a la Ley 1581
-                de 2012.
+                {data.organization_name} es el responsable del tratamiento de
+                sus datos en este espacio. ALETHEIA, como encargada, los guarda
+                y los procesa por cuenta del despacho, conforme a la Ley 1581 de
+                2012.
               </p>
               <p>
                 Usamos su nombre, su correo y la información de su caso que el
@@ -207,9 +210,9 @@ export function ClientPortalPage() {
               </p>
               <p>
                 Usted puede conocer, actualizar o corregir sus datos y pedir que
-                se supriman, escribiendo al despacho o a{" "}
-                <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Más
-                detalles en la{" "}
+                se supriman escribiendo al despacho. Si nos escribe a{" "}
+                <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>, le
+                llevamos su solicitud al despacho. Más detalles en la{" "}
                 <Link to={legalRoute("privacidad")}>
                   política de tratamiento de datos
                 </Link>
