@@ -3463,6 +3463,12 @@ export type PortalInvite = {
    * Correo al que llega el enlace del portal.
    */
   client_email: string;
+  /**
+   * Client Authorized
+   *
+   * El despacho confirma que su cliente lo autorizó a tratar sus datos y a compartirlos por el portal. Sin esa confirmación no se invita (ADR-065).
+   */
+  client_authorized: boolean;
 };
 
 /**

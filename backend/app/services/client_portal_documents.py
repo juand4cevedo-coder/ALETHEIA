@@ -41,6 +41,7 @@ from app.services.client_portal import (
     PortalNotAllowedError,
     _allowed,
     _live_access,
+    notice_is_current,
     notify_clients,
 )
 from app.services.evidence_download import EvidenceIntegrityError, PreparedDownload
@@ -306,7 +307,7 @@ def prepare_download(
 ) -> PreparedDownload:
     """Verifica el archivo, deja constancia de la descarga y entrega el flujo ya comprobado."""
     access, case = _live_access(session, settings, token, lock=False)
-    if access.notice_accepted_at is None:
+    if not notice_is_current(access):
         raise NoticeNotAcceptedError
     document = session.scalar(
         select(ClientPortalDocument).where(
@@ -340,7 +341,7 @@ def prepare_download(
         session.commit()
     with session.begin():
         current_access, current_case = _live_access(session, settings, token, lock=True)
-        if current_access.notice_accepted_at is None or current_case.id != case_id:
+        if not notice_is_current(current_access) or current_case.id != case_id:
             raise InvalidPortalLinkError
         current_document = session.scalar(
             select(ClientPortalDocument.id).where(

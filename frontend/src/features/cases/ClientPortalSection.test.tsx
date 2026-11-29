@@ -40,6 +40,7 @@ function renderPortal(caseOpen = true) {
 }
 
 function serve(state: {
+  invited?: unknown;
   accesses: unknown[];
   updates: unknown[];
   messages?: unknown[];
@@ -53,6 +54,7 @@ function serve(state: {
         client_name: string;
         client_email: string;
       };
+      state.invited = sent;
       state.accesses = [
         {
           ...access(),
@@ -130,6 +132,7 @@ it("no envía un correo mal escrito", async () => {
 
   await user.type(screen.getByLabelText("Nombre del cliente"), "María Pérez");
   await user.type(screen.getByLabelText("Correo del cliente"), "maria");
+  await user.click(screen.getByRole("checkbox", { name: /me autorizó/ }));
   await user.click(screen.getByRole("button", { name: "Enviar invitación" }));
 
   expect(
@@ -145,7 +148,8 @@ it("no envía un correo mal escrito", async () => {
 });
 
 it("invita a un cliente, avisa a dónde llegó el enlace y lo lista", async () => {
-  serve({ accesses: [], updates: [] });
+  const state: Parameters<typeof serve>[0] = { accesses: [], updates: [] };
+  serve(state);
   const user = userEvent.setup();
   renderPortal();
   await screen.findByText("Todavía no invitó a ningún cliente.");
@@ -155,7 +159,11 @@ it("invita a un cliente, avisa a dónde llegó el enlace y lo lista", async () =
     screen.getByLabelText("Correo del cliente"),
     "maria@example.com",
   );
-  await user.click(screen.getByRole("button", { name: "Enviar invitación" }));
+  const enviar = screen.getByRole("button", { name: "Enviar invitación" });
+  // Sin confirmar la autorización del cliente no se puede invitar (ADR-065).
+  expect(enviar).toBeDisabled();
+  await user.click(screen.getByRole("checkbox", { name: /me autorizó/ }));
+  await user.click(enviar);
 
   expect(
     await screen.findByText(/Le enviamos el enlace a maria@example.com/),
@@ -164,6 +172,7 @@ it("invita a un cliente, avisa a dónde llegó el enlace y lo lista", async () =
     await screen.findByRole("list", { name: "Clientes con acceso" }),
   ).toBeInTheDocument();
   expect(screen.getByText(/Aún no acepta el aviso de datos/)).toBeVisible();
+  expect(state.invited).toMatchObject({ client_authorized: true });
 });
 
 it("quita el acceso de un cliente", async () => {
