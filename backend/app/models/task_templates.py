@@ -6,7 +6,6 @@ from sqlalchemy import (
     CheckConstraint,
     ForeignKey,
     ForeignKeyConstraint,
-    Index,
     SmallInteger,
     UniqueConstraint,
 )
@@ -52,8 +51,9 @@ class TaskTemplateItem(Base):
             ["task_templates.organization_id", "task_templates.id"],
             ondelete="CASCADE",
         ),
+        # La restricción única ya crea el índice (template_id, position) que usa la lectura
+        # ordenada de la plantilla; un índice aparte con las mismas columnas sobraba.
         UniqueConstraint("template_id", "position"),
-        Index("ix_task_template_items_template_id_position", "template_id", "position"),
     )
 
     id: Mapped[UUIDv7Pk]

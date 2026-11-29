@@ -39,6 +39,24 @@ def test_los_modelos_coinciden_con_las_migraciones(
         command.check(alembic_config(connection))
 
 
+def test_ninguna_tabla_tiene_dos_indices_sobre_las_mismas_columnas(
+    owner_engine: Engine, migrated_database: None
+) -> None:
+    # Dos índices iguales (columnas, expresiones y condición) duplican el costo de cada
+    # escritura sin servir a ninguna consulta más.
+    with owner_engine.connect() as connection:
+        duplicados = connection.execute(
+            text(
+                "SELECT indrelid::regclass::text, array_agg(indexrelid::regclass::text) "
+                "FROM pg_index JOIN pg_class ON pg_class.oid = indrelid "
+                "JOIN pg_namespace ON pg_namespace.oid = pg_class.relnamespace "
+                "WHERE nspname = 'public' "
+                "GROUP BY indrelid, indkey, indclass, indexprs, indpred HAVING count(*) > 1"
+            )
+        ).all()
+    assert duplicados == []
+
+
 def test_la_aplicacion_no_es_superusuario_ni_salta_las_politicas(db: Session) -> None:
     privileged = db.scalar(
         text("SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user")

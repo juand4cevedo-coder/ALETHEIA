@@ -34,9 +34,6 @@ backend/.local/
 Thumbs.db
 desktop.ini
 
-# Material de diseño de referencia; no forma parte del producto.
-docs/diseno/figma-2026-11-12/
-
 # Raíces públicas de las autoridades de sellado de la prueba TT-006 y de producción (ADR-015): son
 # certificados, no llaves.
 !backend/tests/fixtures/sellos/*-raiz.pem
