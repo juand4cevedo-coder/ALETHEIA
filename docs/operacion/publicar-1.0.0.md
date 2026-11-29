@@ -14,7 +14,7 @@ Debe terminar sin ninguna línea `FALLA`. Después, en CloudWatch, el panel `ALE
 
 ## 2. Borrar la copia sin cifrar (issue #236)
 
-El disco raíz se cifró el 23 de noviembre de 2026 y el sitio lleva desde entonces sin problemas. Primero se confirma qué se va a borrar:
+El disco raíz se cifró el 23 de noviembre de 2026. El 29 de noviembre se borraron el disco anterior y sus cinco instantáneas sin cifrar (dos con la etiqueta `aletheia-raiz-sin-cifrar`, una manual sin etiqueta y dos del respaldo diario). Para repetir la comprobación en otra migración del disco, primero se confirma qué se va a borrar:
 
 ```bash
 aws --region us-east-2 ec2 describe-volumes --volume-ids vol-05609e1414e71d20b \
@@ -54,7 +54,7 @@ Desde este momento, solo la llave nueva puede desplegar.
 
 1. Con el despliegue correcto, se borra en IAM la clave anterior, que ya estaba inactiva.
 2. Se corre otra vez `bash infra/prod/auditar-aws.sh`: debe seguir sin fallas y sin llaves de más de 90 días.
-3. El issue #207 se actualiza con la próxima rotación, a más tardar el 28 de febrero de 2027.
+3. El issue #207 se actualiza con la próxima rotación, a más tardar el 27 de febrero de 2027.
 4. Los documentos del Drive se actualizan a la 1.0.0 como versión final.
 
 Si el despliegue falla por credenciales, primero se revisa que los dos secretos de GitHub tengan la llave nueva completa y sin espacios. Si la llave nueva quedó mal, se borra en IAM (un usuario admite dos claves, y la anterior ocupa la otra), se crea otra y se repite desde el paso 3.2. La clave anterior no sirve para volver atrás: AWS no vuelve a mostrar su parte secreta.
