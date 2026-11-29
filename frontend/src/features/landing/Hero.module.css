@@ -1,97 +1,224 @@
+/* Portada a pantalla completa. La foto del equipo ocupa todo el fondo; un degradado de tinta
+   profunda sube desde la izquierda para que el texto se lea, y abajo la imagen se funde con la
+   marfil de la página, sin corte. Todo el movimiento es CSS y se apaga con movimiento
+   reducido. */
 .hero {
   position: relative;
-  overflow: hidden;
-}
-.scene {
+  isolation: isolate;
   display: grid;
   align-items: center;
-  gap: var(--space-8);
-  max-width: var(--content-width);
-  margin: auto;
-  padding: var(--space-12) var(--space-6);
+  min-height: min(880px, 100svh);
+  margin-top: calc(-1 * var(--header-height));
+  padding-top: var(--header-height);
+  overflow: hidden;
+  background: #0a1a14;
+  color: var(--on-ink);
 }
-@media (min-width: 900px) {
-  .scene {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    padding-block: var(--space-16);
+
+@keyframes acercar {
+  from {
+    transform: scale(1.08);
   }
 }
-.intro {
-  position: relative;
-  z-index: 1;
-  animation: introIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+.photo {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% 28%;
+  animation: acercar 2400ms var(--ease-out) both;
 }
+
+/* El telón: al cargar, un velo esmeralda profundo cubre la portada y se retira hacia arriba, como se
+   levanta el velo de una prueba. Va por encima de todo y no recibe clics. */
+.hero::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: #073d2c;
+  transform-origin: top center;
+  animation: telon 1100ms cubic-bezier(0.76, 0, 0.24, 1) 80ms both;
+  pointer-events: none;
+}
+
+@keyframes telon {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0);
+  }
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(10 26 20 / 94%) 0%,
+      rgb(10 26 20 / 84%) 32%,
+      rgb(10 26 20 / 38%) 58%,
+      rgb(10 26 20 / 8%) 78%
+    ),
+    linear-gradient(180deg, transparent 72%, var(--paper) 100%);
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(32px, 5vw, 80px);
+  width: min(100%, 1280px);
+  margin: 0 auto;
+  padding: clamp(48px, 9vh, 112px) clamp(24px, 5vw, 64px)
+    clamp(88px, 13vh, 144px);
+}
+
+/* Entrada escalonada: cada línea sube y aparece un poco después de la anterior. */
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+.copy > * {
+  animation: subir 900ms var(--ease-out) 700ms both;
+}
+.copy > :nth-child(3) {
+  animation-delay: 1000ms;
+}
+.copy > :nth-child(4) {
+  animation-delay: 1100ms;
+}
+
+/* El título sube detrás de un borde mientras el telón termina de abrirse. */
+.copy > .title {
+  animation: subir-titulo 1300ms var(--ease-out) 620ms both;
+}
+
+@keyframes subir-titulo {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.45em);
+  }
+  to {
+    clip-path: inset(-0.2em -0.1em -0.4em -0.1em);
+  }
+}
+
+.eyebrow {
+  display: inline-flex;
+  padding: 7px 16px;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+  backdrop-filter: blur(10px);
+  color: #fbf4ec;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
 .title {
+  max-width: 13em;
+  margin: 26px 0 22px;
+  color: #fff;
   font-family: var(--font-editorial);
-  font-size: var(--font-size-display);
+  font-size: clamp(2.75rem, 1.6rem + 3.6vw, 5.25rem);
   font-weight: 400;
-  line-height: var(--line-height-display);
-  letter-spacing: var(--tracking-display);
-  color: var(--ink-900);
+  letter-spacing: -0.026em;
+  line-height: 1.02;
+  text-wrap: balance;
 }
+
+.title em {
+  color: #e8cb93;
+  font-style: italic;
+}
+
 .lead {
-  font-size: 18px;
+  max-width: 32em;
+  color: #eadfd3;
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.2rem);
   line-height: 1.6;
-  color: var(--text-2);
-  max-width: 450px;
-  margin-top: 24px;
+  text-wrap: pretty;
 }
+
+/* La flecha del botón principal va en CSS y se adelanta al pasar el puntero. */
+.actions > a:first-child::after {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M5 12h14M13 6l6 6-6 6%27/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transition: transform var(--motion-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .actions > a:first-child:hover::after {
+    transform: translateX(3px);
+  }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 32px;
+  margin-top: 34px;
 }
-.benefits {
-  position: relative;
-  max-width: var(--content-width);
-  margin: auto;
-  padding: 56px 24px 88px;
-  text-align: center;
-  color: var(--text-3);
-  font-size: 13px;
-}
-.benefits ul {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 24px 64px;
-  padding: 28px 0 0;
-  margin: 0;
-  list-style: none;
-  font-size: 20px;
-  color: var(--text-2);
-  letter-spacing: -0.03em;
-}
-@keyframes introIn {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
+
+/* En tablet y celular la foto queda arriba, a la vista, y el degradado sube desde abajo para
+   el texto. */
+@media (max-width: 960px) {
+  .hero {
+    align-items: end;
+    min-height: min(920px, 100svh);
   }
-}
-@media (max-width: 760px) {
-  .intro {
-    text-align: center;
+
+  .photo {
+    height: 62%;
+    object-position: 50% 20%;
   }
-  .lead {
-    font-size: 16px;
-    margin: 22px auto 0;
+
+  .hero::before {
+    background: linear-gradient(
+      180deg,
+      rgb(10 26 20 / 0%) 0%,
+      rgb(10 26 20 / 30%) 30%,
+      rgb(10 26 20 / 92%) 56%,
+      #0a1a14 70%
+    );
   }
-  .actions {
-    justify-content: center;
-    margin-top: 26px;
-    gap: 4px;
-  }
-  .benefits {
-    padding: 24px 24px 64px;
-  }
-  .benefits ul {
-    gap: 12px 24px;
-    font-size: 15px;
+
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 38vh;
+    padding-bottom: 72px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .intro {
+  .copy > *,
+  .copy > .title,
+  .photo {
     animation: none;
+  }
+}
+
+/* Sin movimiento, al imprimir o con colores forzados, el telón no existe: la portada se ve desde
+   el principio. */
+@media (prefers-reduced-motion: reduce), print, (forced-colors: active) {
+  .hero::after {
+    display: none;
   }
 }

@@ -1,26 +1,32 @@
 .page {
   max-width: 1280px;
   margin: auto;
-  padding: 96px 24px 120px;
+  padding: 112px 24px 136px;
 }
 .centerHead {
   text-align: center;
-  max-width: 800px;
-  margin: 0 auto 80px;
+  max-width: 1040px;
+  margin: 0 auto 88px;
 }
+/* Títulos editoriales en Bodoni Moda con su tamaño óptico: grandes sin apretar las letras. */
 .centerHead h1,
 .blogHead h1,
 .articleHead h1 {
-  font: 400 clamp(3.5rem, 6.2vw, 5rem)/1.05 var(--font-editorial);
+  font-family: var(--font-editorial);
+  font-size: clamp(2.6rem, 1.5rem + 3.6vw, 4.6rem);
+  font-weight: 440;
+  font-variation-settings: "opsz" 72;
+  line-height: 1.04;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 .centerHead > p,
 .articleHead > p {
   color: var(--text-2);
   font-size: 18px;
   line-height: 1.6;
-  max-width: 600px;
-  margin: 24px auto 0;
+  max-width: 680px;
+  margin: 28px auto 0;
 }
 .brandTile {
   display: grid;
@@ -36,37 +42,85 @@
 .cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 16px;
 }
+/* Cada documento legal es una hoja: papel con filete, el medallón de su tema, el título en Bodoni
+   y un canto de oro arriba que se extiende al apuntarla. */
 .cards > a {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  min-height: 180px;
-  padding: 32px;
-  background: linear-gradient(145deg, var(--paper-raised), var(--paper));
+  gap: 14px;
+  min-height: 260px;
+  padding: 36px;
   border: 1px solid var(--ink-hairline);
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-card);
   color: var(--text);
   text-decoration: none;
+  overflow: hidden;
   transition:
-    border-color 0.2s,
-    background 0.2s;
+    transform 420ms var(--ease-out),
+    box-shadow 420ms var(--ease-out),
+    border-color 240ms var(--ease-standard);
 }
-.cards > a:hover {
-  border-color: var(--line-control);
-  background: linear-gradient(145deg, var(--ink-hairline), var(--ink-700));
+.cards > a::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 36px;
+  width: 48px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--seal);
+  transition: width 520ms var(--ease-out);
+}
+@media (hover: hover) {
+  .cards > a:hover {
+    border-color: color-mix(in srgb, var(--ink-900) 40%, var(--ink-hairline));
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-4px);
+  }
+  .cards > a:hover::before {
+    width: calc(100% - 72px);
+  }
 }
 .cards h2 {
-  font-size: 20px;
+  margin-top: 8px;
+  font-family: var(--font-editorial);
+  font-size: 30px;
   font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
 }
 .cards p {
+  max-width: 40ch;
   color: var(--text-2);
-  font-size: 14px;
+  font-size: 15.5px;
+  line-height: 1.6;
 }
-.cards svg {
+.cardCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin-top: auto;
+  color: var(--brand-text);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.cardCta svg {
+  transition: transform 260ms var(--ease-out);
+}
+.cards > a:hover .cardCta svg {
+  transform: translateX(4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cards > a,
+  .cards > a::before,
+  .cardCta svg {
+    transition: none;
+  }
 }
 .principles {
   max-width: 920px;
@@ -80,15 +134,15 @@
   border-top: 1px solid var(--ink-hairline);
 }
 .principles section > span {
-  font: 400 80px/1 var(--font-editorial);
-  color: var(--line-control);
+  font: 650 72px/1 var(--font-sans);
+  color: var(--brand-text);
 }
 .principles h2 {
   font-size: 26px;
   font-weight: 500;
   line-height: 1.3;
   margin-bottom: 20px;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.018em;
 }
 .principles p {
   color: var(--text-2);
@@ -106,16 +160,19 @@
   font-size: 14px;
 }
 .kicker {
-  color: var(--text-3);
-  font-size: 13px;
-  margin-bottom: 16px;
+  color: var(--seal);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
 }
 .blogHead {
   display: flex;
   flex-direction: column;
-  text-align: center;
+  text-align: left;
   padding: 12px 0 24px;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 32px;
   margin-bottom: 48px;
@@ -133,6 +190,7 @@
 .search input,
 .docsNav input {
   width: 100%;
+  min-height: 24px;
   border: 0;
   background: none;
   color: var(--text);
@@ -177,138 +235,121 @@
   text-decoration: none;
   color: var(--text);
 }
-.blogCard h2 {
-  font-size: 22px;
-  line-height: 1.3;
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  margin: 12px 0;
-}
-.blogCard > p:not(.kicker) {
-  color: var(--text-2);
-  font-size: 15px;
-  line-height: 1.7;
-}
-.articleVisual {
-  position: relative;
+.blogCard {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  aspect-ratio: 1.8;
-  border: 1px solid var(--ink-hairline);
-  border-radius: 16px;
-  margin-bottom: 24px;
-  background:
-    radial-gradient(
-      ellipse at 50% 0%,
-      color-mix(in srgb, var(--ink-900) 40%, transparent),
-      transparent 60%
-    ),
-    var(--ink-700);
+}
+.blogCard h2 {
+  margin: 4px 0 12px;
+  font-family: var(--font-editorial);
+  font-size: 24px;
+  font-weight: 460;
+  font-variation-settings: "opsz" 36;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.blogCard > p:not(.kicker) {
+  display: -webkit-box;
   overflow: hidden;
-  transition: border-color 0.2s;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.65;
 }
-.articleVisual span {
+/* Portada de cada artículo y de cada tarjeta: la lámina ilustrada del tema. Al apuntar la
+   tarjeta, la lámina se acerca un poco; el marco no se mueve. */
+.cardCover,
+.articleCover {
   position: relative;
-  z-index: 1;
-  font: 400 clamp(40px, 4.5vw, 62px)/1 var(--font-editorial);
-  letter-spacing: -0.03em;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--ink-hairline);
+  border-radius: var(--radius-md);
+  background: var(--tint-1);
+}
+
+.cardCover {
+  aspect-ratio: 3 / 2;
+  margin-bottom: 20px;
+}
+
+.coverPhoto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 900ms var(--ease-out);
+}
+
+.blogCard:hover .coverPhoto,
+.featured:hover .coverPhoto {
+  transform: scale(1.05);
+}
+
+.articleCover {
+  aspect-ratio: 16 / 9;
+  max-width: 980px;
+  margin: 0 auto 72px;
+}
+
+/* El artículo más reciente, a todo el ancho: lámina a la izquierda, texto a la derecha. */
+.featured {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 56px);
+  margin-bottom: 72px;
+  padding-bottom: 72px;
+  border-bottom: 1px solid var(--ink-hairline);
   color: var(--text);
+  text-decoration: none;
 }
-.articleVisual small {
-  position: relative;
-  z-index: 1;
-  font: 12px var(--font-mono);
-  color: var(--text-3);
-  margin-top: 24px;
+
+.featured .cardCover {
+  margin: 0;
 }
-.articleVisual[data-kind="Integridad"] {
-  background:
-    radial-gradient(
-      ellipse at 75% 20%,
-      color-mix(in srgb, var(--paper-sunken) 40%, transparent),
-      transparent 70%
-    ),
-    var(--ink-700);
+
+.featuredText h2 {
+  margin: 4px 0 16px;
+  font-family: var(--font-editorial);
+  font-size: clamp(28px, 2.6vw, 38px);
+  font-weight: 450;
+  font-variation-settings: "opsz" 48;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
-.articleVisual[data-kind="Seguridad"] {
-  background:
-    radial-gradient(
-      ellipse at 30% 10%,
-      color-mix(in srgb, var(--paper-sunken) 40%, transparent),
-      transparent 70%
-    ),
-    var(--ink-700);
+
+.featuredText > p:not(.kicker) {
+  color: var(--text-2);
+  font-size: 17px;
+  line-height: 1.65;
 }
-.blogCard:hover .articleVisual {
-  border-color: var(--line-control);
+
+@media (prefers-reduced-motion: reduce) {
+  .coverPhoto {
+    transition: none;
+  }
 }
-.articleVisual::before {
-  content: "";
-  position: absolute;
-  width: 260px;
-  height: 260px;
-  border-radius: 50%;
-  top: 15%;
-  left: 35%;
-  background: repeating-radial-gradient(
-    ellipse at center,
-    transparent 0 11px,
-    color-mix(in srgb, var(--ink-900) 8%, transparent) 12px 13px,
-    transparent 14px 20px
-  );
-  transform: rotate(-25deg) scaleX(0.8);
-  mask-image: linear-gradient(var(--paper), transparent);
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.articleVisual[data-kind="Seguridad"]::before {
-  border-radius: 28px;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0 19px,
-      color-mix(in srgb, var(--ink-900) 7%, transparent) 20px 21px
-    ),
-    repeating-linear-gradient(
-      0deg,
-      transparent 0 19px,
-      color-mix(in srgb, var(--ink-900) 7%, transparent) 20px 21px
-    );
-  transform: perspective(500px) rotateY(-30deg) rotateZ(20deg);
-}
-.articleVisual[data-kind="Práctica"]::before {
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--ink-900) 14%, transparent);
-  box-shadow:
-    20px 20px 0 -1px var(--paper-raised),
-    20px 20px 0 color-mix(in srgb, var(--ink-900) 13%, transparent),
-    40px 40px 0 -1px var(--paper-raised),
-    40px 40px 0 color-mix(in srgb, var(--ink-900) 7%, transparent);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--ink-900) 5%, transparent),
-    transparent
-  );
-  transform: rotate(-28deg);
-}
-.blogCard:hover .articleVisual::before {
-  transform: translateY(-8px) rotate(-15deg);
-}
-.articleHero {
-  aspect-ratio: 2.2;
-  max-width: 760px;
-  margin: 0 auto 64px;
-}
-.blogHead h1 {
-  font-size: clamp(72px, 9vw, 112px);
-}
+
 .read {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  margin-top: 20px;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 18px;
+  color: var(--brand-text);
+  font-size: 14px;
+  font-weight: 560;
+}
+.read svg {
+  transition: transform 260ms var(--ease-out);
+}
+.blogCard:hover .read svg,
+.featured:hover .read svg {
+  transform: translateX(4px);
 }
 .article {
   max-width: 900px;
@@ -316,7 +357,9 @@
   padding: 72px 24px 120px;
 }
 .back {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   color: var(--text-2);
   text-decoration: none;
   font-size: 14px;
@@ -365,22 +408,15 @@
 }
 .wordmarkSample {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 16px;
+  gap: 24px;
+  color: var(--text);
   padding: 64px 24px;
   border: 1px solid var(--ink-hairline);
   border-radius: 24px;
-  background: radial-gradient(
-    ellipse at top,
-    color-mix(in srgb, var(--ink-900) 5%, transparent),
-    transparent 60%
-  );
-}
-.wordmarkSample span {
-  font-size: clamp(44px, 8vw, 100px);
-  font-weight: 750;
-  letter-spacing: -0.065em;
+  background: var(--paper-raised);
 }
 .wordmarkSample img {
   width: clamp(40px, 7vw, 80px);
@@ -438,6 +474,9 @@
   font-size: 14px;
 }
 .docsNav > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
   text-decoration: none;
   font-weight: 600;
 }
@@ -472,7 +511,7 @@
   font-size: 36px;
   line-height: 1.2;
   font-weight: 500;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.018em;
 }
 .docsBody > p {
   color: var(--text-2);
@@ -499,7 +538,17 @@
   .centerHead h1,
   .blogHead h1,
   .articleHead h1 {
-    font-size: 54px;
+    font-size: 40px;
+  }
+
+  .featured {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 48px;
+    padding-bottom: 48px;
+  }
+
+  .articleCover {
+    margin-bottom: 48px;
   }
   .blogHead {
     flex-direction: column;
@@ -535,4 +584,230 @@
   .statusPanel {
     padding: 24px;
   }
+}
+
+/* Títulos que son una frase completa (páginas informativas y artículos): un tamaño menor, para
+   que no ocupen media pantalla en el teléfono. */
+.centerHead[data-size="long"] h1,
+.articleHead h1 {
+  max-width: 24ch;
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
+  line-height: 1.04;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+
+/* Autor y fecha del artículo. */
+.articleHead > .byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 24px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.articleHead > .byline strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.articleHead > .authorNote {
+  max-width: 62ch;
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.articleHead > .authorNote a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
+/* Persona fundadora: una ficha con la foto y, al lado, quién es y cómo contactarlo. */
+.founder {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 64px);
+  max-width: 1040px;
+  margin: 0 auto 88px;
+  padding: clamp(16px, 2vw, 24px);
+  border: 1px solid var(--line-control);
+  border-radius: 32px;
+  background: var(--paper-raised);
+}
+.founder img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 22px;
+  background: var(--paper-sunken);
+}
+.founder figcaption {
+  display: grid;
+  gap: 12px;
+  padding-right: clamp(0px, 3vw, 32px);
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.founderRole {
+  color: var(--brand-text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.founder figcaption strong {
+  color: var(--text);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+.founder figcaption p {
+  max-width: 44ch;
+  margin: 0;
+}
+.founder dl {
+  display: grid;
+  gap: 14px;
+  margin: 12px 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-control);
+}
+.founder dl div {
+  display: grid;
+  gap: 2px;
+}
+.founder dt {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.founder dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+}
+.founder dd a {
+  color: var(--brand-text);
+}
+
+/* Canales de soporte y plazos de respuesta. */
+.support {
+  display: grid;
+  gap: 56px;
+  max-width: 920px;
+  margin: 0 auto 72px;
+}
+.channels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.channels li {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 28px;
+  border-radius: 24px;
+  background: var(--paper-sunken);
+}
+.channels h2 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.channels p {
+  color: var(--text-2);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.channels a {
+  color: var(--brand-text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  text-underline-offset: var(--underline-offset);
+}
+.times h2 {
+  margin-bottom: 16px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.times dl {
+  margin: 0;
+  border-top: 1px solid var(--ink-hairline);
+}
+.times dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--ink-hairline);
+}
+.times dt {
+  color: var(--text);
+}
+.times dd {
+  margin: 0;
+  color: var(--text-2);
+  font-variant-numeric: lining-nums proportional-nums;
+}
+.times > p {
+  margin-top: 16px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .centerHead[data-size="long"] h1,
+  .articleHead h1 {
+    font-size: clamp(2rem, 8.6vw, 2.75rem);
+  }
+  .founder {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-bottom: 48px;
+    padding: 14px 14px 24px;
+    border-radius: 24px;
+  }
+  .founder figcaption {
+    padding: 0 6px;
+  }
+  .channels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .channels li {
+    padding: 22px;
+  }
+}
+
+.prose a {
+  color: var(--brand-text);
+  text-decoration: underline;
+  text-underline-offset: var(--underline-offset);
+}
+.prose a:hover {
+  color: var(--brand-text-strong);
+}
+
+/* En tablet, el blog va de a dos tarjetas por fila. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .blogGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* El título del encabezado centrado se centra también cuando su ancho está limitado. */
+.centerHead h1 {
+  margin-inline: auto;
 }

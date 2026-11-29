@@ -11,18 +11,29 @@ from fastapi.routing import APIRoute
 from app.adapters.keys import build_key_wrapper
 from app.api import (
     API_PREFIX,
+    archive,
     auth,
     billing,
+    captcha,
     cases,
+    client_portal,
+    evidence_shares,
     exports,
     health,
+    inbox,
     invitations,
     me,
+    notes,
     organization,
     plans,
     platform,
+    platform_insights,
+    sales,
     support,
+    task_templates,
     tasks,
+    two_factor,
+    web_vitals,
 )
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
@@ -36,7 +47,7 @@ from app.core.middleware import (
 from app.core.openapi import install_problem_details
 from app.db.session import create_db_engine
 
-API_VERSION: Final = "0.6.0"
+API_VERSION: Final = "0.56.0"
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -74,19 +85,33 @@ def build_api(*, public_docs: bool) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(plans.router, prefix=API_PREFIX)
+    app.include_router(captcha.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(me.router, prefix=API_PREFIX)
     app.include_router(organization.router, prefix=API_PREFIX)
     app.include_router(invitations.router, prefix=API_PREFIX)
     app.include_router(cases.router, prefix=API_PREFIX)
     app.include_router(cases.download_router, prefix=API_PREFIX)
+    app.include_router(archive.router, prefix=API_PREFIX)
     app.include_router(tasks.router, prefix=API_PREFIX)
+    app.include_router(notes.router, prefix=API_PREFIX)
+    app.include_router(task_templates.router, prefix=API_PREFIX)
+    app.include_router(two_factor.router, prefix=API_PREFIX)
+    app.include_router(two_factor.recovery_router, prefix=API_PREFIX)
+    app.include_router(evidence_shares.router, prefix=API_PREFIX)
+    app.include_router(evidence_shares.public_router, prefix=API_PREFIX)
     app.include_router(tasks.inbox_router, prefix=API_PREFIX)
     app.include_router(exports.router, prefix=API_PREFIX)
     app.include_router(exports.case_router, prefix=API_PREFIX)
     app.include_router(platform.router, prefix=API_PREFIX)
+    app.include_router(platform_insights.router, prefix=API_PREFIX)
     app.include_router(support.router, prefix=API_PREFIX)
     app.include_router(billing.router, prefix=API_PREFIX)
+    app.include_router(client_portal.router, prefix=API_PREFIX)
+    app.include_router(client_portal.public_router, prefix=API_PREFIX)
+    app.include_router(web_vitals.router, prefix=API_PREFIX)
+    app.include_router(sales.router, prefix=API_PREFIX)
+    app.include_router(inbox.router, prefix=API_PREFIX)
     install_problem_details(app)
     return app
 
@@ -110,7 +135,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         SameOriginMiddleware,
         allowed_origins=allowed_origins,
         path_prefix=API_PREFIX,
-        form_post_paths=[f"{API_PREFIX}/exports/download"],
+        form_post_paths=[
+            f"{API_PREFIX}/auth/google/register",
+            f"{API_PREFIX}/exports/download",
+            f"{API_PREFIX}/shared-evidence/download",
+            f"{API_PREFIX}/client-portal/documents/download",
+        ],
         # Wompi llama a esta ruta directamente desde su servidor: no hay Origin ni el
         # encabezado propio que verifican las demás. La firma de la notificación es su
         # verificación de origen (app.adapters.wompi.firma_de_webhook_es_valida).

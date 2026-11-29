@@ -7,12 +7,18 @@ import {
   listMembersOptions,
   organizationAuditPageOptions,
 } from "../api/generated/@tanstack/react-query.gen.ts";
+import { sessionFetch } from "../api/sessionFetch.ts";
 import { Button } from "../components/ui/Button.tsx";
+import { Field } from "../components/ui/Field.tsx";
+import { DescargarIcon } from "../components/ui/icons.tsx";
 import { Notice } from "../components/ui/Notice.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Panel } from "../components/ui/Panel.tsx";
+import { Select } from "../components/ui/Select.tsx";
 import { Skeleton } from "../components/ui/Skeleton.tsx";
 import { pageTitle } from "../config/site.ts";
+import { formatColombiaTime } from "../features/cases/dates.ts";
+import { deviceName } from "../features/workspace/deviceName.ts";
 import { managesTeam } from "../features/workspace/roles.ts";
 import styles from "./OrganizationAuditPage.module.css";
 
@@ -29,8 +35,19 @@ const ACTION_LABELS: Record<string, string> = {
   invitation_revoked: "Invitación revocada",
   invitation_accepted: "Invitación aceptada",
   role_changed: "Rol cambiado",
+  ownership_transferred: "Despacho entregado a otra persona",
+  archive_exported: "Índice del archivo descargado",
   member_removed: "Miembro retirado",
   organization_renamed: "Nombre del despacho actualizado",
+  organization_policy_changed: "Políticas del despacho cambiadas",
+  task_template_created: "Plantilla de tareas creada",
+  task_template_updated: "Plantilla de tareas editada",
+  task_template_deleted: "Plantilla de tareas borrada",
+  two_factor_enabled: "Segundo factor activado",
+  two_factor_disabled: "Segundo factor desactivado",
+  two_factor_failed: "Código del segundo factor errado",
+  two_factor_recovery_used: "Código de respaldo usado",
+  two_factor_codes_regenerated: "Códigos de respaldo renovados",
   plan_changed: "Plan cambiado",
   subscription_canceled: "Suscripción cancelada",
   subscription_expired: "Suscripción vencida",
@@ -62,6 +79,10 @@ export function OrganizationAuditPage() {
   const allowed = managesTeam(me.organization?.role);
   const [searchParams, setSearchParams] = useSearchParams();
   const [cursor, setCursor] = useState<string | undefined>();
+  const [exporting, setExporting] = useState(false);
+  const [exportNotice, setExportNotice] = useState<
+    "truncated" | "error" | null
+  >(null);
   const [previous, setPrevious] = useState<(string | undefined)[]>([]);
   const actionValue = searchParams.get("accion") ?? "";
   const action = ACTIONS.includes(actionValue as OrganizationAuditAction)
@@ -71,6 +92,53 @@ export function OrganizationAuditPage() {
   const from = searchParams.get("desde") ?? "";
   const to = searchParams.get("hasta") ?? "";
   const filtering = Boolean(action || actor || from || to);
+  // La exportación usa los mismos filtros que la lista. Es un enlace de descarga: el navegador
+  // envía la cookie de sesión y el servidor vuelve a comprobar que sea gestor.
+  const exportQuery = new URLSearchParams();
+  if (action) exportQuery.set("action", action);
+  if (actor) exportQuery.set("actor", actor);
+  const exportFrom = auditBoundary(from);
+  const exportTo = auditBoundary(to, true);
+  if (exportFrom) exportQuery.set("created_from", exportFrom);
+  if (exportTo) exportQuery.set("created_to", exportTo);
+  const exportHref = `/api/v1/organization/audit/export${
+    exportQuery.size > 0 ? `?${exportQuery}` : ""
+  }`;
+
+  // Se descarga con el cliente de sesión: si el acceso de diez minutos venció, se renueva y la
+  // petición se repite; un enlace directo recibiría un 401. También lee el aviso de recorte.
+  async function downloadAudit() {
+    setExporting(true);
+    setExportNotice(null);
+    try {
+      const response = await sessionFetch(
+        new URL(exportHref, window.location.origin),
+        {
+          headers: { Accept: "text/csv" },
+        },
+      );
+      if (!response.ok) {
+        setExportNotice("error");
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download =
+        /filename="([^"]+)"/.exec(
+          response.headers.get("content-disposition") ?? "",
+        )?.[1] ?? "auditoria-aletheia.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+      if (response.headers.get("x-rows-truncated") === "1")
+        setExportNotice("truncated");
+    } catch {
+      setExportNotice("error");
+    } finally {
+      setExporting(false);
+    }
+  }
   const audit = useQuery({
     ...organizationAuditPageOptions({
       query: {
@@ -126,52 +194,53 @@ export function OrganizationAuditPage() {
       ) : (
         <Panel title="Eventos de seguridad">
           <div className={styles.filters} aria-label="Filtros de auditoría">
-            <label>
-              <span>Acción</span>
-              <select
-                value={action ?? ""}
-                onChange={(event) => setFilter("accion", event.target.value)}
-              >
-                <option value="">Todas las acciones</option>
-                {ACTIONS.map((value) => (
-                  <option key={value} value={value}>
-                    {ACTION_LABELS[value]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Persona</span>
-              <select
-                value={actor ?? ""}
-                onChange={(event) => setFilter("persona", event.target.value)}
-              >
-                <option value="">Todas las personas</option>
-                {(members.data?.items ?? []).map((member) => (
-                  <option key={member.user_id} value={member.user_id}>
-                    {member.full_name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Desde</span>
-              <input
-                type="date"
-                value={from}
-                max={to || undefined}
-                onChange={(event) => setFilter("desde", event.target.value)}
-              />
-            </label>
-            <label>
-              <span>Hasta</span>
-              <input
-                type="date"
-                value={to}
-                min={from || undefined}
-                onChange={(event) => setFilter("hasta", event.target.value)}
-              />
-            </label>
+            <Select
+              label="Acción"
+              value={action ?? ""}
+              onChange={(event) => setFilter("accion", event.target.value)}
+              options={[
+                { value: "", label: "Todas las acciones" },
+                ...ACTIONS.map((value) => ({
+                  value,
+                  label: ACTION_LABELS[value],
+                })),
+              ]}
+            />
+            <Select
+              label="Persona"
+              value={actor ?? ""}
+              onChange={(event) => setFilter("persona", event.target.value)}
+              options={[
+                { value: "", label: "Todas las personas" },
+                ...(members.data?.items ?? []).map((member) => ({
+                  value: member.user_id,
+                  label: member.full_name,
+                })),
+              ]}
+            />
+            <Field
+              label="Desde"
+              type="date"
+              value={from}
+              max={to || undefined}
+              onChange={(event) => setFilter("desde", event.target.value)}
+            />
+            <Field
+              label="Hasta"
+              type="date"
+              value={to}
+              min={from || undefined}
+              onChange={(event) => setFilter("hasta", event.target.value)}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              busy={exporting}
+              onClick={() => void downloadAudit()}
+            >
+              <DescargarIcon size={16} aria-hidden="true" />
+              Descargar CSV
+            </Button>
             {filtering && (
               <Button
                 size="sm"
@@ -186,6 +255,17 @@ export function OrganizationAuditPage() {
               </Button>
             )}
           </div>
+          {exportNotice === "truncated" && (
+            <Notice tone="warning">
+              La descarga trae solo los 5000 eventos más recientes de este
+              filtro. Acote las fechas o la acción para obtener el resto.
+            </Notice>
+          )}
+          {exportNotice === "error" && (
+            <Notice tone="error">
+              No pudimos preparar la descarga. Inténtelo de nuevo en un momento.
+            </Notice>
+          )}
           {audit.isPending && (
             <div className={styles.loading}>
               <p role="status" className={styles.status}>
@@ -214,9 +294,9 @@ export function OrganizationAuditPage() {
                     <th scope="col">Fecha</th>
                     <th scope="col">Acción</th>
                     <th scope="col">Persona</th>
-                    <th scope="col">Objeto</th>
+                    <th scope="col">Sobre</th>
                     <th scope="col">Dirección IP</th>
-                    <th scope="col">Navegador</th>
+                    <th scope="col">Equipo</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -224,7 +304,7 @@ export function OrganizationAuditPage() {
                     <tr key={event.id}>
                       <td data-label="Fecha">
                         <time dateTime={event.created_at}>
-                          {new Date(event.created_at).toLocaleString("es-CO")}
+                          {formatColombiaTime(event.created_at)}
                         </time>
                       </td>
                       <th scope="row" data-label="Acción">
@@ -238,18 +318,23 @@ export function OrganizationAuditPage() {
                           fallback="Sistema"
                         />
                       </td>
-                      <td data-label="Objeto">
+                      <td data-label="Sobre">
                         <Person
                           id={event.target_id}
                           names={memberNames}
-                          fallback="Sin objeto"
+                          fallback="No aplica"
                         />
                       </td>
                       <td data-label="Dirección IP">
                         {event.ip ?? "No registrada"}
                       </td>
-                      <td data-label="Navegador">
-                        {event.user_agent ?? "No registrado"}
+                      {/* El navegador dicho en palabras; la cadena completa queda en el título y en la
+                          exportación CSV, para quien necesite el detalle técnico. */}
+                      <td
+                        data-label="Equipo"
+                        title={event.user_agent ?? undefined}
+                      >
+                        {deviceName(event.user_agent) ?? "No registrado"}
                       </td>
                     </tr>
                   ))}

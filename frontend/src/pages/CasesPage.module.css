@@ -62,10 +62,10 @@
 
 .segments {
   display: inline-flex;
-  padding: calc(var(--space-1) - 1px);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-md);
-  background: var(--paper-raised);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: 16px;
+  background: var(--paper-sunken);
 }
 
 .segment {
@@ -76,7 +76,7 @@
   min-height: var(--control-height-sm);
   padding: 0 var(--space-3);
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   color: var(--text-2);
   font-size: var(--font-size-support);
   cursor: pointer;
@@ -101,9 +101,10 @@
 
 /* El segmento elegido lleva borde --line-control: la superficie sola no se distingue. */
 .segment:has(.segmentInput:checked) {
-  border-color: var(--line-control);
-  background: var(--paper-sunken);
-  color: var(--text);
+  border-color: transparent;
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-card);
+  color: var(--brand-text-strong);
 }
 
 .segment:has(.segmentInput:focus-visible) {
@@ -114,7 +115,7 @@
 .segmentCount {
   color: var(--text-3);
   font-size: var(--font-size-label);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   line-height: var(--line-height-label);
 }
 
@@ -139,8 +140,8 @@
   /* El texto empieza después del ícono de 16 px. */
   padding: 0 var(--space-3) 0
     calc(var(--space-3) + var(--space-4) + var(--space-2));
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  border-radius: 16px;
   background: var(--paper-raised);
   color: var(--text);
   font: inherit;
@@ -180,8 +181,8 @@
   min-width: 0;
   margin: 0;
   padding: var(--space-4);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-lg);
+  border: 0;
+  border-radius: 24px;
   background: var(--paper-raised);
 }
 
@@ -193,40 +194,10 @@
   line-height: var(--line-height-support);
 }
 
-.archiveFilters label {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  color: var(--text-2);
-  font-size: var(--font-size-label);
-  font-weight: 500;
-  line-height: var(--line-height-label);
-}
-
-.archiveFilters input,
-.archiveFilters select {
-  width: 100%;
-  min-height: var(--control-height);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-control);
-  border-radius: var(--radius-md);
-  background: var(--paper-raised);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--font-size-ui);
-}
-
-.archiveFilters input:focus-visible,
-.archiveFilters select:focus-visible {
-  border-color: var(--brass-600);
-  outline: none;
-  box-shadow: var(--ring-focus);
-}
-
 /* ---------- El libro ---------- */
 .book {
   overflow: hidden;
-  border-radius: var(--radius-lg);
+  border-radius: 24px;
   background: var(--paper-raised);
   border: 1px solid transparent;
   box-shadow: var(--brass-hairline), var(--shadow-card);
@@ -266,8 +237,9 @@
 
 /* Encabezado de la tabla (especificación de identidad, sección 7): --text-3 a 12 px. */
 .table thead th {
-  padding: var(--space-3);
+  padding: var(--space-4) var(--space-3);
   border-bottom: 1px solid var(--ink-hairline);
+  background: var(--tint-1);
   color: var(--text-3);
   font-size: var(--font-size-label);
   font-weight: 500;
@@ -303,7 +275,7 @@
 /* Filas de 52 px como mínimo; las que llevan radicado debajo del título crecen. */
 .row {
   position: relative;
-  height: var(--row-height);
+  height: calc(var(--row-height) + var(--space-2));
   border-top: 1px solid var(--ink-hairline);
   transition: background-color var(--motion-fast) var(--ease-standard);
 }
@@ -314,7 +286,7 @@
 
 .row:hover,
 .row:focus-within {
-  background: var(--paper);
+  background: var(--tint-1);
 }
 
 .row > th,
@@ -358,7 +330,7 @@
 
 .retention time {
   color: var(--text);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 .retentionTable thead th:nth-child(5) {
@@ -385,7 +357,10 @@
 }
 
 .title {
+  /* 24 px de alto como mínimo: el título es el enlace al caso (WCAG 2.5.8). */
+  display: inline-block;
   min-width: 0;
+  padding-block: 1px;
   color: var(--text);
   font-size: var(--font-size-ui);
   font-weight: 500;
@@ -483,7 +458,7 @@
 .evidenceCount {
   color: var(--text);
   font-size: var(--font-size-ui);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   font-weight: 500;
   line-height: var(--line-height-ui);
 }
@@ -516,7 +491,7 @@
 }
 
 .when time {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   white-space: nowrap;
 }
 
@@ -527,13 +502,6 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-}
-
-.moreNote {
-  margin: 0;
-  color: var(--text-3);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
 }
 
 /* ---------- Antes del primer caso ---------- */
@@ -666,8 +634,6 @@
 @media (prefers-reduced-motion: reduce) {
   .segment,
   .filterInput,
-  .archiveFilters input,
-  .archiveFilters select,
   .row,
   .chevron,
   .card {

@@ -16,6 +16,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Final, Literal
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -23,17 +24,24 @@ from app.core.config import Settings
 from app.core.legal import LEGAL_VERSION
 from app.core.passwords import check_password, hash_password
 from app.core.tokens import opaque_token_hash
+from app.db.locks import lock_second_factor
 from app.db.tenancy import TenantContext, set_tenant
 from app.models import AuditLog, Invitation, Membership, Organization, User
 from app.repositories import accounts as accounts_repository
 from app.repositories import organization as organization_repository
-from app.services import rate_limit
+from app.services import inbox, rate_limit, two_factor
 from app.services.audit import audit_ip, audit_user_agent
 from app.services.legal import LegalVersionMismatchError, record_registration
-from app.services.sessions import IssuedSession, start_session
+from app.services.sessions import IssuedSession, has_second_factor, start_session
 
 # Un token legítimo mide 43 caracteres: lo demás se rechaza sin calcular hashes.
 MAX_TOKEN_LENGTH: Final = 64
+# Cómo se nombra cada rol en el aviso a quien dirige el despacho.
+_ROLE_NAMES: Final = {
+    "admin": "administrador",
+    "lawyer": "abogado",
+    "assistant": "asistente",
+}
 
 type AccountState = Literal["new", "existing", "member_elsewhere"]
 
@@ -52,6 +60,10 @@ class OrganizationNotActiveError(Exception):
 
 class WrongPasswordError(Exception):
     """La cuenta existe y la contraseña no es la suya."""
+
+
+class SecondFactorRequiredError(Exception):
+    """La cuenta exige un código de segundo factor para aceptar la invitación."""
 
 
 class MissingAccountDataError(Exception):
@@ -114,13 +126,14 @@ def accept(
     password: str,
     new_account: NewAccount | None,
     *,
+    two_factor_code: str | None = None,
     client_ip: str,
     user_agent: str | None,
 ) -> AcceptedInvitation:
     """Acepta la invitación, crea la membresía con su rol y abre la sesión (API-019).
 
-    new_account trae el nombre y la aceptación de los textos cuando el correo no tiene cuenta;
-    si la tiene, basta su contraseña, con el mismo tope de fallos del ingreso.
+    new_account trae el nombre y la aceptación de los textos cuando el correo no tiene cuenta.
+    Una cuenta existente acredita su contraseña y, si está activo, su segundo factor.
     """
     rate_limit.hit(session, rate_limit.INVITATION_LINK_IP, client_ip)
     session.commit()
@@ -133,7 +146,21 @@ def accept(
     now = datetime.datetime.now(datetime.UTC)
     existing = accounts_repository.user_by_email(session, invitation.email)
     if existing is not None:
-        user = _existing_account(session, existing, invitation, password, now)
+        user = _existing_account(session, existing, invitation, password)
+        if has_second_factor(session, user.id):
+            if two_factor_code is None:
+                session.rollback()
+                raise SecondFactorRequiredError
+            two_factor.verify(
+                session,
+                settings,
+                user.id,
+                two_factor_code,
+                client_ip=client_ip,
+                user_agent=user_agent,
+            )
+        if user.email_verified_at is None:
+            user.email_verified_at = now
     else:
         user = _new_account(session, invitation, password, new_account, now)
 
@@ -168,6 +195,22 @@ def accept(
         client_ip,
         user_agent,
         now,
+    )
+    managers = session.scalars(
+        select(Membership.user_id).where(
+            Membership.organization_id == organization.id,
+            Membership.role.in_(("owner", "admin")),
+        )
+    ).all()
+    inbox.notify(
+        session,
+        organization_id=organization.id,
+        recipients=managers,
+        kind="member_joined",
+        title=f"{user.full_name} entró al despacho",
+        body=f"Aceptó la invitación como {_ROLE_NAMES.get(invitation.role, 'miembro')}.",
+        link="/app/miembros",
+        actor_id=user.id,
     )
     issued = start_session(
         session,
@@ -228,7 +271,6 @@ def _existing_account(
     user: User,
     invitation: Invitation,
     password: str,
-    now: datetime.datetime,
 ) -> User:
     if _account_state(session, user, invitation.organization_id) == "member_elsewhere":
         session.rollback()
@@ -239,8 +281,8 @@ def _existing_account(
         session.commit()
         raise WrongPasswordError
     rate_limit.clear(session, rate_limit.LOGIN_ACCOUNT, user.email)
-    if user.email_verified_at is None:
-        user.email_verified_at = now
+    # La activación usa el mismo candado antes de cambiar el estado de MFA.
+    lock_second_factor(session, user.id)
     return user
 
 

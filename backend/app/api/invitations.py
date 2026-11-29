@@ -20,6 +20,7 @@ from app.schemas.invitations import (
     InvitationTokenRequest,
 )
 from app.services import invitations as invitations_service
+from app.services import two_factor
 from app.services.legal import LegalVersionMismatchError
 
 router = APIRouter(prefix="/invitations", tags=["invitaciones"])
@@ -98,6 +99,9 @@ def preview_invitation(
         status.HTTP_401_UNAUTHORIZED: {
             "description": "La cuenta existe y la contraseña no coincide."
         },
+        status.HTTP_403_FORBIDDEN: {
+            "description": "Falta el segundo factor o el código no es válido."
+        },
         status.HTTP_409_CONFLICT: {
             "description": (
                 "El correo ya pertenece a una organización, la organización está en solo "
@@ -129,6 +133,7 @@ def accept_invitation(
             request.token,
             request.password,
             new_account,
+            two_factor_code=request.two_factor_code,
             client_ip=client_ip,
             user_agent=user_agent,
         )
@@ -141,6 +146,18 @@ def accept_invitation(
             status.HTTP_401_UNAUTHORIZED,
             detail=WRONG_CREDENTIAL_MESSAGE,
             headers={"WWW-Authenticate": SESSION_CHALLENGE, "Cache-Control": "no-store"},
+        ) from None
+    except invitations_service.SecondFactorRequiredError:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="SECOND_FACTOR_REQUIRED",
+            headers={"Cache-Control": "no-store"},
+        ) from None
+    except two_factor.InvalidTwoFactorCodeError, two_factor.TwoFactorNotEnabledError:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="INVALID_SECOND_FACTOR_CODE",
+            headers={"Cache-Control": "no-store"},
         ) from None
     except invitations_service.MemberElsewhereError:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=MEMBER_ELSEWHERE) from None

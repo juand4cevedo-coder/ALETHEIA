@@ -9,7 +9,7 @@
 }
 
 .shell :where(a:not([class])) {
-  color: var(--ink-900);
+  color: var(--brand-text);
   text-underline-offset: var(--underline-offset);
 }
 
@@ -115,7 +115,7 @@
   font-family: var(--font-mono);
   font-size: var(--font-size-mono);
   line-height: var(--line-height-ui);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   content: counter(cambio, decimal-leading-zero);
 }
 
@@ -226,7 +226,7 @@
   border: 0;
   border-radius: var(--radius-md);
   background: none;
-  color: var(--ink-900);
+  color: var(--brand-text);
   font: inherit;
   font-size: var(--font-size-ui);
   font-weight: 500;

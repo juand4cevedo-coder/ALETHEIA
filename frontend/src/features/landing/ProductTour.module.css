@@ -1,99 +1,174 @@
+/* Recorrido: pestañas como capítulos sobre un filete, con la activa en tinta y una barra
+   debajo; la captura va en un marco con el grabado de la marca detrás. */
 .tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  margin-bottom: 32px;
+  display: flex;
+  gap: 4px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--ink-hairline);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .tabs button {
   position: relative;
-  overflow: hidden;
-  min-height: 90px;
-  padding: 1px;
+  flex: 0 0 auto;
+  min-height: 52px;
+  padding: 0;
   border: 0;
-  border-radius: 16px;
-  color: var(--text);
-  background: var(--ink-hairline);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--text-2);
+  background: transparent;
   cursor: pointer;
   font: 500 15px var(--font-sans);
   text-align: left;
+  transition:
+    color var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard);
+}
+.tabs button:hover {
+  color: var(--text);
+  background: var(--tint-1);
+}
+.tabs button::after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: -1px;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand-text);
+  transform: scaleX(0);
+  transition: transform 260ms var(--ease-out);
 }
 .tabs button[aria-selected="true"] {
-  background: var(--ink-hairline);
+  color: var(--brand-text);
+}
+.tabs button[aria-selected="true"]::after {
+  transform: scaleX(1);
 }
 .travelingBorder {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  fill: none;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  stroke: var(--ok);
-  stroke-width: 2;
-  stroke-dasharray: 8 92;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 5px var(--ok));
-}
-.tabs button[aria-selected="true"] .travelingBorder {
-  opacity: 1;
-}
-.tabs button[aria-selected="true"] .travelingBorder rect {
-  animation: tourBorder 3.8s linear infinite;
+  display: none;
 }
 .tabInner {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 16px;
-  height: 100%;
-  border-radius: 15px;
-  background: var(--paper);
-  padding: 24px;
-}
-.tabs button[aria-selected="true"] .tabInner {
-  background: linear-gradient(var(--paper), var(--paper) 50%, var(--paper));
+  gap: 12px;
+  height: 52px;
+  padding: 0 16px;
 }
 .icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  border: 1px solid var(--ink-hairline);
-  background: linear-gradient(
-    225deg,
-    color-mix(in srgb, var(--ink-900) 10%, transparent),
-    transparent
-  );
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--tint-2);
+  color: var(--brand-text);
 }
-.tabs button[aria-selected="true"] .icon {
-  color: var(--ok);
-}
+/* Escenario de la captura: un fondo de color de la marca con el grabado, y la pantalla dentro de
+   una ventana de navegador que se endereza al pasar el puntero. */
 .panel {
-  border: 1px solid var(--ink-hairline);
-  border-radius: 16px;
+  position: relative;
+  isolation: isolate;
+  padding: clamp(24px, 5vw, 72px) clamp(16px, 5vw, 72px) clamp(24px, 4vw, 48px);
   overflow: hidden;
-  background: var(--ink-700);
+  border-radius: 28px;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--ink-900) 16%, var(--paper)) 0%,
+    color-mix(in srgb, #c8962e 9%, var(--paper)) 55%,
+    color-mix(in srgb, var(--seal-line) 32%, var(--paper)) 100%
+  );
+  perspective: 1600px;
 }
+
+.panel::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40% -20% auto auto;
+  width: 90%;
+  aspect-ratio: 1;
+  background: var(--brand-text);
+  opacity: 0.07;
+  mask: url("/brand/grabado.svg") center / contain no-repeat;
+}
+
+/* Barra de la ventana: tres puntos y la dirección, como un navegador real. */
+.browser {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  background: color-mix(in srgb, var(--paper-raised) 92%, transparent);
+}
+
+.browser > span:not(.address) {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ink-900) 18%, var(--paper-raised));
+}
+
+.address {
+  flex: 1;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--paper-sunken);
+  color: var(--text-3);
+  font-size: 12px;
+  text-align: center;
+}
+
+@keyframes aparecer-captura {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
+
 .panel img {
   display: block;
   width: 100%;
+  max-width: 1080px;
   height: auto;
-  aspect-ratio: 1260/720;
+  margin: 0 auto;
+  aspect-ratio: 1260 / 720;
   object-fit: cover;
   object-position: top;
+  border-radius: 0 0 16px 16px;
+  box-shadow:
+    0 1px 2px rgb(12 32 25 / 6%),
+    0 40px 80px -32px rgb(8 70 50 / 45%);
+  animation: aparecer-captura 600ms var(--ease-out) both;
 }
+
 .panel p {
-  padding: 24px;
-  border-top: 1px solid var(--ink-hairline);
-  background: var(--paper);
-  color: var(--text-2);
-  font-size: 14px;
+  max-width: 640px;
+  margin: 28px auto 0;
+  color: var(--text);
+  font-size: 1.0625rem;
+  line-height: 1.6;
   text-align: center;
+  animation: aparecer-captura 600ms 80ms var(--ease-out) both;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel img,
+  .panel p {
+    animation: none;
+  }
+}
+
 @keyframes tourBorder {
   from {
     stroke-dashoffset: 0;
@@ -107,22 +182,48 @@
     gap: 8px;
   }
   .tabs button {
-    font-size: 12px;
-    min-height: 80px;
+    font-size: 13px;
   }
   .tabInner {
-    padding: 12px 6px;
-    flex-direction: column;
+    padding: 0 16px;
+    flex-direction: row;
     gap: 8px;
-    text-align: center;
+    text-align: left;
   }
   .icon {
     width: 28px;
     height: 28px;
   }
+  /* Las pestañas se desplazan de lado; el borde derecho se desvanece para que se note que hay
+     más. */
+  .tabs {
+    mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  }
+  .panel {
+    padding: 20px 14px 22px;
+    border-radius: 22px;
+  }
+  .browser {
+    padding: 9px 12px;
+    border-radius: 12px 12px 0 0;
+  }
+  .browser > span:not(.address) {
+    width: 8px;
+    height: 8px;
+  }
+  .address {
+    display: none;
+  }
+  /* En celular la captura se recorta a la parte de arriba y la izquierda, para que lo
+     importante se vea grande en lugar de toda la pantalla diminuta. */
+  .panel img {
+    aspect-ratio: 4 / 3.2;
+    object-position: 0 0;
+    border-radius: 0 0 12px 12px;
+  }
   .panel p {
-    font-size: 13px;
-    padding: 16px;
+    margin-top: 20px;
+    font-size: 15px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -133,3 +234,5 @@
     animation: none;
   }
 }
+
+/* Cambiar de vista cruza las capturas: la nueva se aclara y se enfoca, sin escalarse. */

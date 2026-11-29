@@ -1,6 +1,7 @@
 .layout {
   display: grid;
   grid-template-columns: 240px minmax(0, 680px) 170px;
+  min-width: 0;
   max-width: 1280px;
   gap: 56px;
   padding: 48px 28px 100px;
@@ -8,6 +9,7 @@
 }
 .sidebar,
 .contents {
+  min-width: 0;
   align-self: start;
   position: sticky;
   top: 100px;
@@ -31,6 +33,7 @@
 .search input {
   border: 0;
   width: 100%;
+  min-height: 24px;
   min-width: 0;
   background: transparent;
   color: var(--text);
@@ -62,7 +65,7 @@
   line-height: 1.5;
 }
 .group a:hover {
-  color: var(--ink-900);
+  color: var(--brand-text);
   background: color-mix(in srgb, var(--ink-900) 2%, transparent);
 }
 .group a[aria-current="page"] {
@@ -88,7 +91,7 @@
   font-size: clamp(30px, 3.5vw, 42px);
   line-height: 1.15;
   font-weight: 550;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.018em;
   text-wrap: pretty;
 }
 .lead {
@@ -193,13 +196,17 @@
 }
 .contents nav {
   display: grid;
-  gap: 16px;
+  gap: 8px;
   margin-top: 22px;
 }
+/* 24 px de alto como mínimo (WCAG 2.5.8); el espacio entre enlaces baja para compensar. */
 .contents a {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
   color: var(--text-3);
   text-decoration: none;
-  line-height: 1.6;
+  line-height: 1.4;
 }
 .contents a:hover {
   color: var(--text);
@@ -229,6 +236,9 @@
   }
   .sidebar nav {
     display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     gap: 8px;
     overflow-x: auto;
     padding-bottom: 12px;
@@ -236,6 +246,10 @@
   .group {
     flex: none;
     margin: 0;
+  }
+
+  .article {
+    min-width: 0;
   }
   .group p,
   .support {
@@ -250,4 +264,18 @@
   .quickLinks {
     grid-template-columns: 1fr;
   }
+}
+/* Un comando para copiar tal cual: monoespaciado, en una sola línea que se desplaza si no cabe. */
+.command {
+  margin: 16px 0 24px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border: 1px solid var(--ink-hairline);
+  border-radius: 8px;
+  background: var(--paper-raised);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre;
 }

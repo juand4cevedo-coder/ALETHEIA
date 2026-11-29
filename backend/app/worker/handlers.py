@@ -6,6 +6,7 @@ después de confirmarlas (ADR-038). La cola entrega cada tarea al menos una vez,
 manejador define cómo se comporta si se repite; la tabla está en ADR-038.
 """
 
+import datetime
 import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -22,15 +23,22 @@ from app.core.config import Settings
 # Registran las plantillas de correo: sin estos imports, el trabajador no las conoce.
 from app.services import account_emails as _account_emails  # noqa: F401
 from app.services import (
+    case_deletion,
     custody_anchor,
     evidence_stamp,
     export_build,
     export_expiration,
     notifications,
     payments,
+    renewals,
     subscription_expiration,
 )
+from app.services import case_deletion_emails as _case_deletion_emails  # noqa: F401
+from app.services import client_portal_emails as _client_portal_emails  # noqa: F401
 from app.services import organization_emails as _organization_emails  # noqa: F401
+from app.services import payment_emails as _payment_emails  # noqa: F401
+from app.services import trial_emails as _trial_emails  # noqa: F401
+from app.services import two_factor_recovery_emails as _two_factor_recovery_emails  # noqa: F401
 from app.services.jobs import PermanentJobError
 
 
@@ -127,6 +135,20 @@ def anchor_custody(run: JobRun) -> None:
     custody_anchor.anchor(run.open_session, case_id, organization_id)
 
 
+def purge_case_job(run: JobRun) -> None:
+    """case_purge (SEQ-004): borra los objetos cifrados y el expediente de un caso cuya llave ya
+    se destruyó. Repetirla no cambia el resultado."""
+    try:
+        case_id = uuid.UUID(str(run.payload["case_id"]))
+        organization_id = uuid.UUID(str(run.payload["organization_id"]))
+        requested_by = uuid.UUID(str(run.payload["requested_by"]))
+    except (KeyError, ValueError, TypeError) as exc:
+        raise PermanentJobError("Identificadores de eliminación inválidos.") from exc
+    case_deletion.purge(
+        run.open_session, run.context.settings, case_id, organization_id, requested_by
+    )
+
+
 def reconcile_payment(run: JobRun) -> None:
     """payment_reconcile (EVT-007): si el webhook de Wompi ya activó o rechazó el cobro, esto
     encuentra la misma clave de deduplicación y no hace nada; si nunca llegó, lo resuelve con
@@ -139,6 +161,23 @@ def reconcile_payment(run: JobRun) -> None:
         with run.open_session() as session, session.begin():
             payments.reconciliar(session, creds, transaction_id)
     except wompi.WompiRechazadoError as exc:
+        raise PermanentJobError(str(exc)) from exc
+
+
+def charge_renewal(run: JobRun) -> None:
+    """renewal_charge (ADR-058): cobra la renovación a la fuente de pago vinculada. Cada intento
+    comprueba de nuevo, bajo candado, que valga la pena cobrar; si un cobro ya está en curso, no
+    cobra dos veces, así que repetir la tarea es seguro."""
+    try:
+        organization_id = uuid.UUID(str(run.payload["organization_id"]))
+        period_end = datetime.datetime.fromisoformat(str(run.payload["period_end"]))
+        number = int(run.payload.get("attempt", 1))
+    except (KeyError, ValueError, TypeError) as exc:
+        raise PermanentJobError("La tarea de renovación no trae datos válidos.") from exc
+    try:
+        with run.open_session() as session:
+            renewals.attempt(session, run.context.settings, organization_id, period_end, number)
+    except wompi.WompiNoConfiguradoError as exc:
         raise PermanentJobError(str(exc)) from exc
 
 
@@ -159,5 +198,7 @@ HANDLERS: Final[Mapping[str, Handler]] = {
     "export_expire": expire_export,
     "tsa_stamp": stamp_evidence,
     "custody_anchor": anchor_custody,
+    "case_purge": purge_case_job,
     "payment_reconcile": reconcile_payment,
+    "renewal_charge": charge_renewal,
 }

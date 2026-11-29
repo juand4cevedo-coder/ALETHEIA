@@ -41,6 +41,9 @@ _WINDOW: Final = datetime.timedelta(minutes=15)
 # límite a registro, recuperación e invitaciones; ahí se usan los mismos topes.
 LOGIN_ACCOUNT: Final = Limit("login_account", 5, _WINDOW)
 LOGIN_IP: Final = Limit("login_ip", 20, _WINDOW)
+# Segundo paso del ingreso y confirmaciones del segundo factor: 5 códigos errados por persona.
+TWO_FACTOR_ACCOUNT: Final = Limit("two_factor_account", 5, _WINDOW)
+TWO_FACTOR_IP: Final = Limit("two_factor_ip", 20, _WINDOW)
 REGISTER_IP: Final = Limit("register_ip", 20, _WINDOW)
 # Todos los correos de la cuenta que alguien puede provocar desde fuera (reenviar la verificación
 # o el aviso de un registro repetido) comparten este tope por dirección: nadie puede usar
@@ -55,15 +58,35 @@ INVITATION_ACCOUNT: Final = Limit("invitation_account", 20, _WINDOW)
 INVITATION_LINK_IP: Final = Limit("invitation_link_ip", 20, _WINDOW)
 SUPPORT_ACCOUNT: Final = Limit("support_account", 10, _WINDOW)
 EXPORT_LINK_IP: Final = Limit("export_link_ip", 20, _WINDOW)
+# Abrir y descargar enlaces de evidencia: cuenta enlaces válidos e inválidos por igual.
+SHARE_LINK_IP: Final = Limit("share_link_ip", 30, _WINDOW)
 # S6 de la auditoría del 17/11/2026: subir evidencia y solicitar exportaciones ya exigen
 # sesión, pero no tenían tope propio por cuenta. Una llave filtrada o una cuenta comprometida
 # ya no puede saturar el almacenamiento ni generar paquetes sin límite.
 UPLOAD_ACCOUNT: Final = Limit("upload_account", 60, _WINDOW)
 EXPORT_ACCOUNT: Final = Limit("export_account", 15, _WINDOW)
+# Entrega de medidas de rendimiento (ADR-052): una visita entrega una vez al salir de la página.
+VITALS_IP: Final = Limit("vitals_ip", 60, _WINDOW)
+# Recuperar el segundo factor (ADR-053): pedir el enlace, confirmarlo, cancelarlo y terminarlo.
+TWO_FACTOR_RECOVERY_ACCOUNT: Final = Limit("two_factor_recovery_account", 3, _WINDOW)
+TWO_FACTOR_RECOVERY_IP: Final = Limit("two_factor_recovery_ip", 10, _WINDOW)
+# Portal del cliente (ADR-054): abrir el enlace, aceptar el aviso e invitar desde una cuenta.
+PORTAL_IP: Final = Limit("portal_ip", 60, _WINDOW)
+PORTAL_INVITE_ACCOUNT: Final = Limit("portal_invite_account", 20, _WINDOW)
+# Pedir un enlace nuevo: tope por acceso, para no llenar de correos a un cliente.
+PORTAL_RENEW_ACCESS: Final = Limit("portal_renew_access", 3, _WINDOW)
+# Mensajes del cliente: tope por acceso, para que un enlace filtrado no llene el caso de texto.
+PORTAL_MESSAGE_ACCESS: Final = Limit("portal_message_access", 10, _WINDOW)
+# Cotizaciones del plan Corporativo desde el formulario público: además de la verificación de
+# persona, pocas por IP y por correo, para que nadie llene la bandeja de la plataforma.
+SALES_INQUIRY_IP: Final = Limit("sales_inquiry_ip", 5, _WINDOW)
+SALES_INQUIRY_EMAIL: Final = Limit("sales_inquiry_email", 3, _WINDOW)
 
 LIMITS: Final = (
     LOGIN_ACCOUNT,
     LOGIN_IP,
+    TWO_FACTOR_ACCOUNT,
+    TWO_FACTOR_IP,
     REGISTER_IP,
     EMAIL_VERIFICATION_ACCOUNT,
     EMAIL_VERIFICATION_IP,
@@ -73,8 +96,18 @@ LIMITS: Final = (
     INVITATION_LINK_IP,
     SUPPORT_ACCOUNT,
     EXPORT_LINK_IP,
+    SHARE_LINK_IP,
     UPLOAD_ACCOUNT,
     EXPORT_ACCOUNT,
+    VITALS_IP,
+    TWO_FACTOR_RECOVERY_ACCOUNT,
+    TWO_FACTOR_RECOVERY_IP,
+    PORTAL_IP,
+    PORTAL_INVITE_ACCOUNT,
+    PORTAL_RENEW_ACCESS,
+    PORTAL_MESSAGE_ACCESS,
+    SALES_INQUIRY_IP,
+    SALES_INQUIRY_EMAIL,
 )
 # Un intento más viejo que la ventana más larga ya no cuenta para ningún límite.
 RETENTION: Final = max(limit.window for limit in LIMITS)

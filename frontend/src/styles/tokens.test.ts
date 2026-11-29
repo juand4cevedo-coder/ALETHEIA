@@ -7,22 +7,22 @@ import { describe, expect, it } from "vitest";
 // Se lee del disco: en las pruebas, Vite entrega vacío todo CSS importado, incluso con ?raw.
 const tokensCss = readFileSync(join(import.meta.dirname, "tokens.css"), "utf8");
 
-// Colores semánticos de la identidad (especificación del rediseño del 19 de noviembre, sección
-// 7.1). Un cambio de valor aquí es un cambio de identidad y debe pasar antes por la especificación.
+// Colores semánticos de la identidad vigente (ADR-064). Un cambio de valor aquí es un cambio de
+// identidad y debe pasar antes por ese registro.
 const SEMANTIC_COLORS: Record<string, string> = {
-  "--paper": "#F4F1EA",
+  "--paper": "#F7F6F0",
   "--paper-raised": "#FFFFFF",
-  "--paper-sunken": "#E9E4D8",
-  "--ink-900": "#071423",
-  "--ink-700": "#12304F",
-  "--ink-500": "#1E4A74",
-  "--brass-600": "#7E5F36",
-  "--brass-400": "#C3A572",
-  "--text": "#111820",
-  "--text-2": "#49545F",
-  "--text-3": "#5C656F",
-  "--on-ink": "#F4F1EA",
-  "--on-ink-2": "#A9B6C4",
+  "--paper-sunken": "#ECEEE6",
+  "--ink-900": "#0B6E4F",
+  "--ink-700": "#08573F",
+  "--ink-500": "#0A7A57",
+  "--brass-600": "#0A6448",
+  "--brass-400": "#BFE6D4",
+  "--text": "#13201B",
+  "--text-2": "#3E4D46",
+  "--text-3": "#56645E",
+  "--on-ink": "#F6FFFB",
+  "--on-ink-2": "#D6F0E4",
   "--ok": "#1F6B4A",
   "--warn": "#8A5A18",
   "--err": "#9B2226",
@@ -91,7 +91,8 @@ describe("legibilidad de la identidad", () => {
     for (const surface of ["--ink-900", "--ink-700"]) {
       expect(contrast("--on-ink", surface)).toBeGreaterThanOrEqual(4.5);
       expect(contrast("--on-ink-2", surface)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast("--brass-400", surface)).toBeGreaterThanOrEqual(4.5);
+      // El acento claro es decorativo (filetes y marcas sobre la marca): 3 a 1 basta.
+      expect(contrast("--brass-400", surface)).toBeGreaterThanOrEqual(3);
     }
     expect(contrast("--paper", "--ink-900")).toBeGreaterThanOrEqual(4.5);
   });
@@ -165,5 +166,114 @@ describe("tokens retirados", () => {
         RETIRED_TOKENS.test(readFileSync(path, "utf8")),
     );
     expect(offenders.map((path) => relative(SRC, path))).toEqual([]);
+  });
+});
+
+describe("variables CSS", () => {
+  it("todo var(--nombre) sin valor de respaldo tiene una definición", () => {
+    // Una variable sin definir deja la propiedad en su valor inicial sin avisar: un fondo
+    // transparente con texto blanco, un margen en cero. Una definición puede estar en un
+    // archivo de estilos, en un style de React o en un setProperty.
+    const files = sourceFiles(SRC).filter(
+      (path) => !path.includes("generated"),
+    );
+    const defined = new Set<string>();
+    const used = new Map<string, string>();
+    for (const path of files) {
+      const text = readFileSync(path, "utf8");
+      for (const match of text.matchAll(/(--[a-z0-9-]+)\s*:/gi)) {
+        defined.add(match[1]!);
+      }
+      for (const match of text.matchAll(/["'`](--[a-z0-9-]+)["'`]/gi)) {
+        defined.add(match[1]!);
+      }
+      for (const match of text.matchAll(/var\((--[a-z0-9-]+)(\s*,)?/gi)) {
+        if (!match[2]) used.set(match[1]!, relative(SRC, path));
+      }
+    }
+    const missing = [...used].filter(([name]) => !defined.has(name));
+    expect(missing).toEqual([]);
+  });
+});
+
+// El modo oscuro tiene su propia paleta: se comprueba igual que la clara, contra sus superficies.
+const darkBlock =
+  /:root\[data-theme="dark"\]\s*\{([^}]*)\}/.exec(tokensCss)?.[1] ?? "";
+
+function darkValue(name: string): string {
+  const found = new RegExp(String.raw`${name}:\s*(#[0-9a-fA-F]{6})`).exec(
+    darkBlock,
+  )?.[1];
+  return found ?? declaredValue(name)!;
+}
+
+function luminanceOf(color: string): number {
+  const channels = [1, 3, 5].map((offset) => {
+    const value = parseInt(color.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return channels[0]! * 0.2126 + channels[1]! * 0.7152 + channels[2]! * 0.0722;
+}
+
+function ratio(a: string, b: string): number {
+  const [high, low] = [luminanceOf(a), luminanceOf(b)].sort((x, y) => y - x);
+  return (high! + 0.05) / (low! + 0.05);
+}
+
+describe("legibilidad del modo oscuro", () => {
+  it("declara su propia paleta", () => {
+    expect(darkBlock).toMatch(/--paper:\s*#/);
+    expect(darkBlock).toMatch(/color-scheme:\s*dark/);
+  });
+
+  it.each(["--paper", "--paper-raised", "--paper-sunken", "--paper-warm"])(
+    "el texto, los enlaces y los estados alcanzan AA sobre %s",
+    (surface) => {
+      for (const foreground of [
+        "--text",
+        "--text-2",
+        "--text-3",
+        "--brand-text",
+        "--brand-text-strong",
+        "--brass-600",
+        "--ink-500",
+        "--ok",
+        "--warn",
+        "--err",
+      ]) {
+        expect(
+          ratio(darkValue(foreground), darkValue(surface)),
+          `${foreground} sobre ${surface}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
+  it("las capas se distinguen: la tarjeta sube sobre el lienzo y el filete se ve", () => {
+    // Sin esta diferencia el modo oscuro se lee como un solo color.
+    expect(
+      ratio(darkValue("--paper-raised"), darkValue("--canvas-app")),
+    ).toBeGreaterThanOrEqual(1.2);
+    expect(
+      ratio(darkValue("--ink-hairline"), darkValue("--paper-raised")),
+    ).toBeGreaterThanOrEqual(1.3);
+  });
+
+  it("el texto sobre el esmeralda de relleno alcanza AA en los dos modos", () => {
+    for (const ink of [declaredValue("--ink-900")!, darkValue("--ink-900")]) {
+      expect(ratio("#ffffff", ink)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(darkValue("--on-ink-2"), ink)).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const ink of [declaredValue("--ink-700")!, darkValue("--ink-700")])
+      expect(ratio("#ffffff", ink)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("los contornos de los controles alcanzan 3 a 1 sobre el papel oscuro", () => {
+    expect(
+      ratio(darkValue("--line-control"), darkValue("--paper-raised")),
+    ).toBeGreaterThanOrEqual(3);
+    expect(
+      ratio(darkValue("--ink-900"), darkValue("--paper")),
+    ).toBeGreaterThanOrEqual(3);
   });
 });

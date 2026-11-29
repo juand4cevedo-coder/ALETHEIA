@@ -37,7 +37,28 @@ class PlatformPlan(BaseModel):
     monthly_price_cop: int | None
     annual_price_cop: int | None
     included_users: int
+    extra_user_price_cop: int | None
+    max_extra_users: int | None
     is_public: bool
+
+
+class PlanUpdate(BaseModel):
+    """Los campos que la plataforma edita de un plan. Los que no se envían no cambian."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    monthly_price_cop: int | None = Field(default=None, ge=0, le=100_000_000)
+    annual_price_cop: int | None = Field(default=None, ge=0, le=1_000_000_000)
+    included_users: int | None = Field(default=None, ge=1, le=10_000)
+    extra_user_price_cop: int | None = Field(default=None, ge=0, le=100_000_000)
+    is_public: bool | None = None
+    max_extra_users: int | None = Field(default=None, ge=0, le=10_000)
+    clear_extra_user_price: bool = Field(
+        default=False, description="Quita el usuario adicional: el plan ya no lo admite."
+    )
+    clear_max_extra_users: bool = Field(
+        default=False, description="Quita el tope de adicionales: el plan admite los que pidan."
+    )
 
 
 class PlatformBilling(BaseModel):
@@ -45,13 +66,19 @@ class PlatformBilling(BaseModel):
     subscription_counts: dict[str, int]
     payment_events_received: int
     payment_events_pending: int
+    collected_year: int
+    receipts_year: int
+    collected_year_cop: int
+    invoicing_threshold_uvt: int
+    uvt_value_cop: int
+    invoicing_threshold_cop: int
 
 
 class CourtesyTarget(BaseModel):
     organization_id: uuid.UUID
     organization_name: str
-    owner_email: str
-    owner_name: str
+    account_email: str
+    account_name: str
     plan_code: str
     status: str
     access_source: str
@@ -64,7 +91,7 @@ class CourtesyGrant(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     organization_id: uuid.UUID
-    owner_email: str
+    account_email: str
     plan_code: str
     reason: str = Field(min_length=10, max_length=500)
     ends_at: AwareDatetime | None = None
@@ -74,7 +101,7 @@ class CourtesyRevoke(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     organization_id: uuid.UUID
-    owner_email: str
+    account_email: str
     reason: str = Field(min_length=10, max_length=500)
 
 
@@ -95,3 +122,27 @@ class PlatformAuditPage(BaseModel):
     items: list[PlatformAuditEvent]
     next_cursor: uuid.UUID | None
     total: int = Field(description="Eventos que coinciden con los filtros, sin limitar por página.")
+
+
+class OrganizationDeletionRequest(BaseModel):
+    """Confirmación del cierre de un despacho: su nombre exacto."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    confirmation: str = Field(
+        min_length=1,
+        max_length=120,
+        description="El nombre del despacho, escrito tal cual, para confirmar.",
+    )
+
+
+class AccountDeletionRequest(BaseModel):
+    """Confirmación de una eliminación definitiva: el correo exacto de la cuenta."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    confirmation: str = Field(
+        min_length=3,
+        max_length=320,
+        description="El correo de la cuenta, escrito tal cual, para confirmar.",
+    )

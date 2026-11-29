@@ -1,7 +1,8 @@
 /* Tarjetas de plan (CMP-UI-012) y la rejilla que las contiene. Cada tarjeta es un panel en
-   --paper-raised y ocupa cuatro filas de la rejilla con subgrid: el nombre, el texto, el precio y
-   los límites quedan a la misma altura en todas, sin reservar altos a ojo. Sin luz ni elevación
-   al pasar el puntero; el recomendado se distingue por su borde y su etiqueta. */
+   --paper-raised y ocupa cinco filas de la rejilla con subgrid: el nombre, el texto, el precio y
+   los límites y el botón quedan a la misma altura en todas, sin reservar altos a ojo. Al pasar el
+   puntero la tarjeta se levanta un poco y su borde toma el color de la marca; el recomendado se
+   distingue por su fondo esmeralda, un filete de latón arriba y su etiqueta. */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
@@ -10,24 +11,59 @@
 
 .card {
   display: grid;
-  grid-row: span 4;
+  grid-row: span 5;
   grid-template-rows: subgrid;
   gap: var(--space-4);
   padding: var(--space-6);
   border: 1px solid var(--ink-hairline);
+  position: relative;
   border-radius: var(--radius-lg);
   background: var(--paper-raised);
   color: var(--text);
+  transition:
+    transform 420ms var(--ease-out),
+    box-shadow 420ms var(--ease-out),
+    border-color 240ms var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: color-mix(in srgb, var(--ink-900) 45%, var(--ink-hairline));
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+
+  .card:hover {
+    transform: none;
+  }
 }
 
 /* El borde del recomendado es el de los controles: 3:1 o más sobre el fondo. */
 .card[data-recommended] {
   --text: var(--on-ink);
-  --text-2: var(--paper-sunken);
-  --text-3: var(--paper-sunken);
-  --line-control: var(--paper-sunken);
+  --text-2: var(--on-ink-2);
+  --text-3: var(--on-ink-2);
+  --line-control: var(--on-ink-2);
   background: var(--ink-700);
   border-color: var(--line-control);
+}
+
+/* Filete de latón en el borde superior del recomendado, como el canto dorado de un libro. */
+.card[data-recommended]::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: var(--space-6);
+  left: var(--space-6);
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: #d6b370;
 }
 
 .head {
@@ -39,20 +75,35 @@
 }
 
 .name {
-  font-size: var(--font-size-subtitle);
-  font-weight: 600;
-  letter-spacing: var(--tracking-subtitle);
-  line-height: var(--line-height-subtitle);
+  font-family: var(--font-editorial);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
 }
 
+/* La etiqueta del recomendado es un pequeño sello de latón, con su punto. */
 .badge {
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-control);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid color-mix(in srgb, #d6b370 60%, transparent);
   border-radius: var(--radius-pill);
-  color: var(--text);
+  color: #f3deb0;
   font-size: var(--font-size-label);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   line-height: var(--line-height-label);
+  text-transform: uppercase;
+}
+
+.badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .tagline {
@@ -67,16 +118,20 @@
   gap: var(--space-1);
 }
 
+/* El precio en Bodoni, con cifras proporcionales: las tabulares separan los puntos de miles. */
 .amount {
-  font-size: var(--font-size-title);
-  font-weight: 600;
-  letter-spacing: var(--tracking-title);
-  line-height: var(--line-height-title);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-editorial);
+  font-size: clamp(2rem, 1.7rem + 0.8vw, 2.5rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 
 .period {
+  white-space: nowrap;
   color: var(--text-2);
+  font-family: var(--font-sans);
   font-size: var(--font-size-ui);
   font-weight: 400;
   letter-spacing: 0;
@@ -86,7 +141,6 @@
   color: var(--text-2);
   font-size: var(--font-size-support);
   line-height: var(--line-height-support);
-  font-variant-numeric: tabular-nums;
 }
 
 .limits {
@@ -100,7 +154,6 @@
   color: var(--text-2);
   font-size: var(--font-size-ui);
   line-height: var(--line-height-ui);
-  font-variant-numeric: tabular-nums;
 }
 
 .limits li {
@@ -113,7 +166,14 @@
 .limits svg {
   flex: none;
   margin-top: calc((var(--line-height-ui) - var(--space-4)) / 2);
-  color: var(--text-3);
+  color: var(--seal);
+  --icon-duo: var(--seal);
+  --icon-duo-opacity: 0.3;
+}
+
+.card[data-recommended] .limits svg {
+  color: #e8cb93;
+  --icon-duo: #e8cb93;
 }
 
 /* Mientras cargan los precios, el lugar de cada tarjeta queda reservado y quieto: nada se anima
@@ -123,4 +183,28 @@
   border: 1px solid var(--ink-hairline);
   border-radius: var(--radius-lg);
   background: var(--paper-raised);
+}
+
+/* El botón va al pie y ocupa el ancho de la tarjeta. Si la tarjeta no lleva botón, la fila
+   queda vacía y no empuja nada. */
+.action {
+  display: grid;
+  align-content: end;
+}
+
+.action:empty {
+  display: none;
+}
+
+/* En la tarjeta recomendada, el fondo ya es oscuro o esmeralda: el botón principal se invierte para
+   no perderse contra él. */
+.card[data-recommended] .action a {
+  border-color: var(--on-ink);
+  background: var(--on-ink);
+  color: var(--ink-900);
+}
+
+.card[data-recommended] .action a:hover {
+  border-color: var(--on-ink-2);
+  background: var(--on-ink-2);
 }

@@ -138,17 +138,26 @@ function AcceptForm({
   const [confirmPasswordErrorMessage, setConfirmPasswordErrorMessage] =
     useState<string | undefined>(undefined);
   const [failure, setFailure] = useState<Failure | null>(null);
+  const [needsSecondFactor, setNeedsSecondFactor] = useState(false);
+  const [secondFactorCode, setSecondFactorCode] = useState("");
+  const [secondFactorError, setSecondFactorError] = useState<string>();
   const [unusable, setUnusable] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const acceptsRef = useRef<HTMLInputElement>(null);
+  const secondFactorRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (needsSecondFactor) secondFactorRef.current?.focus();
+  }, [needsSecondFactor]);
 
   const accept = useMutation({
     ...acceptInvitationMutation(),
     onSuccess: async () => {
       setValues(EMPTY);
       setConfirmPassword("");
+      setSecondFactorCode("");
       rememberSession();
       queryClient.clear();
       await navigate(ROUTES.app, { replace: true });
@@ -163,6 +172,20 @@ function AcceptForm({
         setValues((current) => ({ ...current, password: "" }));
         setErrors({ password: detail });
         passwordRef.current?.focus();
+        return;
+      }
+      if (status === 403 && detail === "SECOND_FACTOR_REQUIRED") {
+        setNeedsSecondFactor(true);
+        setSecondFactorError(undefined);
+        return;
+      }
+      if (status === 403 && detail === "INVALID_SECOND_FACTOR_CODE") {
+        setNeedsSecondFactor(true);
+        setSecondFactorCode("");
+        setSecondFactorError(
+          "El código no es válido o ya se usó. Revíselo e inténtelo de nuevo.",
+        );
+        secondFactorRef.current?.focus();
         return;
       }
       if (status === 429) {
@@ -204,6 +227,13 @@ function AcceptForm({
       if (mismatch) return confirmPasswordRef.current?.focus();
     }
     if (found.accepts) return acceptsRef.current?.focus();
+    if (needsSecondFactor && !secondFactorCode.trim()) {
+      setSecondFactorError(
+        "Escriba su código de verificación o de recuperación.",
+      );
+      return secondFactorRef.current?.focus();
+    }
+    setSecondFactorError(undefined);
     accept.mutate({
       body: isNew
         ? {
@@ -212,8 +242,17 @@ function AcceptForm({
             password: values.password,
             legal_version: LEGAL_VERSION,
             accepts_legal_terms: true,
+            ...(needsSecondFactor && {
+              two_factor_code: secondFactorCode.trim(),
+            }),
           }
-        : { token, password: values.password },
+        : {
+            token,
+            password: values.password,
+            ...(needsSecondFactor && {
+              two_factor_code: secondFactorCode.trim(),
+            }),
+          },
     });
   }
 
@@ -297,6 +336,19 @@ function AcceptForm({
               value={confirmPassword}
               error={confirmPasswordErrorMessage}
               onChange={(event) => setConfirmPassword(event.target.value)}
+            />
+          )}
+          {needsSecondFactor && (
+            <Field
+              ref={secondFactorRef}
+              label="Código de verificación o de recuperación"
+              name="codigo-verificacion"
+              autoComplete="one-time-code"
+              required
+              maxLength={64}
+              value={secondFactorCode}
+              error={secondFactorError}
+              onChange={(event) => setSecondFactorCode(event.target.value)}
             />
           )}
         </fieldset>

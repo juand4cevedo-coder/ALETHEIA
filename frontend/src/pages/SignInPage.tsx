@@ -1,3 +1,7 @@
+import { CAPTCHA_HEADER } from "../features/captcha/captcha.ts";
+import { CaptchaNotice } from "../features/captcha/CaptchaNotice.tsx";
+import { useCaptcha } from "../features/captcha/useCaptcha.ts";
+import { SecondFactorStep } from "../features/auth/SecondFactorStep.tsx";
 import { SocialAccess } from "../features/auth/SocialAccess.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -64,7 +68,7 @@ const SESSION_NOTICES = {
 
 const GOOGLE_NOTICES: Record<string, string> = {
   "sin-vinculo":
-    "Esa identidad de Google todavía no está vinculada. Ingrese con su contraseña y vincúlela desde Mi cuenta.",
+    "Ya hay una cuenta con ese correo, pero no está vinculada a Google. Ingrese con su contraseña y vincule Google desde Mi cuenta.",
   bloqueada:
     "La cuenta vinculada está bloqueada. Comuníquese con soporte para revisar su acceso.",
   "sesion-vencida":
@@ -85,6 +89,10 @@ export function SignInPage() {
   const [submitted, setSubmitted] = useState(false);
   const [problem, setProblem] = useState<FormProblem | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  // Llegar de Google con la cuenta protegida también cae en el segundo paso.
+  const [challenge, setChallenge] = useState(
+    () => new URLSearchParams(location.search).get("verificacion") === "2fa",
+  );
   const fieldRefs = useRef<
     Partial<Record<SignInField, HTMLInputElement | null>>
   >({});
@@ -105,27 +113,39 @@ export function SignInPage() {
     ROUTES.app,
   );
 
+  // Abre el espacio de trabajo tras un ingreso completo, con o sin segundo paso.
+  async function finishSignIn() {
+    // La contraseña no se queda en la memoria de la página.
+    setValues((current) => ({ ...current, password: "" }));
+    setSignedIn(true);
+    rememberSession();
+    queryClient.clear();
+    let next = destination;
+    if (destination === ROUTES.app) {
+      try {
+        const profile = await queryClient.fetchQuery({
+          ...readMeOptions(),
+          staleTime: 0,
+        });
+        if (profile.platform_admin) next = ROUTES.platform;
+      } catch {
+        // El marco del espacio de trabajo mostrará el error del perfil.
+      }
+    }
+    await navigate(next, { replace: true });
+  }
+
+  const captcha = useCaptcha();
   const signIn = useMutation({
     ...signInMutation(),
-    onSuccess: async () => {
-      // La contraseña no se queda en la memoria de la página.
-      setValues((current) => ({ ...current, password: "" }));
-      setSignedIn(true);
-      rememberSession();
-      queryClient.clear();
-      let next = destination;
-      if (destination === ROUTES.app) {
-        try {
-          const profile = await queryClient.fetchQuery({
-            ...readMeOptions(),
-            staleTime: 0,
-          });
-          if (profile.platform_admin) next = ROUTES.platform;
-        } catch {
-          // El marco del espacio de trabajo mostrará el error del perfil.
-        }
+    onSuccess: async (data) => {
+      if (data && "two_factor_required" in data) {
+        // La contraseña no se queda en la memoria de la página.
+        setValues((current) => ({ ...current, password: "" }));
+        setChallenge(true);
+        return;
       }
-      await navigate(next, { replace: true });
+      await finishSignIn();
     },
     onError: (error) => {
       const found = problemFrom(error);
@@ -173,7 +193,32 @@ export function SignInPage() {
       focusFirstError(found);
       return;
     }
-    signIn.mutate({ body: toLoginRequest(values) });
+    // Cada envío gasta una verificación de persona; si aún no termina, se espera.
+    void captcha
+      .take()
+      .then((token) =>
+        signIn.mutate({
+          body: toLoginRequest(values),
+          headers: { [CAPTCHA_HEADER]: token },
+        }),
+      )
+      .catch(() => undefined);
+  }
+
+  if (challenge) {
+    return (
+      <>
+        <title>{pageTitle("Verificación en dos pasos")}</title>
+        <meta name="robots" content="noindex" />
+        <SecondFactorStep
+          onDone={finishSignIn}
+          onRestart={() => {
+            setChallenge(false);
+            void navigate(ROUTES.signIn, { replace: true });
+          }}
+        />
+      </>
+    );
   }
 
   return (
@@ -265,9 +310,14 @@ export function SignInPage() {
           </fieldset>
 
           <div className={styles.submit}>
-            <Button type="submit" block busy={signIn.isPending || signedIn}>
+            <Button
+              type="submit"
+              block
+              busy={signIn.isPending || signedIn || captcha.waiting}
+            >
               {signIn.isPending || signedIn ? "Ingresando" : "Ingresar"}
             </Button>
+            <CaptchaNotice status={captcha.status} onRetry={captcha.retry} />
           </div>
         </form>
         <SocialAccess />

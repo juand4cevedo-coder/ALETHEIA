@@ -3,27 +3,54 @@
 }
 
 .list {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Indicador común: una sola pastilla que se desliza hasta la opción abierta, en lugar de un
+   fondo que aparece y desaparece en cada botón. */
+.indicator {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 38px;
+  margin-top: -19px;
+  border-radius: var(--radius-sm);
+  background: var(--tint-2);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 320ms var(--ease-out),
+    width 320ms var(--ease-out),
+    opacity 200ms var(--ease-standard);
+}
+
+.indicator[data-visible="true"] {
+  opacity: 1;
+}
+
 .list button,
 .list > li > a {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--touch-target);
-  padding: 0 var(--space-3);
+  padding: 0 14px;
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--text);
+  color: var(--text-2);
   font: inherit;
-  font-size: var(--font-size-ui);
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -31,115 +58,245 @@
 }
 
 .list button:hover,
-.list button[aria-expanded="true"],
-.list a:hover,
-.list a[aria-current] {
-  color: var(--brass-600);
+.list > li > a:hover {
+  color: var(--text);
+}
+
+/* Al apuntar un enlace, un subrayado fino se traza de izquierda a derecha bajo el texto. */
+.list button::before,
+.list > li > a::before {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: 9px;
+  left: 14px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 380ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .list button:hover::before,
+  .list > li > a:hover::before {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list button::before,
+  .list > li > a::before {
+    transition: none;
+  }
+}
+
+/* La página actual: el texto en tinta y un punto de latón debajo, como un sello pequeño. */
+.list > li > a[aria-current] {
+  color: var(--brand-text);
+}
+
+.list > li > a[aria-current]::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--seal);
+}
+
+.list button[aria-expanded="true"] {
+  color: var(--brand-text);
 }
 
 .list button svg {
-  transition: transform var(--motion-base) var(--ease-standard);
+  transition: transform 260ms var(--ease-out);
 }
 
 .list button[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
 
+/* El resto de la página se atenúa mientras el panel está abierto: la atención va al menú. No
+   recibe el puntero, así el clic llega a la página y el panel se cierra. */
+.scrim {
+  position: fixed;
+  /* Debajo del encabezado (z-index 20) y encima del contenido de la página. */
+  z-index: 19;
+  inset: 0;
+  background: var(--scrim-soft);
+  backdrop-filter: blur(3px);
+  pointer-events: none;
+  animation: scrim-in 240ms var(--ease-standard) both;
+}
+
+/* Panel flotante: una tarjeta separada del encabezado, no una franja a todo el ancho. */
 .panel {
   position: fixed;
   z-index: 30;
-  top: 80px;
-  right: 0;
-  left: 0;
-  padding: var(--space-12) var(--space-6);
-  border-top: 1px solid var(--ink-hairline);
-  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  background: var(--paper);
-  box-shadow: 0 24px 48px color-mix(in srgb, var(--ink-900) 12%, transparent);
-  animation: panel-in var(--motion-base) var(--ease-standard);
+  top: calc(var(--header-height) + 8px);
+  left: 50%;
+  width: min(1040px, calc(100% - 48px));
+  padding: var(--space-6);
+  border: 1px solid var(--ink-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-float);
+  transform: translateX(-50%);
+  overflow: hidden;
+  transform-origin: top center;
+  animation: panel-in 260ms var(--ease-out) both;
+}
+
+/* Puente invisible hacia el encabezado: el puntero cruza el hueco sin cerrar el panel. */
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: -12px 0 auto;
+  height: 12px;
 }
 
 .panelContent {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-  gap: var(--space-12);
-  width: min(984px, 100%);
-  margin: 0 auto;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+  gap: var(--space-6);
 }
 
 .feature {
   display: grid;
   align-content: start;
+  gap: var(--space-2);
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-6);
+  border-radius: var(--radius-md);
+  background: var(--tint-1);
+  isolation: isolate;
   color: var(--text);
   text-decoration: none;
+  transition: background-color var(--motion-base) var(--ease-standard);
 }
 
-.feature img {
-  width: 100%;
-  height: 132px;
-  object-fit: cover;
-  border-radius: var(--radius-lg);
+/* El grabado de guilloché de la marca, muy tenue, en la esquina de la tarjeta destacada. */
+.feature::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -40%;
+  right: -45%;
+  width: 120%;
+  aspect-ratio: 1;
+  background: var(--brand-text);
+  opacity: 0.08;
+  mask: url("/brand/grabado.svg") center / contain no-repeat;
+  transition: transform 900ms var(--ease-out);
+}
+
+.feature:hover {
+  background: var(--tint-2);
+}
+
+.feature:hover::after {
+  transform: rotate(12deg);
 }
 
 .featureTitle {
-  margin-top: var(--space-5);
+  margin-top: var(--space-4);
   font-family: var(--font-editorial);
-  font-size: var(--font-size-title);
-  font-weight: 500;
+  font-size: 26px;
+  font-weight: 450;
+  font-variation-settings: "opsz" 36;
+  letter-spacing: var(--tracking-title);
   line-height: var(--line-height-title);
 }
 
 .feature small {
-  max-width: 38ch;
-  margin-top: var(--space-2);
+  max-width: 34ch;
   color: var(--text-2);
   font-size: var(--font-size-ui);
   line-height: var(--line-height-ui);
+}
+
+.featureCta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  color: var(--brand-text);
+  font-size: var(--font-size-ui);
+  font-weight: 650;
+}
+
+.featureCta svg {
+  transition: transform 260ms var(--ease-out);
+}
+
+.feature:hover .featureCta svg {
+  transform: translateX(4px);
 }
 
 .links {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-content: start;
-  gap: var(--space-2) var(--space-8);
+  gap: var(--space-1);
 }
 
 .links a {
-  display: grid;
-  align-content: center;
-  min-height: 88px;
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--ink-hairline);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 76px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
   color: var(--text);
   text-decoration: none;
+  transition: background-color var(--motion-base) var(--ease-standard);
+  animation: link-in 360ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 40ms + 60ms);
 }
 
-.links a > span {
+.links a:hover,
+.links a:focus-visible {
+  background: var(--tint-1);
+}
+
+.linkText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.linkLabel {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
-  font-size: var(--font-size-body);
+  font-size: 15.5px;
   font-weight: 600;
-  line-height: var(--line-height-body);
+  line-height: 1.4;
 }
 
-.links svg {
+.linkLabel svg {
   flex: none;
-  transform: translateX(-4px);
+  color: var(--brand-text);
+  transform: translateX(-6px);
   opacity: 0;
   transition:
     opacity var(--motion-base) var(--ease-standard),
-    transform var(--motion-base) var(--ease-standard);
+    transform 260ms var(--ease-out);
 }
 
-.links a:hover svg,
-.links a:focus-visible svg {
+.links a:hover .linkLabel svg,
+.links a:focus-visible .linkLabel svg {
   transform: none;
   opacity: 1;
 }
 
 .links small {
-  margin-top: var(--space-1);
   color: var(--text-2);
   font-size: var(--font-size-support);
   line-height: var(--line-height-support);
@@ -147,7 +304,20 @@
 
 @keyframes panel-in {
   from {
-    transform: translateY(-8px);
+    transform: translate(-50%, -10px) scale(0.985);
+    opacity: 0;
+  }
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes link-in {
+  from {
+    transform: translateY(8px);
     opacity: 0;
   }
 }
@@ -159,12 +329,65 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel {
+  .panel,
+  .scrim,
+  .links a {
     animation: none;
   }
 
+  .indicator,
   .list button svg,
-  .links svg {
+  .linkLabel svg,
+  .featureCta svg {
     transition: none;
   }
+}
+
+/* Captura del producto dentro de la tarjeta destacada: se ve la pantalla real y no una ilustración. */
+.featureShot {
+  width: 100%;
+  height: auto;
+  margin-top: var(--space-4);
+  border: 1px solid var(--ink-hairline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lift);
+  transition: transform 420ms var(--ease-out);
+}
+
+/* La foto llena su marco con el mismo alto que una captura. */
+.featurePhoto {
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.feature:hover .featureShot {
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .featureShot {
+    transition: none;
+  }
+}
+
+/* Franja al pie del panel: la invitación a la prueba, siempre en el mismo lugar. */
+.panelFoot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: var(--space-6) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--ink-hairline);
+  background: var(--paper-sunken);
+  color: var(--text-2);
+  font-size: var(--font-size-support);
+  line-height: var(--line-height-support);
+}
+
+.panelFoot strong {
+  color: var(--text);
+  font-weight: 600;
 }

@@ -4,19 +4,24 @@ import datetime
 import uuid
 from contextlib import suppress
 from typing import Annotated, Literal, cast
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
-from app.api.deps import get_client_ip, get_principal, get_session
+from app.api.deps import get_app_settings, get_client_ip, get_principal, get_session
+from app.core.config import Settings
 from app.models import AuditLog, Organization, PaymentEvent, Plan, Subscription, User
 from app.repositories.sessions import revoke_user_sessions
 from app.schemas.platform import (
+    AccountDeletionRequest,
     CourtesyGrant,
     CourtesyRevoke,
     CourtesyTarget,
+    OrganizationDeletionRequest,
+    PlanUpdate,
     PlatformAuditEvent,
     PlatformAuditPage,
     PlatformBilling,
@@ -25,7 +30,12 @@ from app.schemas.platform import (
     PlatformUserPage,
     UserStatusChange,
 )
-from app.services import courtesy
+from app.schemas.web_vitals import VitalsSummary, VitalSummaryRow
+from app.services import courtesy, plan_admin
+from app.services import platform_accounts as accounts_service
+from app.services import platform_organizations as organizations_service
+from app.services import receipts as receipts_service
+from app.services import web_vitals as vitals_service
 from app.services.audit import audit_ip
 from app.services.sessions import Principal
 
@@ -52,16 +62,18 @@ def _courtesy_result(response: Response, view: courtesy.CourtesyView) -> Courtes
     return CourtesyTarget.model_validate(view, from_attributes=True)
 
 
-@router.get("/courtesy", summary="Buscar un despacho por su cuenta responsable")
+@router.get("/courtesy", summary="Buscar un despacho por cualquiera de sus cuentas")
 def lookup_courtesy(
     response: Response,
     principal: Annotated[Principal, Depends(get_platform_admin)],
     session: Annotated[Session, Depends(get_session)],
-    owner_email: str,
+    account_email: str,
 ) -> CourtesyTarget:
     try:
-        return _courtesy_result(response, courtesy.lookup(session, principal.user_id, owner_email))
-    except courtesy.OwnerNotFound:
+        return _courtesy_result(
+            response, courtesy.lookup(session, principal.user_id, account_email)
+        )
+    except courtesy.AccountNotFound:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, detail="No encontramos un despacho asociado a esa cuenta."
         ) from None
@@ -80,14 +92,14 @@ def grant_courtesy(
             session,
             principal.user_id,
             change.organization_id,
-            change.owner_email,
+            change.account_email,
             change.plan_code,
             change.reason.strip(),
             change.ends_at,
             client_ip,
         )
         return _courtesy_result(response, view)
-    except courtesy.OwnerNotFound:
+    except courtesy.AccountNotFound:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, detail="No encontramos un despacho asociado a esa cuenta."
         ) from None
@@ -114,12 +126,12 @@ def revoke_courtesy(
             session,
             principal.user_id,
             change.organization_id,
-            change.owner_email,
+            change.account_email,
             change.reason.strip(),
             client_ip,
         )
         return _courtesy_result(response, view)
-    except courtesy.OwnerNotFound:
+    except courtesy.AccountNotFound:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND, detail="No encontramos un despacho asociado a esa cuenta."
         ) from None
@@ -173,7 +185,8 @@ def list_platform_users(
 ) -> PlatformUserPage:
     del principal
     response.headers["Cache-Control"] = "no-store"
-    filters = []
+    # Las cuentas eliminadas ya no existen para la plataforma: solo queda su seudónimo.
+    filters: list[ColumnElement[bool]] = [User.status != "closed"]
     if search is not None:
         term = search.strip().lower()
         filters.append(
@@ -243,11 +256,159 @@ def change_platform_user_status(
     return _public_user(user)
 
 
+@router.post(
+    "/users/{user_id}/deletion",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Eliminar definitivamente una cuenta, por ejemplo una de prueba",
+    responses={
+        404: {"description": "La cuenta no existe o ya está eliminada."},
+        409: {
+            "description": (
+                "Es una cuenta de plataforma, o es la responsable de un despacho con más personas."
+            )
+        },
+        422: {"description": "El correo escrito no coincide con el de la cuenta."},
+    },
+)
+def delete_platform_user(
+    user_id: uuid.UUID,
+    data: AccountDeletionRequest,
+    principal: Annotated[Principal, Depends(get_platform_admin)],
+    session: Annotated[Session, Depends(get_session)],
+    client_ip: Annotated[str, Depends(get_client_ip)],
+) -> Response:
+    """Cierra sus sesiones, libera su correo y minimiza su identidad. Los casos con conservación
+    vigente se conservan; si es la única responsable de su despacho, el despacho se cierra."""
+    try:
+        accounts_service.delete_account(
+            session,
+            principal,
+            user_id,
+            data.confirmation,
+            client_ip=client_ip,
+            user_agent=None,
+        )
+    except accounts_service.AccountNotFoundError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="La cuenta no existe.") from None
+    except accounts_service.ProtectedAccountError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="Una cuenta de plataforma no se elimina desde esta operación.",
+        ) from None
+    except accounts_service.ConfirmationMismatchError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="El correo escrito no coincide con el de la cuenta.",
+        ) from None
+    except accounts_service.OwnerHasTeamError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail=(
+                "Es la responsable de un despacho con más personas. Retire primero a las demás."
+            ),
+        ) from None
+    return Response(status_code=status.HTTP_204_NO_CONTENT, headers={"Cache-Control": "no-store"})
+
+
+@router.post(
+    "/organizations/{organization_id}/deletion",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Eliminar un despacho completo",
+    responses={
+        404: {"description": "El despacho no existe o ya está cerrado."},
+        409: {"description": "El despacho incluye una cuenta de plataforma."},
+        422: {"description": "El nombre escrito no coincide con el del despacho."},
+    },
+)
+def delete_platform_organization(
+    organization_id: uuid.UUID,
+    data: OrganizationDeletionRequest,
+    principal: Annotated[Principal, Depends(get_platform_admin)],
+    session: Annotated[Session, Depends(get_session)],
+    client_ip: Annotated[str, Depends(get_client_ip)],
+) -> Response:
+    """Cierra y anonimiza las cuentas de todas sus personas, cancela la suscripción y revoca
+    invitaciones y portales. Los casos se conservan en solo lectura hasta cumplir su plazo."""
+    try:
+        organizations_service.delete_organization(
+            session,
+            principal,
+            organization_id,
+            data.confirmation,
+            client_ip=client_ip,
+            user_agent=None,
+        )
+    except organizations_service.OrganizationNotFoundError:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, detail="El despacho no existe o ya está cerrado."
+        ) from None
+    except organizations_service.ProtectedOrganizationError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="El despacho incluye una cuenta de plataforma y no se cierra desde aquí.",
+        ) from None
+    except organizations_service.ConfirmationMismatchError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="El nombre escrito no coincide con el del despacho.",
+        ) from None
+    return Response(status_code=status.HTTP_204_NO_CONTENT, headers={"Cache-Control": "no-store"})
+
+
+@router.patch(
+    "/plans/{code}",
+    summary="Editar un plan del catálogo",
+    responses={
+        status.HTTP_404_NOT_FOUND: {"description": "No hay un plan con ese código."},
+        status.HTTP_422_UNPROCESSABLE_CONTENT: {"description": "El cambio no es válido."},
+    },
+)
+def update_plan(
+    code: str,
+    change: PlanUpdate,
+    response: Response,
+    principal: Annotated[Principal, Depends(get_platform_admin)],
+    session: Annotated[Session, Depends(get_session)],
+    client_ip: Annotated[str, Depends(get_client_ip)],
+) -> PlatformPlan:
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        plan = plan_admin.update(session, principal.user_id, code, change, client_ip)
+        session.commit()
+    except plan_admin.PlanNotFoundError:
+        session.rollback()
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No encontramos ese plan.") from None
+    except plan_admin.PlanChangeInvalidError:
+        session.rollback()
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                "Ese cambio dejaría el plan mal: un plan público lleva precio mensual y el "
+                "anual no puede costar más que doce meses."
+            ),
+        ) from None
+    return _platform_plan(plan)
+
+
+def _platform_plan(plan: Plan) -> PlatformPlan:
+    return PlatformPlan(
+        code=plan.code,
+        name=plan.name,
+        monthly_price_cop=plan.monthly_price_cop,
+        annual_price_cop=plan.annual_price_cop,
+        included_users=plan.included_users,
+        extra_user_price_cop=plan.extra_user_price_cop,
+        max_extra_users=plan.max_extra_users,
+        is_public=plan.is_public,
+    )
+
+
 @router.get("/billing", summary="Resumen comercial de la plataforma")
 def platform_billing(
     response: Response,
     principal: Annotated[Principal, Depends(get_platform_admin)],
     session: Annotated[Session, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_app_settings)],
 ) -> PlatformBilling:
     del principal
     response.headers["Cache-Control"] = "no-store"
@@ -264,18 +425,16 @@ def platform_billing(
         )
         or 0
     )
+    year = datetime.datetime.now(ZoneInfo("America/Bogota")).year
+    collected = receipts_service.collected_in(session, year)
     return PlatformBilling(
-        plans=[
-            PlatformPlan(
-                code=plan.code,
-                name=plan.name,
-                monthly_price_cop=plan.monthly_price_cop,
-                annual_price_cop=plan.annual_price_cop,
-                included_users=plan.included_users,
-                is_public=plan.is_public,
-            )
-            for plan in plans
-        ],
+        collected_year=collected.year,
+        receipts_year=collected.receipts,
+        collected_year_cop=collected.collected_cop,
+        invoicing_threshold_uvt=settings.invoicing_threshold_uvt,
+        uvt_value_cop=settings.uvt_value_cop,
+        invoicing_threshold_cop=settings.invoicing_threshold_uvt * settings.uvt_value_cop,
+        plans=[_platform_plan(plan) for plan in plans],
         subscription_counts={status: count for status, count in counts},
         payment_events_received=received,
         payment_events_pending=pending,
@@ -387,4 +546,24 @@ def platform_audit(
         ],
         next_cursor=events[49].id if len(events) > 50 else None,
         total=total,
+    )
+
+
+@router.get(
+    "/web-vitals",
+    summary="Rendimiento real: percentil 75 por versión, dispositivo y métrica",
+)
+def platform_web_vitals(
+    response: Response,
+    principal: Annotated[Principal, Depends(get_platform_admin)],
+    session: Annotated[Session, Depends(get_session)],
+    days: Annotated[int, Query(ge=1, le=90, description="Días hacia atrás que entran.")] = 14,
+) -> VitalsSummary:
+    del principal
+    response.headers["Cache-Control"] = "no-store"
+    total, rows = vitals_service.summary(session, days)
+    return VitalsSummary(
+        days=days,
+        total_samples=total,
+        rows=[VitalSummaryRow.model_validate(row, from_attributes=True) for row in rows],
     )

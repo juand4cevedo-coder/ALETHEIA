@@ -1,6 +1,6 @@
 [project]
 name = "aletheia-backend"
-version = "0.6.0"
+version = "0.56.0"
 description = "API de ALETHEIA: preservación de evidencia digital con integridad y trazabilidad."
 requires-python = ">=3.14,<3.15"
 dependencies = [
@@ -9,17 +9,19 @@ dependencies = [
     "argon2-cffi==25.1.0",
     "asn1crypto==1.5.1",
     "boto3==1.43.127",
+    "botocore==1.43.127",
     "cryptography==50.0.2",
-    "fastapi==0.162.2",
-    "psycopg[binary]==3.3.8",
+    "fastapi==0.163.1",
+    "psycopg[binary]==3.3.9",
     "pydantic==2.14.3",
-    "pydantic-settings==2.16.2",
+    "pydantic-settings==2.16.3",
     "pyjwt==2.15.1",
     "python-dateutil==2.9.0.post0",
-    "python-multipart==0.0.33",
+    "python-multipart==0.0.34",
     "reportlab==5.1.0",
     "rfc3161-client==1.0.9",
     "sqlalchemy==2.1.8",
+    "starlette==1.10.0",
     "tink==1.16.1",
     "uvicorn==0.54.0",
 ]
@@ -34,19 +36,14 @@ add-bounds = "exact"
 
 [dependency-groups]
 dev = [
-    "boto3-stubs[kms,sesv2,ssm]==1.43.127",
-    "httpx2==2.16.0",
+    "boto3-stubs[kms,sesv2,ssm]==1.44.3",
+    "httpx2==2.16.2",
     "mypy==2.4.1",
-    "pypdf==7.0.0",
+    "pypdf==7.1.0",
     "pytest==9.2.0",
-    "ruff==0.17.4",
-    "types-python-dateutil==2.9.0.20261104",
+    "ruff==0.17.5",
+    "types-python-dateutil==2.9.0.20261116",
     "types-reportlab==5.1.0.20261104",
-]
-spike = [
-    "psutil==7.2.2",
-    "python-multipart==0.0.33",
-    "types-psutil==7.2.2.20260906",
 ]
 
 [tool.ruff]
@@ -58,7 +55,6 @@ select = ["E", "W", "F", "I", "UP", "B", "S", "SIM", "PT", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
-"spikes/**/test_*.py" = ["S101"]
 
 [tool.mypy]
 strict = true

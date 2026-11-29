@@ -11,8 +11,8 @@
 }
 .copy {
   --text: var(--on-ink);
-  --text-2: var(--paper-sunken);
-  --text-3: var(--paper-sunken);
+  --text-2: var(--on-ink-2);
+  --text-3: var(--on-ink-2);
   display: grid;
   gap: var(--space-6);
 }
@@ -27,7 +27,7 @@
 }
 .scope {
   max-width: var(--measure-narrow);
-  color: var(--paper-sunken);
+  color: var(--on-ink-2);
   font-size: var(--font-size-support);
   line-height: 1.7;
 }
@@ -106,6 +106,18 @@
 }
 .resultTitle {
   font-weight: 700;
+}
+/* Paso siguiente después de una comprobación: conservar el archivo en un caso. */
+.next {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--paper-sunken);
+  color: var(--text-2);
+  font-size: var(--font-size-support);
+  line-height: var(--line-height-support);
 }
 .result[data-match="true"] .resultTitle {
   color: var(--ok);

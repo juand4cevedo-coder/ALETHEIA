@@ -1,4 +1,4 @@
-import { Foto } from "../components/ui/Foto.tsx";
+import { BrandMark } from "../components/ui/BrandMark.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -13,10 +13,13 @@ import {
 import { readMeOptions } from "../api/generated/@tanstack/react-query.gen.ts";
 
 import { LEGAL_PAGES, legalRoute, ROUTES } from "../config/routes.ts";
-import { SITE_NAME } from "../config/site.ts";
+import { SITE_NAME, TRIAL_DAYS, WORDMARK } from "../config/site.ts";
 import { useCookiePanel } from "../features/consent/useCookiePanel.tsx";
 import { hasSessionHint } from "../features/session/sessionHint.ts";
 import styles from "./AuthLayout.module.css";
+import { fotoProps } from "../config/fotos.ts";
+import { Logotipo } from "../components/brand/Logotipo.tsx";
+import { Emblema } from "../components/brand/Emblema.tsx";
 
 /** Cambio a la otra pantalla de acceso, declarado en la ruta: va debajo del formulario. */
 export type AuthSwitch = { question: string; label: string; to: string };
@@ -38,13 +41,13 @@ function isAuthSwitch(value: unknown): value is AuthSwitch {
   );
 }
 
-const logoUrl = "/brand/symbol-dark.svg";
 const CURRENT_YEAR = new Date().getFullYear();
 
 export function AuthLayout() {
   const { pathname } = useLocation();
-  const primaryAccess =
-    pathname === ROUTES.signIn || pathname === ROUTES.signUp;
+  const signingUp =
+    pathname === ROUTES.signUp || pathname === ROUTES.signUpGoogle;
+  const primaryAccess = pathname === ROUTES.signIn || signingUp;
   const {
     panel: cookiePanel,
     openPanel: openCookies,
@@ -79,7 +82,7 @@ export function AuthLayout() {
   }
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-signup={signingUp || undefined}>
       <a className={styles.skipLink} href="#contenido">
         Saltar al contenido
       </a>
@@ -87,26 +90,38 @@ export function AuthLayout() {
 
       <header className={styles.header}>
         <Link to={ROUTES.home} className={styles.brand}>
-          <span aria-hidden="true">‹</span> Inicio
-          <span className="visually-hidden">, ir al inicio</span>
+          <BrandMark size={30} />
+          <Logotipo />
+          <span className="visually-hidden">{WORDMARK}</span>
+        </Link>
+        <Link to={ROUTES.home} className={styles.back}>
+          Inicio
         </Link>
       </header>
 
-      <Foto
-        nombre="acceso"
-        alt=""
-        prioridad
-        sizes="(min-width: 900px) 44vw, 100vw"
-        className={styles.photo}
-      />
+      {!signingUp && (
+        <section className={styles.visual} aria-label="ALETHEIA">
+          <img
+            className={styles.backdrop}
+            {...fotoProps("abogado-llamada", "(min-width: 900px) 52vw, 100vw")}
+            alt=""
+            width={1920}
+            height={1080}
+            fetchPriority="high"
+          />
+          <div className={styles.emblem}>
+            <Emblema tamano={160} />
+          </div>
+          <div className={styles.visualCopy}>
+            <p>Sus pruebas, listas para el juzgado.</p>
+            <span>
+              Los casos, el equipo y los documentos de su despacho, en un solo
+              lugar.
+            </span>
+          </div>
+        </section>
+      )}
       <main id="contenido" className={styles.main} tabIndex={-1}>
-        <img
-          className={styles.symbol}
-          src={logoUrl}
-          alt=""
-          width={48}
-          height={48}
-        />
         <div className={styles.panel}>
           <Outlet />
         </div>
@@ -119,6 +134,9 @@ export function AuthLayout() {
           </nav>
         )}
       </main>
+      {/* Al crear la cuenta, el panel lateral recuerda lo que trae la prueba. En el teléfono
+          va después del formulario, para no empujarlo hacia abajo. */}
+      {signingUp && <TrialReminder />}
 
       <footer className={styles.footer}>
         <p>
@@ -146,5 +164,44 @@ export function AuthLayout() {
       </footer>
       <ScrollRestoration />
     </div>
+  );
+}
+
+const TRIAL_INCLUDES = [
+  "Cada prueba queda guardada tal como llegó, con fecha y hora.",
+  "Usted sabe siempre quién vio, descargó o compartió cada documento.",
+  "El expediente se descarga con un informe que el juez puede comprobar.",
+  "Usted invita a su equipo y decide quién entra a cada caso.",
+] as const;
+
+function TrialReminder() {
+  return (
+    <aside className={styles.trial} aria-labelledby="titulo-prueba">
+      <img
+        className={styles.backdrop}
+        {...fotoProps("reunion", "(min-width: 900px) 52vw, 100vw")}
+        alt=""
+        width={1920}
+        height={1080}
+      />
+      <div className={styles.trialInner}>
+        <p className={styles.trialKicker}>
+          {TRIAL_DAYS} días gratis, sin tarjeta de crédito
+        </p>
+        <h2 id="titulo-prueba" className={styles.trialTitle}>
+          La prueba trae todas las funciones
+        </h2>
+        <ol className={styles.trialList}>
+          {TRIAL_INCLUDES.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ol>
+        <p className={styles.trialNote}>
+          Al terminar, usted elige el plan. Nada se cobra solo: si no elige
+          ninguno, la cuenta queda 30 días en solo lectura para que exporte lo
+          que guardó.
+        </p>
+      </div>
+    </aside>
   );
 }

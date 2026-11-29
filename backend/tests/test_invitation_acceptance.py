@@ -9,10 +9,21 @@ from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from app.api.cookies import ACCESS_COOKIE
+from app.core import two_factor as totp
+from app.core.config import Settings
 from app.core.legal import LEGAL_VERSION
 from app.core.tokens import new_opaque_token, opaque_token_hash
 from app.db.tenancy import TenantContext, set_tenant
-from app.models import AuditLog, Invitation, LegalAcceptance, Membership, Organization, User
+from app.models import (
+    AuditLog,
+    Invitation,
+    LegalAcceptance,
+    Membership,
+    Organization,
+    TwoFactorRecoveryCode,
+    User,
+    UserTwoFactor,
+)
 from app.services.members import INVITATION_LIFETIME
 from tests.conftest import NuevoCliente
 from tests.organizations import CLAVE, Oficina, crear_miembro, crear_oficina, crear_persona
@@ -249,6 +260,87 @@ def test_una_cuenta_sin_organizacion_acepta_con_su_contrasena(
     membresia = _membresia(db, existente.id)
     assert membresia is not None
     assert membresia.role == "admin"
+
+
+def test_aceptar_cuenta_existente_exige_segundo_factor(
+    dispositivo: NuevoCliente, db: Session, settings: Settings
+) -> None:
+    oficina = crear_oficina(db, "firm")
+    usuario = crear_persona(db, "mfa@example.com")
+    secreto = totp.new_secret()
+    set_tenant(db, TenantContext(user_id=usuario.id))
+    db.add(
+        UserTwoFactor(
+            user_id=usuario.id,
+            secret_encrypted=totp.encrypt_secret(settings.signing_key(), secreto),
+            enabled_at=datetime.datetime.now(datetime.UTC),
+        )
+    )
+    db.flush()
+    token = _invitacion(db, oficina, usuario.email)
+    cliente = dispositivo()
+    datos = {"token": token, "password": CLAVE}
+
+    incorrecta = cliente.post(_ACEPTAR, json={**datos, "password": "otra frase"})
+    assert incorrecta.status_code == 401
+    requerida = cliente.post(_ACEPTAR, json=datos)
+    assert requerida.status_code == 403
+    assert requerida.json()["detail"] == "SECOND_FACTOR_REQUIRED"
+    assert cliente.get(_PERFIL).status_code == 401
+    assert _membresia(db, usuario.id) is None
+    assert _abierta(db, oficina).accepted_at is None
+    cuenta = _usuario(db, "mfa@example.com")
+    assert cuenta is not None
+    assert cuenta.email_verified_at is None
+
+    invalida = cliente.post(_ACEPTAR, json={**datos, "two_factor_code": "incorrecto"})
+    assert invalida.status_code == 403
+    assert invalida.json()["detail"] == "INVALID_SECOND_FACTOR_CODE"
+    assert cliente.get(_PERFIL).status_code == 401
+    assert _membresia(db, usuario.id) is None
+    assert _abierta(db, oficina).accepted_at is None
+
+    codigo = totp.code_for(secreto, totp.current_step())
+    aceptada = cliente.post(_ACEPTAR, json={**datos, "two_factor_code": codigo})
+    assert aceptada.status_code == 201, aceptada.text
+    assert cliente.get(_PERFIL).status_code == 200
+    assert _membresia(db, usuario.id) is not None
+
+
+def test_aceptar_invitacion_admite_y_consume_codigo_de_respaldo(
+    dispositivo: NuevoCliente, db: Session, settings: Settings
+) -> None:
+    oficina = crear_oficina(db, "firm")
+    usuario = crear_persona(db, "respaldo@example.com")
+    codigo = totp.new_recovery_codes()[0]
+    set_tenant(db, TenantContext(user_id=usuario.id))
+    db.add(
+        UserTwoFactor(
+            user_id=usuario.id,
+            secret_encrypted=totp.encrypt_secret(settings.signing_key(), totp.new_secret()),
+            enabled_at=datetime.datetime.now(datetime.UTC),
+        )
+    )
+    db.add(
+        TwoFactorRecoveryCode(
+            user_id=usuario.id,
+            code_hash=totp.recovery_code_hash(settings.signing_key(), codigo),
+        )
+    )
+    db.flush()
+    token = _invitacion(db, oficina, usuario.email)
+
+    respuesta = dispositivo().post(
+        _ACEPTAR, json={"token": token, "password": CLAVE, "two_factor_code": codigo}
+    )
+
+    assert respuesta.status_code == 201, respuesta.text
+    set_tenant(db, TenantContext(user_id=usuario.id))
+    registro = db.scalar(
+        select(TwoFactorRecoveryCode).where(TwoFactorRecoveryCode.user_id == usuario.id)
+    )
+    assert registro is not None
+    assert registro.used_at is not None
 
 
 def test_una_cuenta_existente_con_otra_contrasena_no_acepta(

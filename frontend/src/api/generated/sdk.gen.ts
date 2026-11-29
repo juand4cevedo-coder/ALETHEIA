@@ -17,12 +17,35 @@ import type {
   AcceptLegalTermsData,
   AcceptLegalTermsErrors,
   AcceptLegalTermsResponses,
+  AcceptPortalNoticeData,
+  AcceptPortalNoticeErrors,
+  AcceptPortalNoticeResponses,
   AddCaseMemberData,
   AddCaseMemberErrors,
   AddCaseMemberResponses,
+  ApplyTaskTemplateData,
+  ApplyTaskTemplateErrors,
+  ApplyTaskTemplateResponses,
+  ArchiveExportData,
+  ArchiveExportErrors,
+  ArchiveExportResponses,
+  ArchiveSummaryData,
+  ArchiveSummaryErrors,
+  ArchiveSummaryResponses,
   AvailableCaseMembersData,
   AvailableCaseMembersErrors,
   AvailableCaseMembersResponses,
+  BillingQuoteData,
+  BillingQuoteErrors,
+  BillingQuoteResponses,
+  CancelPaymentSourceData,
+  CancelPaymentSourceErrors,
+  CancelPaymentSourceResponses,
+  CancelRecoveryData,
+  CancelRecoveryErrors,
+  CancelRecoveryResponses,
+  CaptchaChallengeData,
+  CaptchaChallengeResponses,
   ChangeMemberRoleData,
   ChangeMemberRoleErrors,
   ChangeMemberRoleResponses,
@@ -41,11 +64,26 @@ import type {
   CloseCaseData,
   CloseCaseErrors,
   CloseCaseResponses,
+  CompleteRecoveryData,
+  CompleteRecoveryErrors,
+  CompleteRecoveryResponses,
+  ConfirmCheckoutWebData,
+  ConfirmCheckoutWebErrors,
+  ConfirmCheckoutWebResponses,
+  ConfirmPaymentSourceData,
+  ConfirmPaymentSourceErrors,
+  ConfirmPaymentSourceResponses,
+  ConfirmRecoveryData,
+  ConfirmRecoveryErrors,
+  ConfirmRecoveryResponses,
   CreateCaseData,
   CreateCaseErrors,
   CreateCaseExportData,
   CreateCaseExportErrors,
   CreateCaseExportResponses,
+  CreateCaseNoteData,
+  CreateCaseNoteErrors,
+  CreateCaseNoteResponses,
   CreateCaseResponses,
   CreateCaseTaskData,
   CreateCaseTaskErrors,
@@ -53,28 +91,72 @@ import type {
   CreateCheckoutData,
   CreateCheckoutErrors,
   CreateCheckoutResponses,
+  CreateCheckoutWebData,
+  CreateCheckoutWebErrors,
+  CreateCheckoutWebResponses,
   CreateInvitationData,
   CreateInvitationErrors,
   CreateInvitationResponses,
+  CreateSalesInquiryData,
+  CreateSalesInquiryErrors,
+  CreateSalesInquiryResponses,
+  CreateShareLinkData,
+  CreateShareLinkErrors,
+  CreateShareLinkResponses,
   CreateSupportTicketData,
   CreateSupportTicketErrors,
   CreateSupportTicketResponses,
+  CreateTaskTemplateData,
+  CreateTaskTemplateErrors,
+  CreateTaskTemplateResponses,
+  DeletePlatformOrganizationData,
+  DeletePlatformOrganizationErrors,
+  DeletePlatformOrganizationResponses,
+  DeletePlatformUserData,
+  DeletePlatformUserErrors,
+  DeletePlatformUserResponses,
+  DeleteSupportTicketData,
+  DeleteSupportTicketErrors,
+  DeleteSupportTicketResponses,
+  DeleteTaskTemplateData,
+  DeleteTaskTemplateErrors,
+  DeleteTaskTemplateResponses,
   DownloadEvidenceData,
   DownloadEvidenceErrors,
   DownloadEvidenceResponses,
+  DownloadEvidenceTimestampData,
+  DownloadEvidenceTimestampErrors,
+  DownloadEvidenceTimestampResponses,
   DownloadExportData,
   DownloadExportErrors,
   DownloadExportResponses,
+  DownloadPortalDocumentData,
+  DownloadPortalDocumentErrors,
+  DownloadPortalDocumentResponses,
+  DownloadReceiptData,
+  DownloadReceiptErrors,
+  DownloadReceiptResponses,
+  DownloadSharedEvidenceData,
+  DownloadSharedEvidenceErrors,
+  DownloadSharedEvidenceResponses,
   ForgotPasswordData,
   ForgotPasswordErrors,
   ForgotPasswordResponses,
+  GetPoliciesData,
+  GetPoliciesErrors,
+  GetPoliciesResponses,
   GoogleCallbackData,
   GoogleCallbackErrors,
   GoogleCallbackResponses,
   GoogleLinkStartData,
+  GoogleLinkStartErrors,
   GoogleLinkStartResponses,
   GoogleLoginStartData,
+  GoogleLoginStartErrors,
   GoogleLoginStartResponses,
+  GoogleRegisterStartData,
+  GoogleRegisterStartErrors,
+  GoogleRegisterStartResponses,
   GoogleStatusData,
   GoogleStatusResponses,
   GrantCourtesyData,
@@ -86,6 +168,18 @@ import type {
   InspectExportData,
   InspectExportErrors,
   InspectExportResponses,
+  InspectSharedEvidenceData,
+  InspectSharedEvidenceErrors,
+  InspectSharedEvidenceResponses,
+  InviteClientData,
+  InviteClientErrors,
+  InviteClientResponses,
+  ListCaseExportsData,
+  ListCaseExportsErrors,
+  ListCaseExportsResponses,
+  ListCaseNotesData,
+  ListCaseNotesErrors,
+  ListCaseNotesResponses,
   ListCasesData,
   ListCasesErrors,
   ListCasesResponses,
@@ -104,18 +198,49 @@ import type {
   ListMembersData,
   ListMembersErrors,
   ListMembersResponses,
+  ListNotificationsData,
+  ListNotificationsResponses,
   ListPlansData,
   ListPlansErrors,
   ListPlansResponses,
   ListPlatformUsersData,
   ListPlatformUsersErrors,
   ListPlatformUsersResponses,
+  ListPortalAccessesData,
+  ListPortalAccessesErrors,
+  ListPortalAccessesResponses,
+  ListPortalDocumentsData,
+  ListPortalDocumentsErrors,
+  ListPortalDocumentsResponses,
+  ListPortalMessagesData,
+  ListPortalMessagesErrors,
+  ListPortalMessagesResponses,
+  ListPortalUpdatesData,
+  ListPortalUpdatesErrors,
+  ListPortalUpdatesResponses,
+  ListReceiptsData,
+  ListReceiptsErrors,
+  ListReceiptsResponses,
+  ListShareLinksData,
+  ListShareLinksErrors,
+  ListShareLinksResponses,
+  ListTaskTemplatesData,
+  ListTaskTemplatesResponses,
   LookupCourtesyData,
   LookupCourtesyErrors,
   LookupCourtesyResponses,
+  MarkPortalMessagesReadData,
+  MarkPortalMessagesReadErrors,
+  MarkPortalMessagesReadResponses,
+  OrganizationAuditExportData,
+  OrganizationAuditExportErrors,
+  OrganizationAuditExportResponses,
   OrganizationAuditPageData,
   OrganizationAuditPageErrors,
   OrganizationAuditPageResponses,
+  OrganizationHealthData,
+  OrganizationHealthErrors,
+  OrganizationHealthResponses,
   OwnSupportTicketsData,
   OwnSupportTicketsErrors,
   OwnSupportTicketsResponses,
@@ -124,12 +249,30 @@ import type {
   PlatformAuditResponses,
   PlatformBillingData,
   PlatformBillingResponses,
+  PlatformOperationsData,
+  PlatformOperationsResponses,
+  PlatformOrganizationsData,
+  PlatformOrganizationsErrors,
+  PlatformOrganizationsResponses,
+  PlatformOverviewData,
+  PlatformOverviewResponses,
   PlatformSupportTicketsData,
   PlatformSupportTicketsErrors,
   PlatformSupportTicketsResponses,
+  PlatformWebVitalsData,
+  PlatformWebVitalsErrors,
+  PlatformWebVitalsResponses,
   PreviewInvitationData,
   PreviewInvitationErrors,
   PreviewInvitationResponses,
+  PublishPortalUpdateData,
+  PublishPortalUpdateErrors,
+  PublishPortalUpdateResponses,
+  PutPoliciesData,
+  PutPoliciesErrors,
+  PutPoliciesResponses,
+  ReadAllNotificationsData,
+  ReadAllNotificationsResponses,
   ReadCaseData,
   ReadCaseErrors,
   ReadCaseExportData,
@@ -142,6 +285,12 @@ import type {
   ReadMeData,
   ReadMeErrors,
   ReadMeResponses,
+  ReadNotificationData,
+  ReadNotificationErrors,
+  ReadNotificationResponses,
+  ReadPaymentSourceData,
+  ReadPaymentSourceErrors,
+  ReadPaymentSourceResponses,
   RefreshSessionData,
   RefreshSessionErrors,
   RefreshSessionResponses,
@@ -154,51 +303,118 @@ import type {
   RemoveMemberData,
   RemoveMemberErrors,
   RemoveMemberResponses,
+  RemovePortalDocumentData,
+  RemovePortalDocumentErrors,
+  RemovePortalDocumentResponses,
   RenameOrganizationData,
   RenameOrganizationErrors,
   RenameOrganizationResponses,
+  RenewPortalLinkData,
+  RenewPortalLinkErrors,
+  RenewPortalLinkResponses,
   ReopenCaseData,
   ReopenCaseErrors,
   ReopenCaseResponses,
+  RequestCaseDeletionData,
+  RequestCaseDeletionErrors,
+  RequestCaseDeletionResponses,
+  RequestRecoveryData,
+  RequestRecoveryErrors,
+  RequestRecoveryResponses,
   ResendVerificationData,
   ResendVerificationErrors,
   ResendVerificationResponses,
   ResetPasswordData,
   ResetPasswordErrors,
   ResetPasswordResponses,
+  RetryEvidenceTimestampData,
+  RetryEvidenceTimestampErrors,
+  RetryEvidenceTimestampResponses,
+  RetryPlatformJobData,
+  RetryPlatformJobErrors,
+  RetryPlatformJobResponses,
+  RevokeClientAccessData,
+  RevokeClientAccessErrors,
+  RevokeClientAccessResponses,
   RevokeCourtesyData,
   RevokeCourtesyErrors,
   RevokeCourtesyResponses,
   RevokeInvitationData,
   RevokeInvitationErrors,
   RevokeInvitationResponses,
+  RevokeShareLinkData,
+  RevokeShareLinkErrors,
+  RevokeShareLinkResponses,
+  SendPortalMessageData,
+  SendPortalMessageErrors,
+  SendPortalMessageResponses,
   SignInData,
   SignInErrors,
   SignInResponses,
+  SignInSecondFactorData,
+  SignInSecondFactorErrors,
+  SignInSecondFactorResponses,
   SignOutData,
   SignOutErrors,
   SignOutEverywhereData,
   SignOutEverywhereErrors,
   SignOutEverywhereResponses,
   SignOutResponses,
+  StartPaymentSourceData,
+  StartPaymentSourceErrors,
+  StartPaymentSourceResponses,
+  SubmitWebVitalsData,
+  SubmitWebVitalsErrors,
+  SubmitWebVitalsResponses,
+  TaskCalendarData,
+  TaskCalendarErrors,
+  TaskCalendarResponses,
   TaskInboxData,
   TaskInboxErrors,
   TaskInboxResponses,
+  TransferOwnershipData,
+  TransferOwnershipErrors,
+  TransferOwnershipResponses,
+  TwoFactorDisableData,
+  TwoFactorDisableErrors,
+  TwoFactorDisableResponses,
+  TwoFactorEnableData,
+  TwoFactorEnableErrors,
+  TwoFactorEnableResponses,
+  TwoFactorRecoveryCodesData,
+  TwoFactorRecoveryCodesErrors,
+  TwoFactorRecoveryCodesResponses,
+  TwoFactorSetupData,
+  TwoFactorSetupResponses,
+  TwoFactorStatusData,
+  TwoFactorStatusResponses,
   UpdateCaseRetentionData,
   UpdateCaseRetentionErrors,
   UpdateCaseRetentionResponses,
   UpdateCaseTaskStatusData,
   UpdateCaseTaskStatusErrors,
   UpdateCaseTaskStatusResponses,
+  UpdatePlanData,
+  UpdatePlanErrors,
+  UpdatePlanResponses,
+  UpdateTaskTemplateData,
+  UpdateTaskTemplateErrors,
+  UpdateTaskTemplateResponses,
   UploadEvidenceData,
   UploadEvidenceErrors,
   UploadEvidenceResponses,
+  UploadPortalDocumentData,
+  UploadPortalDocumentErrors,
+  UploadPortalDocumentResponses,
   VerifyCustodyData,
   VerifyCustodyErrors,
   VerifyCustodyResponses,
   VerifyEmailData,
   VerifyEmailErrors,
   VerifyEmailResponses,
+  ViewPortalData,
+  ViewPortalErrors,
+  ViewPortalResponses,
   WompiTermsData,
   WompiTermsErrors,
   WompiTermsResponses,
@@ -246,6 +462,18 @@ export const listPlans = <ThrowOnError extends boolean = false>(
   >({ url: "/api/v1/plans", ...options });
 
 /**
+ * Reto de la verificación de persona
+ */
+export const captchaChallenge = <ThrowOnError extends boolean = false>(
+  options?: Options<CaptchaChallengeData, ThrowOnError>,
+): RequestResult<CaptchaChallengeResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    CaptchaChallengeResponses,
+    unknown,
+    ThrowOnError
+  >({ url: "/api/v1/auth/captcha", ...options });
+
+/**
  * Saber si el acceso con Google está configurado
  */
 export const googleStatus = <ThrowOnError extends boolean = false>(
@@ -260,22 +488,54 @@ export const googleStatus = <ThrowOnError extends boolean = false>(
  */
 export const googleLoginStart = <ThrowOnError extends boolean = false>(
   options?: Options<GoogleLoginStartData, ThrowOnError>,
-): RequestResult<GoogleLoginStartResponses, unknown, ThrowOnError> =>
+): RequestResult<
+  GoogleLoginStartResponses,
+  GoogleLoginStartErrors,
+  ThrowOnError
+> =>
   (options?.client ?? client).get<
     GoogleLoginStartResponses,
-    unknown,
+    GoogleLoginStartErrors,
     ThrowOnError
   >({ url: "/api/v1/auth/google/login", ...options });
+
+/**
+ * Crear una cuenta mediante Google
+ */
+export const googleRegisterStart = <ThrowOnError extends boolean = false>(
+  options: Options<GoogleRegisterStartData, ThrowOnError>,
+): RequestResult<
+  GoogleRegisterStartResponses,
+  GoogleRegisterStartErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    GoogleRegisterStartResponses,
+    GoogleRegisterStartErrors,
+    ThrowOnError
+  >({
+    ...urlSearchParamsBodySerializer,
+    url: "/api/v1/auth/google/register",
+    ...options,
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      ...options.headers,
+    },
+  });
 
 /**
  * Vincular Google a la cuenta con sesión
  */
 export const googleLinkStart = <ThrowOnError extends boolean = false>(
   options?: Options<GoogleLinkStartData, ThrowOnError>,
-): RequestResult<GoogleLinkStartResponses, unknown, ThrowOnError> =>
+): RequestResult<
+  GoogleLinkStartResponses,
+  GoogleLinkStartErrors,
+  ThrowOnError
+> =>
   (options?.client ?? client).get<
     GoogleLinkStartResponses,
-    unknown,
+    GoogleLinkStartErrors,
     ThrowOnError
   >({
     security: [
@@ -384,6 +644,36 @@ export const signIn = <ThrowOnError extends boolean = false>(
 ): RequestResult<SignInResponses, SignInErrors, ThrowOnError> =>
   (options.client ?? client).post<SignInResponses, SignInErrors, ThrowOnError>({
     url: "/api/v1/auth/login",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Completar el ingreso con el código del segundo factor
+ */
+export const signInSecondFactor = <ThrowOnError extends boolean = false>(
+  options: Options<SignInSecondFactorData, ThrowOnError>,
+): RequestResult<
+  SignInSecondFactorResponses,
+  SignInSecondFactorErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SignInSecondFactorResponses,
+    SignInSecondFactorErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_2fa",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/auth/login/two-factor",
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -704,6 +994,36 @@ export const changeMemberRole = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Dejar el despacho a cargo de otro miembro
+ */
+export const transferOwnership = <ThrowOnError extends boolean = false>(
+  options: Options<TransferOwnershipData, ThrowOnError>,
+): RequestResult<
+  TransferOwnershipResponses,
+  TransferOwnershipErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    TransferOwnershipResponses,
+    TransferOwnershipErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/organization/ownership-transfer",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
  * Invitaciones pendientes
  */
 export const listInvitations = <ThrowOnError extends boolean = false>(
@@ -786,6 +1106,32 @@ export const revokeInvitation = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Exportar la auditoría de seguridad a CSV
+ */
+export const organizationAuditExport = <ThrowOnError extends boolean = false>(
+  options?: Options<OrganizationAuditExportData, ThrowOnError>,
+): RequestResult<
+  OrganizationAuditExportResponses,
+  OrganizationAuditExportErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    OrganizationAuditExportResponses,
+    OrganizationAuditExportErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/organization/audit/export",
+    ...options,
+  });
+
+/**
  * Auditoría de seguridad de la organización
  */
 export const organizationAuditPage = <ThrowOnError extends boolean = false>(
@@ -809,6 +1155,80 @@ export const organizationAuditPage = <ThrowOnError extends boolean = false>(
     ],
     url: "/api/v1/organization/audit",
     ...options,
+  });
+
+/**
+ * Salud del despacho: plan, almacenamiento, cupo y seguridad reciente
+ */
+export const organizationHealth = <ThrowOnError extends boolean = false>(
+  options?: Options<OrganizationHealthData, ThrowOnError>,
+): RequestResult<
+  OrganizationHealthResponses,
+  OrganizationHealthErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    OrganizationHealthResponses,
+    OrganizationHealthErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/organization/health",
+    ...options,
+  });
+
+/**
+ * Políticas del despacho: conservación de casos y duración de sesión
+ */
+export const getPolicies = <ThrowOnError extends boolean = false>(
+  options?: Options<GetPoliciesData, ThrowOnError>,
+): RequestResult<GetPoliciesResponses, GetPoliciesErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetPoliciesResponses,
+    GetPoliciesErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/organization/policies",
+    ...options,
+  });
+
+/**
+ * Cambiar las políticas del despacho (solo el propietario)
+ */
+export const putPolicies = <ThrowOnError extends boolean = false>(
+  options: Options<PutPoliciesData, ThrowOnError>,
+): RequestResult<PutPoliciesResponses, PutPoliciesErrors, ThrowOnError> =>
+  (options.client ?? client).put<
+    PutPoliciesResponses,
+    PutPoliciesErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/organization/policies",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**
@@ -977,6 +1397,58 @@ export const readEvidence = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Descargar el sello de tiempo para verificarlo fuera de ALETHEIA
+ */
+export const downloadEvidenceTimestamp = <ThrowOnError extends boolean = false>(
+  options: Options<DownloadEvidenceTimestampData, ThrowOnError>,
+): RequestResult<
+  DownloadEvidenceTimestampResponses,
+  DownloadEvidenceTimestampErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    DownloadEvidenceTimestampResponses,
+    DownloadEvidenceTimestampErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/evidences/{evidence_id}/timestamp",
+    ...options,
+  });
+
+/**
+ * Pedir otra vez el sello de tiempo de una evidencia cuyo sello falló
+ */
+export const retryEvidenceTimestamp = <ThrowOnError extends boolean = false>(
+  options: Options<RetryEvidenceTimestampData, ThrowOnError>,
+): RequestResult<
+  RetryEvidenceTimestampResponses,
+  RetryEvidenceTimestampErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RetryEvidenceTimestampResponses,
+    RetryEvidenceTimestampErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/evidences/{evidence_id}/timestamp/retry",
+    ...options,
+  });
+
+/**
  * Listar los casos donde la persona es miembro, con su actividad
  */
 export const listCases = <ThrowOnError extends boolean = false>(
@@ -1066,6 +1538,38 @@ export const closeCase = <ThrowOnError extends boolean = false>(
     ],
     url: "/api/v1/cases/{case_id}/close",
     ...options,
+  });
+
+/**
+ * Eliminar de forma definitiva un caso cerrado
+ *
+ * Destruye la llave del caso en el acto y encola el borrado. No tiene vuelta atrás.
+ */
+export const requestCaseDeletion = <ThrowOnError extends boolean = false>(
+  options: Options<RequestCaseDeletionData, ThrowOnError>,
+): RequestResult<
+  RequestCaseDeletionResponses,
+  RequestCaseDeletionErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RequestCaseDeletionResponses,
+    RequestCaseDeletionErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/deletion",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 /**
@@ -1225,6 +1729,50 @@ export const downloadEvidence = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Cifras del archivo de casos cerrados
+ */
+export const archiveSummary = <ThrowOnError extends boolean = false>(
+  options?: Options<ArchiveSummaryData, ThrowOnError>,
+): RequestResult<ArchiveSummaryResponses, ArchiveSummaryErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ArchiveSummaryResponses,
+    ArchiveSummaryErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/archive/summary",
+    ...options,
+  });
+
+/**
+ * Descargar el índice del archivo como hoja de cálculo (CSV)
+ */
+export const archiveExport = <ThrowOnError extends boolean = false>(
+  options?: Options<ArchiveExportData, ThrowOnError>,
+): RequestResult<ArchiveExportResponses, ArchiveExportErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ArchiveExportResponses,
+    ArchiveExportErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/archive/export",
+    ...options,
+  });
+
+/**
  * Listar tareas y plazos de un caso
  */
 export const listCaseTasks = <ThrowOnError extends boolean = false>(
@@ -1303,6 +1851,539 @@ export const updateCaseTaskStatus = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Listar las notas de un caso
+ */
+export const listCaseNotes = <ThrowOnError extends boolean = false>(
+  options: Options<ListCaseNotesData, ThrowOnError>,
+): RequestResult<ListCaseNotesResponses, ListCaseNotesErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListCaseNotesResponses,
+    ListCaseNotesErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/notes",
+    ...options,
+  });
+
+/**
+ * Agregar una nota al caso
+ */
+export const createCaseNote = <ThrowOnError extends boolean = false>(
+  options: Options<CreateCaseNoteData, ThrowOnError>,
+): RequestResult<CreateCaseNoteResponses, CreateCaseNoteErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CreateCaseNoteResponses,
+    CreateCaseNoteErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/notes",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Listar las plantillas de tareas del despacho
+ */
+export const listTaskTemplates = <ThrowOnError extends boolean = false>(
+  options?: Options<ListTaskTemplatesData, ThrowOnError>,
+): RequestResult<ListTaskTemplatesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListTaskTemplatesResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/task-templates",
+    ...options,
+  });
+
+/**
+ * Crear una plantilla de tareas
+ */
+export const createTaskTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<CreateTaskTemplateData, ThrowOnError>,
+): RequestResult<
+  CreateTaskTemplateResponses,
+  CreateTaskTemplateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateTaskTemplateResponses,
+    CreateTaskTemplateErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/task-templates",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Borrar una plantilla de tareas
+ */
+export const deleteTaskTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteTaskTemplateData, ThrowOnError>,
+): RequestResult<
+  DeleteTaskTemplateResponses,
+  DeleteTaskTemplateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteTaskTemplateResponses,
+    DeleteTaskTemplateErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/task-templates/{template_id}",
+    ...options,
+  });
+
+/**
+ * Editar una plantilla de tareas: cambia el nombre y reemplaza sus tareas
+ */
+export const updateTaskTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<UpdateTaskTemplateData, ThrowOnError>,
+): RequestResult<
+  UpdateTaskTemplateResponses,
+  UpdateTaskTemplateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).put<
+    UpdateTaskTemplateResponses,
+    UpdateTaskTemplateErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/task-templates/{template_id}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Crear en un caso las tareas de una plantilla
+ */
+export const applyTaskTemplate = <ThrowOnError extends boolean = false>(
+  options: Options<ApplyTaskTemplateData, ThrowOnError>,
+): RequestResult<
+  ApplyTaskTemplateResponses,
+  ApplyTaskTemplateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ApplyTaskTemplateResponses,
+    ApplyTaskTemplateErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/tasks/from-template",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Estado del segundo factor de la cuenta
+ */
+export const twoFactorStatus = <ThrowOnError extends boolean = false>(
+  options?: Options<TwoFactorStatusData, ThrowOnError>,
+): RequestResult<TwoFactorStatusResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    TwoFactorStatusResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/account/two-factor",
+    ...options,
+  });
+
+/**
+ * Empezar la activación: entrega el secreto una vez
+ */
+export const twoFactorSetup = <ThrowOnError extends boolean = false>(
+  options?: Options<TwoFactorSetupData, ThrowOnError>,
+): RequestResult<TwoFactorSetupResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    TwoFactorSetupResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/account/two-factor/setup",
+    ...options,
+  });
+
+/**
+ * Confirmar la activación con el primer código
+ */
+export const twoFactorEnable = <ThrowOnError extends boolean = false>(
+  options: Options<TwoFactorEnableData, ThrowOnError>,
+): RequestResult<
+  TwoFactorEnableResponses,
+  TwoFactorEnableErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    TwoFactorEnableResponses,
+    TwoFactorEnableErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/account/two-factor/enable",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Desactivar el segundo factor con un código vigente
+ */
+export const twoFactorDisable = <ThrowOnError extends boolean = false>(
+  options: Options<TwoFactorDisableData, ThrowOnError>,
+): RequestResult<
+  TwoFactorDisableResponses,
+  TwoFactorDisableErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    TwoFactorDisableResponses,
+    TwoFactorDisableErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/account/two-factor/disable",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Generar códigos de respaldo nuevos
+ */
+export const twoFactorRecoveryCodes = <ThrowOnError extends boolean = false>(
+  options: Options<TwoFactorRecoveryCodesData, ThrowOnError>,
+): RequestResult<
+  TwoFactorRecoveryCodesResponses,
+  TwoFactorRecoveryCodesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    TwoFactorRecoveryCodesResponses,
+    TwoFactorRecoveryCodesErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/account/two-factor/recovery-codes",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Pedir recuperar el segundo factor por correo
+ */
+export const requestRecovery = <ThrowOnError extends boolean = false>(
+  options: Options<RequestRecoveryData, ThrowOnError>,
+): RequestResult<
+  RequestRecoveryResponses,
+  RequestRecoveryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RequestRecoveryResponses,
+    RequestRecoveryErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/two-factor-recovery",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Confirmar el pedido con el enlace del correo y la contraseña
+ */
+export const confirmRecovery = <ThrowOnError extends boolean = false>(
+  options: Options<ConfirmRecoveryData, ThrowOnError>,
+): RequestResult<
+  ConfirmRecoveryResponses,
+  ConfirmRecoveryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ConfirmRecoveryResponses,
+    ConfirmRecoveryErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/two-factor-recovery/confirm",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Cancelar la recuperación con el enlace del aviso
+ */
+export const cancelRecovery = <ThrowOnError extends boolean = false>(
+  options: Options<CancelRecoveryData, ThrowOnError>,
+): RequestResult<CancelRecoveryResponses, CancelRecoveryErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    CancelRecoveryResponses,
+    CancelRecoveryErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/two-factor-recovery/cancel",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Terminar la recuperación pasada la espera de seguridad
+ */
+export const completeRecovery = <ThrowOnError extends boolean = false>(
+  options: Options<CompleteRecoveryData, ThrowOnError>,
+): RequestResult<
+  CompleteRecoveryResponses,
+  CompleteRecoveryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CompleteRecoveryResponses,
+    CompleteRecoveryErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/two-factor-recovery/complete",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Listar los enlaces de una evidencia
+ */
+export const listShareLinks = <ThrowOnError extends boolean = false>(
+  options: Options<ListShareLinksData, ThrowOnError>,
+): RequestResult<ListShareLinksResponses, ListShareLinksErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ListShareLinksResponses,
+    ListShareLinksErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/evidences/{evidence_id}/share-links",
+    ...options,
+  });
+
+/**
+ * Crear un enlace para compartir una evidencia
+ */
+export const createShareLink = <ThrowOnError extends boolean = false>(
+  options: Options<CreateShareLinkData, ThrowOnError>,
+): RequestResult<
+  CreateShareLinkResponses,
+  CreateShareLinkErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateShareLinkResponses,
+    CreateShareLinkErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/evidences/{evidence_id}/share-links",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Revocar un enlace de evidencia
+ */
+export const revokeShareLink = <ThrowOnError extends boolean = false>(
+  options: Options<RevokeShareLinkData, ThrowOnError>,
+): RequestResult<
+  RevokeShareLinkResponses,
+  RevokeShareLinkErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RevokeShareLinkResponses,
+    RevokeShareLinkErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/evidences/{evidence_id}/share-links/{link_id}",
+    ...options,
+  });
+
+/**
+ * Comprobar un enlace de evidencia antes de descargar
+ */
+export const inspectSharedEvidence = <ThrowOnError extends boolean = false>(
+  options: Options<InspectSharedEvidenceData, ThrowOnError>,
+): RequestResult<
+  InspectSharedEvidenceResponses,
+  InspectSharedEvidenceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    InspectSharedEvidenceResponses,
+    InspectSharedEvidenceErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/shared-evidence/inspect",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Descargar una evidencia con un enlace vigente
+ */
+export const downloadSharedEvidence = <ThrowOnError extends boolean = false>(
+  options: Options<DownloadSharedEvidenceData, ThrowOnError>,
+): RequestResult<
+  DownloadSharedEvidenceResponses,
+  DownloadSharedEvidenceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    DownloadSharedEvidenceResponses,
+    DownloadSharedEvidenceErrors,
+    ThrowOnError
+  >({
+    ...urlSearchParamsBodySerializer,
+    url: "/api/v1/shared-evidence/download",
+    ...options,
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      ...options.headers,
+    },
+  });
+
+/**
  * Consultar la bandeja de tareas activa
  */
 export const taskInbox = <ThrowOnError extends boolean = false>(
@@ -1321,6 +2402,28 @@ export const taskInbox = <ThrowOnError extends boolean = false>(
       },
     ],
     url: "/api/v1/tasks",
+    ...options,
+  });
+
+/**
+ * Consultar los plazos de un periodo
+ */
+export const taskCalendar = <ThrowOnError extends boolean = false>(
+  options: Options<TaskCalendarData, ThrowOnError>,
+): RequestResult<TaskCalendarResponses, TaskCalendarErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    TaskCalendarResponses,
+    TaskCalendarErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/tasks/calendar",
     ...options,
   });
 
@@ -1361,6 +2464,32 @@ export const downloadExport = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/x-www-form-urlencoded",
       ...options.headers,
     },
+  });
+
+/**
+ * Listar los paquetes de preservación de un caso
+ */
+export const listCaseExports = <ThrowOnError extends boolean = false>(
+  options: Options<ListCaseExportsData, ThrowOnError>,
+): RequestResult<
+  ListCaseExportsResponses,
+  ListCaseExportsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListCaseExportsResponses,
+    ListCaseExportsErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/exports",
+    ...options,
   });
 
 /**
@@ -1412,7 +2541,7 @@ export const readCaseExport = <ThrowOnError extends boolean = false>(
   });
 
 /**
- * Buscar un despacho por su cuenta responsable
+ * Buscar un despacho por cualquiera de sus cuentas
  */
 export const lookupCourtesy = <ThrowOnError extends boolean = false>(
   options: Options<LookupCourtesyData, ThrowOnError>,
@@ -1542,6 +2671,100 @@ export const changePlatformUserStatus = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Eliminar definitivamente una cuenta, por ejemplo una de prueba
+ *
+ * Cierra sus sesiones, libera su correo y minimiza su identidad. Los casos con conservación
+ * vigente se conservan; si es la única responsable de su despacho, el despacho se cierra.
+ */
+export const deletePlatformUser = <ThrowOnError extends boolean = false>(
+  options: Options<DeletePlatformUserData, ThrowOnError>,
+): RequestResult<
+  DeletePlatformUserResponses,
+  DeletePlatformUserErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    DeletePlatformUserResponses,
+    DeletePlatformUserErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/platform/users/{user_id}/deletion",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Eliminar un despacho completo
+ *
+ * Cierra y anonimiza las cuentas de todas sus personas, cancela la suscripción y revoca
+ * invitaciones y portales. Los casos se conservan en solo lectura hasta cumplir su plazo.
+ */
+export const deletePlatformOrganization = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<DeletePlatformOrganizationData, ThrowOnError>,
+): RequestResult<
+  DeletePlatformOrganizationResponses,
+  DeletePlatformOrganizationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    DeletePlatformOrganizationResponses,
+    DeletePlatformOrganizationErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/platform/organizations/{organization_id}/deletion",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Editar un plan del catálogo
+ */
+export const updatePlan = <ThrowOnError extends boolean = false>(
+  options: Options<UpdatePlanData, ThrowOnError>,
+): RequestResult<UpdatePlanResponses, UpdatePlanErrors, ThrowOnError> =>
+  (options.client ?? client).patch<
+    UpdatePlanResponses,
+    UpdatePlanErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/platform/plans/{code}",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
  * Resumen comercial de la plataforma
  */
 export const platformBilling = <ThrowOnError extends boolean = false>(
@@ -1582,6 +2805,130 @@ export const platformAudit = <ThrowOnError extends boolean = false>(
       },
     ],
     url: "/api/v1/platform/audit",
+    ...options,
+  });
+
+/**
+ * Rendimiento real: percentil 75 por versión, dispositivo y métrica
+ */
+export const platformWebVitals = <ThrowOnError extends boolean = false>(
+  options?: Options<PlatformWebVitalsData, ThrowOnError>,
+): RequestResult<
+  PlatformWebVitalsResponses,
+  PlatformWebVitalsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    PlatformWebVitalsResponses,
+    PlatformWebVitalsErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/platform/web-vitals",
+    ...options,
+  });
+
+/**
+ * Resumen de la plataforma
+ */
+export const platformOverview = <ThrowOnError extends boolean = false>(
+  options?: Options<PlatformOverviewData, ThrowOnError>,
+): RequestResult<PlatformOverviewResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    PlatformOverviewResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/platform/overview",
+    ...options,
+  });
+
+/**
+ * Directorio de despachos
+ */
+export const platformOrganizations = <ThrowOnError extends boolean = false>(
+  options?: Options<PlatformOrganizationsData, ThrowOnError>,
+): RequestResult<
+  PlatformOrganizationsResponses,
+  PlatformOrganizationsErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    PlatformOrganizationsResponses,
+    PlatformOrganizationsErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/platform/organizations",
+    ...options,
+  });
+
+/**
+ * Cola de tareas y pagos por procesar
+ */
+export const platformOperations = <ThrowOnError extends boolean = false>(
+  options?: Options<PlatformOperationsData, ThrowOnError>,
+): RequestResult<PlatformOperationsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    PlatformOperationsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/platform/operations",
+    ...options,
+  });
+
+/**
+ * Devolver a la cola una tarea fallida
+ *
+ * La tarea vuelve con sus intentos en cero y corre en la próxima vuelta del trabajador.
+ */
+export const retryPlatformJob = <ThrowOnError extends boolean = false>(
+  options: Options<RetryPlatformJobData, ThrowOnError>,
+): RequestResult<
+  RetryPlatformJobResponses,
+  RetryPlatformJobErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RetryPlatformJobResponses,
+    RetryPlatformJobErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/platform/jobs/{job_id}/retry",
     ...options,
   });
 
@@ -1698,6 +3045,54 @@ export const changeSupportTicketStatus = <ThrowOnError extends boolean = false>(
   });
 
 /**
+ * Eliminar una solicitud resuelta
+ */
+export const deleteSupportTicket = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteSupportTicketData, ThrowOnError>,
+): RequestResult<
+  DeleteSupportTicketResponses,
+  DeleteSupportTicketErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    DeleteSupportTicketResponses,
+    DeleteSupportTicketErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/platform/support/tickets/{ticket_id}",
+    ...options,
+  });
+
+/**
+ * Lo que costaría cada plan para el equipo de hoy, antes de pagar
+ */
+export const billingQuote = <ThrowOnError extends boolean = false>(
+  options?: Options<BillingQuoteData, ThrowOnError>,
+): RequestResult<BillingQuoteResponses, BillingQuoteErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    BillingQuoteResponses,
+    BillingQuoteErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/billing/quote",
+    ...options,
+  });
+
+/**
  * Contratos de Wompi que hay que mostrar antes de cobrar
  */
 export const wompiTerms = <ThrowOnError extends boolean = false>(
@@ -1733,4 +3128,718 @@ export const createCheckout = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+/**
+ * Iniciar un cobro en el Checkout Web de Wompi (tarjeta, PSE, Nequi y otros)
+ */
+export const createCheckoutWeb = <ThrowOnError extends boolean = false>(
+  options: Options<CreateCheckoutWebData, ThrowOnError>,
+): RequestResult<
+  CreateCheckoutWebResponses,
+  CreateCheckoutWebErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateCheckoutWebResponses,
+    CreateCheckoutWebErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/billing/checkout-web",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Confirmar el resultado de un cobro al volver del Checkout Web
+ */
+export const confirmCheckoutWeb = <ThrowOnError extends boolean = false>(
+  options?: Options<ConfirmCheckoutWebData, ThrowOnError>,
+): RequestResult<
+  ConfirmCheckoutWebResponses,
+  ConfirmCheckoutWebErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).post<
+    ConfirmCheckoutWebResponses,
+    ConfirmCheckoutWebErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/billing/checkout-web/confirm",
+    ...options,
+  });
+
+/**
+ * Comprobantes de pago del despacho
+ */
+export const listReceipts = <ThrowOnError extends boolean = false>(
+  options?: Options<ListReceiptsData, ThrowOnError>,
+): RequestResult<ListReceiptsResponses, ListReceiptsErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListReceiptsResponses,
+    ListReceiptsErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/billing/receipts",
+    ...options,
+  });
+
+/**
+ * Descargar un comprobante de pago en PDF
+ */
+export const downloadReceipt = <ThrowOnError extends boolean = false>(
+  options: Options<DownloadReceiptData, ThrowOnError>,
+): RequestResult<
+  DownloadReceiptResponses,
+  DownloadReceiptErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    DownloadReceiptResponses,
+    DownloadReceiptErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/billing/receipts/{receipt_id}/pdf",
+    ...options,
+  });
+
+/**
+ * Cancelar la renovación automática
+ */
+export const cancelPaymentSource = <ThrowOnError extends boolean = false>(
+  options?: Options<CancelPaymentSourceData, ThrowOnError>,
+): RequestResult<
+  CancelPaymentSourceResponses,
+  CancelPaymentSourceErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).delete<
+    CancelPaymentSourceResponses,
+    CancelPaymentSourceErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/billing/payment-source",
+    ...options,
+  });
+
+/**
+ * La fuente de pago para la renovación automática
+ */
+export const readPaymentSource = <ThrowOnError extends boolean = false>(
+  options?: Options<ReadPaymentSourceData, ThrowOnError>,
+): RequestResult<
+  ReadPaymentSourceResponses,
+  ReadPaymentSourceErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).get<
+    ReadPaymentSourceResponses,
+    ReadPaymentSourceErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/billing/payment-source",
+    ...options,
+  });
+
+/**
+ * Empezar a vincular el Nequi para renovar solo
+ */
+export const startPaymentSource = <ThrowOnError extends boolean = false>(
+  options: Options<StartPaymentSourceData, ThrowOnError>,
+): RequestResult<
+  StartPaymentSourceResponses,
+  StartPaymentSourceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    StartPaymentSourceResponses,
+    StartPaymentSourceErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/billing/payment-source",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Confirmar que la persona aprobó la vinculación en su celular
+ */
+export const confirmPaymentSource = <ThrowOnError extends boolean = false>(
+  options: Options<ConfirmPaymentSourceData, ThrowOnError>,
+): RequestResult<
+  ConfirmPaymentSourceResponses,
+  ConfirmPaymentSourceErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ConfirmPaymentSourceResponses,
+    ConfirmPaymentSourceErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/billing/payment-source/confirm",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Listar los accesos de clientes de un caso
+ */
+export const listPortalAccesses = <ThrowOnError extends boolean = false>(
+  options: Options<ListPortalAccessesData, ThrowOnError>,
+): RequestResult<
+  ListPortalAccessesResponses,
+  ListPortalAccessesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListPortalAccessesResponses,
+    ListPortalAccessesErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/portal/accesses",
+    ...options,
+  });
+
+/**
+ * Invitar a un cliente al portal o reenviarle el enlace
+ */
+export const inviteClient = <ThrowOnError extends boolean = false>(
+  options: Options<InviteClientData, ThrowOnError>,
+): RequestResult<InviteClientResponses, InviteClientErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    InviteClientResponses,
+    InviteClientErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/portal/accesses",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Quitarle el acceso a un cliente
+ */
+export const revokeClientAccess = <ThrowOnError extends boolean = false>(
+  options: Options<RevokeClientAccessData, ThrowOnError>,
+): RequestResult<
+  RevokeClientAccessResponses,
+  RevokeClientAccessErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RevokeClientAccessResponses,
+    RevokeClientAccessErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/portal/accesses/{access_id}",
+    ...options,
+  });
+
+/**
+ * Listar los avisos publicados al cliente
+ */
+export const listPortalUpdates = <ThrowOnError extends boolean = false>(
+  options: Options<ListPortalUpdatesData, ThrowOnError>,
+): RequestResult<
+  ListPortalUpdatesResponses,
+  ListPortalUpdatesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListPortalUpdatesResponses,
+    ListPortalUpdatesErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/portal/updates",
+    ...options,
+  });
+
+/**
+ * Publicar un aviso para el cliente
+ */
+export const publishPortalUpdate = <ThrowOnError extends boolean = false>(
+  options: Options<PublishPortalUpdateData, ThrowOnError>,
+): RequestResult<
+  PublishPortalUpdateResponses,
+  PublishPortalUpdateErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    PublishPortalUpdateResponses,
+    PublishPortalUpdateErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/portal/updates",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Mensajes que los clientes escribieron
+ */
+export const listPortalMessages = <ThrowOnError extends boolean = false>(
+  options: Options<ListPortalMessagesData, ThrowOnError>,
+): RequestResult<
+  ListPortalMessagesResponses,
+  ListPortalMessagesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListPortalMessagesResponses,
+    ListPortalMessagesErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/portal/messages",
+    ...options,
+  });
+
+/**
+ * Marcar como leídos los mensajes de los clientes
+ */
+export const markPortalMessagesRead = <ThrowOnError extends boolean = false>(
+  options: Options<MarkPortalMessagesReadData, ThrowOnError>,
+): RequestResult<
+  MarkPortalMessagesReadResponses,
+  MarkPortalMessagesReadErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    MarkPortalMessagesReadResponses,
+    MarkPortalMessagesReadErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/portal/messages/read",
+    ...options,
+  });
+
+/**
+ * Listar los documentos del cliente
+ */
+export const listPortalDocuments = <ThrowOnError extends boolean = false>(
+  options: Options<ListPortalDocumentsData, ThrowOnError>,
+): RequestResult<
+  ListPortalDocumentsResponses,
+  ListPortalDocumentsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    ListPortalDocumentsResponses,
+    ListPortalDocumentsErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/portal/documents",
+    ...options,
+  });
+
+/**
+ * Subir una copia para el cliente
+ *
+ * Multipart como la evidencia: `tipo` y `origen` antes del `archivo`. Aquí solo aseguran
+ * que el cuerpo tenga la misma forma; la copia no es evidencia.
+ */
+export const uploadPortalDocument = <ThrowOnError extends boolean = false>(
+  options: Options<UploadPortalDocumentData, ThrowOnError>,
+): RequestResult<
+  UploadPortalDocumentResponses,
+  UploadPortalDocumentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    UploadPortalDocumentResponses,
+    UploadPortalDocumentErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/portal/documents",
+    ...options,
+  });
+
+/**
+ * Quitar un documento del portal
+ */
+export const removePortalDocument = <ThrowOnError extends boolean = false>(
+  options: Options<RemovePortalDocumentData, ThrowOnError>,
+): RequestResult<
+  RemovePortalDocumentResponses,
+  RemovePortalDocumentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).delete<
+    RemovePortalDocumentResponses,
+    RemovePortalDocumentErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/cases/{case_id}/portal/documents/{document_id}",
+    ...options,
+  });
+
+/**
+ * Ver el portal con el enlace del correo
+ */
+export const viewPortal = <ThrowOnError extends boolean = false>(
+  options: Options<ViewPortalData, ThrowOnError>,
+): RequestResult<ViewPortalResponses, ViewPortalErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    ViewPortalResponses,
+    ViewPortalErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/client-portal/view",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Descargar un documento del portal
+ */
+export const downloadPortalDocument = <ThrowOnError extends boolean = false>(
+  options: Options<DownloadPortalDocumentData, ThrowOnError>,
+): RequestResult<
+  DownloadPortalDocumentResponses,
+  DownloadPortalDocumentErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    DownloadPortalDocumentResponses,
+    DownloadPortalDocumentErrors,
+    ThrowOnError
+  >({
+    ...urlSearchParamsBodySerializer,
+    url: "/api/v1/client-portal/documents/download",
+    ...options,
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Escribirle al despacho desde el portal
+ */
+export const sendPortalMessage = <ThrowOnError extends boolean = false>(
+  options: Options<SendPortalMessageData, ThrowOnError>,
+): RequestResult<
+  SendPortalMessageResponses,
+  SendPortalMessageErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SendPortalMessageResponses,
+    SendPortalMessageErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/client-portal/messages",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Pedir un enlace nuevo con el enlace vencido
+ *
+ * Responde siempre lo mismo, haya o no un acceso que renovar: el enlace nuevo va solo al
+ * correo con que se invitó al cliente.
+ */
+export const renewPortalLink = <ThrowOnError extends boolean = false>(
+  options: Options<RenewPortalLinkData, ThrowOnError>,
+): RequestResult<
+  RenewPortalLinkResponses,
+  RenewPortalLinkErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RenewPortalLinkResponses,
+    RenewPortalLinkErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/client-portal/renew",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Aceptar el aviso de tratamiento de datos
+ */
+export const acceptPortalNotice = <ThrowOnError extends boolean = false>(
+  options: Options<AcceptPortalNoticeData, ThrowOnError>,
+): RequestResult<
+  AcceptPortalNoticeResponses,
+  AcceptPortalNoticeErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    AcceptPortalNoticeResponses,
+    AcceptPortalNoticeErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/client-portal/accept-notice",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Entregar las medidas de rendimiento de una visita
+ */
+export const submitWebVitals = <ThrowOnError extends boolean = false>(
+  options: Options<SubmitWebVitalsData, ThrowOnError>,
+): RequestResult<
+  SubmitWebVitalsResponses,
+  SubmitWebVitalsErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    SubmitWebVitalsResponses,
+    SubmitWebVitalsErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/web-vitals",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Pedir una cotización del plan Corporativo
+ */
+export const createSalesInquiry = <ThrowOnError extends boolean = false>(
+  options: Options<CreateSalesInquiryData, ThrowOnError>,
+): RequestResult<
+  CreateSalesInquiryResponses,
+  CreateSalesInquiryErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    CreateSalesInquiryResponses,
+    CreateSalesInquiryErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/sales-inquiries",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Avisos recientes y cuántos faltan por leer
+ */
+export const listNotifications = <ThrowOnError extends boolean = false>(
+  options?: Options<ListNotificationsData, ThrowOnError>,
+): RequestResult<ListNotificationsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<
+    ListNotificationsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/notifications",
+    ...options,
+  });
+
+/**
+ * Marcar un aviso como leído
+ */
+export const readNotification = <ThrowOnError extends boolean = false>(
+  options: Options<ReadNotificationData, ThrowOnError>,
+): RequestResult<
+  ReadNotificationResponses,
+  ReadNotificationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ReadNotificationResponses,
+    ReadNotificationErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/notifications/{notification_id}/read",
+    ...options,
+  });
+
+/**
+ * Marcar todos los avisos como leídos
+ */
+export const readAllNotifications = <ThrowOnError extends boolean = false>(
+  options?: Options<ReadAllNotificationsData, ThrowOnError>,
+): RequestResult<ReadAllNotificationsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).post<
+    ReadAllNotificationsResponses,
+    unknown,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/notifications/read-all",
+    ...options,
   });

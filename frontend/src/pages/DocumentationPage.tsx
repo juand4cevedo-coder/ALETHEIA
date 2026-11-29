@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { DOCUMENTATION } from "../content/documentation.ts";
-import { SITE_URL, pageTitle } from "../config/site.ts";
 import { BuscarIcon, FlechaDerechaIcon } from "../components/ui/icons.tsx";
+import { CabeceraSeo } from "../seo/CabeceraSeo.tsx";
+import { metaGuia } from "../seo/contenidos.ts";
 import { NotFoundPage } from "./NotFoundPage.tsx";
+import { LinkedParagraph } from "../components/content/LinkedParagraph.tsx";
+import { plainText } from "../components/content/plainText.ts";
 import styles from "./DocumentationPage.module.css";
 
 const normalize = (value: string) =>
@@ -25,9 +28,7 @@ export function DocumentationPage() {
   const next = DOCUMENTATION[index + 1];
   return (
     <div className={styles.layout}>
-      <title>{pageTitle(article.title + " | Documentación")}</title>
-      <meta name="description" content={article.description} />
-      <link rel="canonical" href={SITE_URL + "/docs/" + article.slug} />
+      <CabeceraSeo meta={metaGuia(article)} />
       <aside className={styles.sidebar}>
         <Link className={styles.docsBrand} to="/docs">
           Documentación
@@ -91,7 +92,7 @@ export function DocumentationPage() {
               <a href={"#" + section.id}>{section.title}</a>
             </h2>
             {section.paragraphs.map((p) => (
-              <p key={p}>{p}</p>
+              <LinkedParagraph key={plainText(p)} text={p} />
             ))}
             {section.steps && (
               <ol className={styles.steps}>
@@ -100,6 +101,11 @@ export function DocumentationPage() {
                 ))}
               </ol>
             )}
+            {section.commands?.map((command) => (
+              <pre key={command} className={styles.command}>
+                <code>{command}</code>
+              </pre>
+            ))}
           </section>
         ))}
         {article.action && (

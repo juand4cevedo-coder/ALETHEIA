@@ -30,10 +30,10 @@
 
 .title {
   font-family: var(--font-editorial);
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: var(--tracking-title);
-  line-height: 1.25;
+  font-size: clamp(2rem, 5vw, 2.6rem);
+  font-weight: 650;
+  letter-spacing: -0.018em;
+  line-height: 1.02;
 }
 
 .title:focus {
@@ -82,6 +82,34 @@
   margin-top: var(--space-2);
 }
 
+/* Recordatorio de la prueba, pegado al botón que crea la cuenta. */
+.trialHint {
+  margin: var(--space-2) 0 0;
+  color: var(--text-2);
+  font-size: var(--font-size-support);
+  line-height: var(--line-height-support);
+  text-align: center;
+}
+
+/* Qué recibe ALETHEIA de Google: una línea discreta con candado, bajo el botón que la causa. */
+.googleNote {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  margin: var(--space-1) 0 0;
+  color: var(--text-3);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  text-align: center;
+}
+
+.googleNote svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--seal);
+}
+
 .alert {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -106,7 +134,7 @@
   align-items: center;
   min-height: var(--control-height-sm);
   margin-top: calc(-1 * var(--space-2));
-  color: var(--ink-900);
+  color: var(--brand-text);
   font-size: var(--font-size-support);
   font-weight: 500;
   text-decoration: none;
@@ -156,10 +184,44 @@
 }
 
 .intro a {
-  color: var(--text);
+  color: var(--brand-text);
   text-decoration: none;
   font-weight: 600;
 }
 .intro a:hover {
   text-decoration: underline;
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Separador entre Google y el correo: dos caminos con el mismo peso. */
+.or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 var(--space-4);
+  color: var(--text-3);
+  font-size: var(--font-size-support);
+  line-height: var(--line-height-support);
+}
+
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--ink-hairline);
+}
+
+.wide > a {
+  width: 100%;
 }

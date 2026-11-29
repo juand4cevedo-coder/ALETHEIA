@@ -1,4 +1,8 @@
+import { Link } from "react-router";
+
+import { ButtonLink } from "../../components/ui/ButtonLink.tsx";
 import { buttonClassName } from "../../components/ui/buttonStyles.ts";
+import { ROUTES } from "../../config/routes.ts";
 import { usePlanCatalog } from "./catalog.tsx";
 import type { BillingCycle } from "./format.ts";
 import { PlanCard } from "./PlanCard.tsx";
@@ -9,7 +13,10 @@ import {
   RECOMMENDED_PLAN,
 } from "./plans.ts";
 import styles from "./PlanSummary.module.css";
-import { ActualizarIcon, CorreoIcon } from "../../components/ui/icons.tsx";
+import {
+  ActualizarIcon,
+  FlechaDerechaIcon,
+} from "../../components/ui/icons.tsx";
 
 type PlanSummaryProps = {
   /** Forma de pago con la que se muestran los precios. */
@@ -71,6 +78,23 @@ export function PlanSummary({
               recommended={plan.code === RECOMMENDED_PLAN}
               tagline={PLAN_TAGLINES[plan.code]}
               headingLevel={headingLevel}
+              action={
+                <ButtonLink
+                  to={`${ROUTES.signUp}?plan=${plan.code}`}
+                  variant={
+                    plan.code === RECOMMENDED_PLAN ? "primary" : "secondary"
+                  }
+                  aria-label={
+                    plan.monthly_price_cop === 0
+                      ? "Empezar la prueba gratis"
+                      : `Probar gratis antes de pagar ${plan.name}`
+                  }
+                >
+                  {plan.monthly_price_cop === 0
+                    ? "Empezar la prueba"
+                    : "Probar gratis"}
+                </ButtonLink>
+              }
             />
           ))}
         </div>
@@ -82,17 +106,18 @@ export function PlanSummary({
             Corporativo
           </Heading>
           <p>
-            Para firmas grandes y departamentos jurídicos: usuarios,
-            almacenamiento y soporte a la medida de su volumen, por cotización.
+            Para firmas grandes y departamentos jurídicos: sin límite de
+            personas, con almacenamiento y soporte a la medida de su volumen,
+            por cotización.
           </p>
         </div>
-        <a
+        <Link
           className={buttonClassName({ variant: "secondary" })}
-          href={CORPORATE_QUOTE_URL}
+          to={CORPORATE_QUOTE_URL}
         >
-          <CorreoIcon size={16} />
-          Pedir una cotización por correo
-        </a>
+          Pedir una cotización
+          <FlechaDerechaIcon size={16} aria-hidden="true" />
+        </Link>
       </section>
     </div>
   );

@@ -28,7 +28,7 @@ function rule(selector: string): string {
 type Role = "owner" | "admin" | "lawyer" | "assistant";
 
 const ASSISTANT_EMPTY =
-  "Los casos los abre un abogado, el administrador o la persona responsable del despacho. Cuando lo asignen a uno, aparecerá aquí";
+  "Los casos los abre un abogado o la persona responsable del despacho. Cuando lo asignen a uno, aparecerá aquí";
 
 function me(role: Role, emailVerified = true) {
   return {
@@ -40,6 +40,7 @@ function me(role: Role, emailVerified = true) {
       id: "01890a5d-ac96-774b-bcce-b302099a8058",
       name: "Ruiz & Asociados",
       role,
+      kind: "individual",
     },
     legal: {
       accepted_version: LEGAL_VERSION,
@@ -262,7 +263,7 @@ describe("Libro de casos (HU-017)", () => {
     ).not.toBeInTheDocument();
   });
 
-  it.each(["owner", "admin", "lawyer"] as const)(
+  it.each(["owner", "lawyer"] as const)(
     "un %s ve «Abrir un caso» y lleva al formulario",
     async (role) => {
       serve(role, () => BOOK);
@@ -302,8 +303,8 @@ describe("Libro de casos (HU-017)", () => {
     });
     expect(within(strip).getByText("Sin verificar")).toBeInTheDocument();
     expect(strip).toHaveTextContent(/Evidencias preservadas\s*16/);
-    expect(strip).toHaveTextContent(/Sellos de tiempo pendientes\s*1/);
-    expect(strip).toHaveTextContent(/Eventos de custodia\s*186/);
+    expect(strip).toHaveTextContent(/Pruebas por sellar\s*1/);
+    expect(strip).toHaveTextContent(/Movimientos registrados\s*186/);
     // Nada afirma una integridad que el verificador independiente no ha comprobado (HU-024).
     expect(container).not.toHaveTextContent(/íntegra/i);
     expect(container.querySelector("[data-tone='ok']")).toBeNull();
@@ -742,7 +743,14 @@ describe("Libro de casos (HU-017)", () => {
     const labels = within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent?.match(/^[^\d,]+/)?.[0]);
-    expect(labels.slice(0, 3)).toEqual(["Inicio", "Casos", "Miembros"]);
+    expect(labels.slice(0, 6)).toEqual([
+      "Inicio",
+      "Casos",
+      "Calendario",
+      "Banco de datos",
+      "Plantillas de tareas",
+      "Equipo",
+    ]);
     expect(casos).toHaveAccessibleName("Casos, 3 abiertos");
   });
 

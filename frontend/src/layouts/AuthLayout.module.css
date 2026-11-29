@@ -1,4 +1,8 @@
 .shell {
+  --radius-sm: 999px;
+  --radius-md: 18px;
+  --radius-lg: 28px;
+
   min-height: 100dvh;
   padding-block-end: var(--cookie-bar-height, 0px);
   display: grid;
@@ -7,12 +11,158 @@
   background: var(--paper);
 }
 
-.photo {
-  display: block;
+.visual {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   width: 100%;
-  height: clamp(104px, 25vw, 200px);
+  height: clamp(148px, 34vw, 220px);
+  /* Panel de tinta con el emblema de la marca dibujándose y el grabado de fondo. El emblema
+     se pinta en los colores del modo oscuro: el panel siempre es oscuro. */
+  --brand-text: #f3ede4;
+  --seal: #d6b370;
+  background: #0c241b;
+}
+.visual::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: #f3ede4;
+  opacity: 0.06;
+  mask: url("/brand/grabado.svg") center / cover no-repeat;
+}
+.emblem {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(520px, 70%);
+  translate: -50% -50%;
+  opacity: 0.85;
+}
+.emblem svg {
+  width: 100%;
+  height: auto;
+}
+.visualCopy {
+  display: none;
+}
+
+/* Recordatorio de la prueba, en lugar de la fotografía, al crear la cuenta. */
+.shell[data-signup] {
+  grid-template-rows: auto 1fr auto auto;
+}
+.trial {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0c241b;
+  color: var(--on-ink);
+}
+
+/* Foto de fondo de los dos paneles: queda bajo la tinta, que la tiñe y sostiene el texto. */
+.backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  object-position: center 48%;
+  object-position: 50% 30%;
+  opacity: 0.42;
+  animation: acercar-fondo 2400ms var(--ease-out) both;
+}
+
+@keyframes acercar-fondo {
+  from {
+    transform: scale(1.06);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop {
+    animation: none;
+  }
+}
+.trialInner {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+.trialKicker {
+  margin: 0;
+  color: var(--on-ink-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.trialTitle {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(1.75rem, 4vw, 3.2rem);
+  font-weight: 440;
+  line-height: 1.08;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+/* Lo que trae la prueba, como el índice de un expediente: cada punto con su número en Bodoni
+   y latón, entre filetes finos. Los puntos entran uno tras otro. */
+.trialList {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: punto;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.trialList li {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: 12px 0;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+  counter-increment: punto;
+  animation: punto-entra 700ms var(--ease-out) both;
+  animation-delay: calc(500ms + var(--n, 0) * 110ms);
+}
+.trialList li:nth-child(2) {
+  --n: 1;
+}
+.trialList li:nth-child(3) {
+  --n: 2;
+}
+.trialList li:nth-child(4) {
+  --n: 3;
+}
+.trialList li::before {
+  content: counter(punto, decimal-leading-zero);
+  color: #e8cb93;
+  font-family: var(--font-editorial);
+  font-size: 20px;
+  font-style: italic;
+  line-height: 1;
+}
+@keyframes punto-entra {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trialList li {
+    animation: none;
+  }
+}
+.trialNote {
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid rgb(255 255 255 / 18%);
+  color: var(--on-ink-2);
+  font-size: 15px;
+  line-height: 1.55;
 }
 .skipLink {
   position: absolute;
@@ -28,59 +178,51 @@
   transform: none;
 }
 .header {
-  padding: 24px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 72px;
+  padding: 12px 32px;
 }
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--text-2);
-  font-family: var(--font-editorial);
-  font-size: 16px;
-  font-weight: 600;
+  color: var(--brand-text);
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 750;
   text-decoration: none;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.018em;
 }
 .brand img {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
 }
 .brand:hover {
-  color: var(--text);
+  color: var(--brand-text-strong);
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--brand-text);
 }
 .main {
   width: 100%;
-  max-width: 560px;
-  padding: 8px 24px 64px;
+  max-width: 540px;
+  padding: 24px 24px 72px;
   margin: 0 auto auto;
 }
 .main:focus {
   outline: none;
-}
-.symbol {
-  display: block;
-  margin: 0 auto 24px;
-  width: 48px;
-  height: 48px;
-  padding: 9px;
-  border: 1px solid color-mix(in srgb, var(--ink-900) 9%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--paper) 53%, transparent);
-  animation: symbolIn 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-/* El sello llega después del resto, como si acabara de caer sobre la pantalla. */
-@keyframes symbolIn {
-  from {
-    opacity: 0;
-    transform: scale(1.3) rotate(-8deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .symbol {
-    animation: none;
-  }
 }
 .panel {
   width: 100%;
@@ -134,15 +276,72 @@
 }
 @media (min-width: 900px) {
   .shell {
-    grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+    grid-template-columns: minmax(0, 52fr) minmax(480px, 48fr);
     grid-template-rows: auto 1fr auto;
   }
 
-  .photo {
+  .visual,
+  .trial {
     grid-column: 1;
     grid-row: 1 / -1;
     height: 100%;
-    min-height: 0;
+    min-height: 100dvh;
+  }
+
+  .shell[data-signup] {
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .trial {
+    display: grid;
+    align-items: center;
+  }
+
+  .trialInner {
+    max-width: 600px;
+    margin: 0;
+    padding: clamp(40px, 6vw, 104px) clamp(32px, 5vw, 88px);
+    gap: var(--space-6);
+  }
+
+  .trialList {
+    font-size: 17px;
+  }
+
+  .emblem {
+    top: clamp(96px, 14vh, 140px);
+    left: clamp(32px, 5vw, 88px);
+    width: 160px;
+    translate: 0 0;
+  }
+
+  .visualCopy {
+    position: absolute;
+    z-index: 1;
+    right: clamp(32px, 5vw, 88px);
+    bottom: clamp(40px, 7vw, 104px);
+    left: clamp(32px, 5vw, 88px);
+    display: grid;
+    gap: 16px;
+    max-width: 620px;
+    color: #ffffff;
+  }
+
+  .visualCopy p {
+    max-width: 16ch;
+    font-family: var(--font-editorial);
+    font-size: clamp(2.4rem, 3.4vw, 3.6rem);
+    font-weight: 440;
+    font-variation-settings: "opsz" 72;
+    line-height: 1.06;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+  }
+
+  .visualCopy span {
+    max-width: 38ch;
+    font-size: 17px;
+    line-height: 1.5;
   }
 
   .header,
@@ -159,7 +358,22 @@
   }
   .main {
     grid-row: 2;
-    padding-top: var(--space-8);
+    padding: 40px 40px 72px;
+  }
+}
+
+@media (max-width: 420px) {
+  .header {
+    padding-inline: 16px;
+  }
+
+  .brand {
+    font-size: 18px;
+  }
+
+  .main {
+    padding-right: 16px;
+    padding-left: 16px;
   }
 }
 @media print {
@@ -167,6 +381,7 @@
     background: none;
   }
   .photo,
+  .trial,
   .header,
   .footer {
     display: none;

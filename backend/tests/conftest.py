@@ -50,6 +50,9 @@ def _build_settings(database_url: str, local_key_path: Path) -> Settings:
             "database_url": database_url,
             "token_signing_key": TEST_SIGNING_KEY,
             "local_key_path": local_key_path,
+            # La verificación de persona se prueba aparte (test_captcha.py); el resto de la suite
+            # ingresa sin resolver retos.
+            "captcha_required": False,
         }
     )
 
@@ -236,7 +239,8 @@ def create_tenant(session: Session, name: str, *, key: WrappedKey | None = None)
     )
     session.flush()
     set_tenant(session, tenant.context)
-    session.add(Organization(id=tenant.organization_id, name=name))
+    # Independiente: su responsable trabaja los casos (ADR-062).
+    session.add(Organization(id=tenant.organization_id, name=name, kind="individual"))
     session.flush()
     session.add(
         Membership(organization_id=tenant.organization_id, user_id=tenant.user_id, role="owner")

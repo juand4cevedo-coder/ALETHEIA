@@ -12,69 +12,143 @@ import { client } from "../client.gen";
 import {
   acceptInvitation,
   acceptLegalTerms,
+  acceptPortalNotice,
   addCaseMember,
+  applyTaskTemplate,
+  archiveExport,
+  archiveSummary,
   availableCaseMembers,
+  billingQuote,
+  cancelPaymentSource,
+  cancelRecovery,
+  captchaChallenge,
   changeMemberRole,
   changePassword,
   changePlatformUserStatus,
   changeSupportTicketStatus,
   closeAccount,
   closeCase,
+  completeRecovery,
+  confirmCheckoutWeb,
+  confirmPaymentSource,
+  confirmRecovery,
   createCase,
   createCaseExport,
+  createCaseNote,
   createCaseTask,
   createCheckout,
+  createCheckoutWeb,
   createInvitation,
+  createSalesInquiry,
+  createShareLink,
   createSupportTicket,
+  createTaskTemplate,
+  deletePlatformOrganization,
+  deletePlatformUser,
+  deleteSupportTicket,
+  deleteTaskTemplate,
   downloadEvidence,
+  downloadEvidenceTimestamp,
   downloadExport,
+  downloadPortalDocument,
+  downloadReceipt,
+  downloadSharedEvidence,
   forgotPassword,
+  getPolicies,
   googleCallback,
   googleLinkStart,
   googleLoginStart,
+  googleRegisterStart,
   googleStatus,
   grantCourtesy,
   health,
   inspectExport,
+  inspectSharedEvidence,
+  inviteClient,
+  listCaseExports,
+  listCaseNotes,
   listCases,
   listCaseTasks,
   listCustodyEvents,
   listEvidences,
   listInvitations,
   listMembers,
+  listNotifications,
   listPlans,
   listPlatformUsers,
+  listPortalAccesses,
+  listPortalDocuments,
+  listPortalMessages,
+  listPortalUpdates,
+  listReceipts,
+  listShareLinks,
+  listTaskTemplates,
   lookupCourtesy,
+  markPortalMessagesRead,
   type Options,
+  organizationAuditExport,
   organizationAuditPage,
+  organizationHealth,
   ownSupportTickets,
   platformAudit,
   platformBilling,
+  platformOperations,
+  platformOrganizations,
+  platformOverview,
   platformSupportTickets,
+  platformWebVitals,
   previewInvitation,
+  publishPortalUpdate,
+  putPolicies,
+  readAllNotifications,
   readCase,
   readCaseExport,
   readEvidence,
   readMe,
+  readNotification,
+  readPaymentSource,
   refreshSession,
   registerAccount,
   removeCaseMember,
   removeMember,
+  removePortalDocument,
   renameOrganization,
+  renewPortalLink,
   reopenCase,
+  requestCaseDeletion,
+  requestRecovery,
   resendVerification,
   resetPassword,
+  retryEvidenceTimestamp,
+  retryPlatformJob,
+  revokeClientAccess,
   revokeCourtesy,
   revokeInvitation,
+  revokeShareLink,
+  sendPortalMessage,
   signIn,
+  signInSecondFactor,
   signOut,
   signOutEverywhere,
+  startPaymentSource,
+  submitWebVitals,
+  taskCalendar,
   taskInbox,
+  transferOwnership,
+  twoFactorDisable,
+  twoFactorEnable,
+  twoFactorRecoveryCodes,
+  twoFactorSetup,
+  twoFactorStatus,
   updateCaseRetention,
   updateCaseTaskStatus,
+  updatePlan,
+  updateTaskTemplate,
   uploadEvidence,
+  uploadPortalDocument,
   verifyCustody,
   verifyEmail,
+  viewPortal,
   wompiTerms,
 } from "../sdk.gen";
 import type {
@@ -84,12 +158,34 @@ import type {
   AcceptLegalTermsData,
   AcceptLegalTermsError,
   AcceptLegalTermsResponse,
+  AcceptPortalNoticeData,
+  AcceptPortalNoticeError,
+  AcceptPortalNoticeResponse,
   AddCaseMemberData,
   AddCaseMemberError,
   AddCaseMemberResponse,
+  ApplyTaskTemplateData,
+  ApplyTaskTemplateError,
+  ApplyTaskTemplateResponse,
+  ArchiveExportData,
+  ArchiveExportError,
+  ArchiveSummaryData,
+  ArchiveSummaryError,
+  ArchiveSummaryResponse,
   AvailableCaseMembersData,
   AvailableCaseMembersError,
   AvailableCaseMembersResponse,
+  BillingQuoteData,
+  BillingQuoteError,
+  BillingQuoteResponse,
+  CancelPaymentSourceData,
+  CancelPaymentSourceError,
+  CancelPaymentSourceResponse,
+  CancelRecoveryData,
+  CancelRecoveryError,
+  CancelRecoveryResponse,
+  CaptchaChallengeData,
+  CaptchaChallengeResponse,
   ChangeMemberRoleData,
   ChangeMemberRoleError,
   ChangeMemberRoleResponse,
@@ -108,11 +204,26 @@ import type {
   CloseCaseData,
   CloseCaseError,
   CloseCaseResponse,
+  CompleteRecoveryData,
+  CompleteRecoveryError,
+  CompleteRecoveryResponse,
+  ConfirmCheckoutWebData,
+  ConfirmCheckoutWebError,
+  ConfirmCheckoutWebResponse,
+  ConfirmPaymentSourceData,
+  ConfirmPaymentSourceError,
+  ConfirmPaymentSourceResponse,
+  ConfirmRecoveryData,
+  ConfirmRecoveryError,
+  ConfirmRecoveryResponse,
   CreateCaseData,
   CreateCaseError,
   CreateCaseExportData,
   CreateCaseExportError,
   CreateCaseExportResponse,
+  CreateCaseNoteData,
+  CreateCaseNoteError,
+  CreateCaseNoteResponse,
   CreateCaseResponse,
   CreateCaseTaskData,
   CreateCaseTaskError,
@@ -120,24 +231,67 @@ import type {
   CreateCheckoutData,
   CreateCheckoutError,
   CreateCheckoutResponse,
+  CreateCheckoutWebData,
+  CreateCheckoutWebError,
+  CreateCheckoutWebResponse,
   CreateInvitationData,
   CreateInvitationError,
   CreateInvitationResponse,
+  CreateSalesInquiryData,
+  CreateSalesInquiryError,
+  CreateSalesInquiryResponse,
+  CreateShareLinkData,
+  CreateShareLinkError,
+  CreateShareLinkResponse,
   CreateSupportTicketData,
   CreateSupportTicketError,
   CreateSupportTicketResponse,
+  CreateTaskTemplateData,
+  CreateTaskTemplateError,
+  CreateTaskTemplateResponse,
+  DeletePlatformOrganizationData,
+  DeletePlatformOrganizationError,
+  DeletePlatformOrganizationResponse,
+  DeletePlatformUserData,
+  DeletePlatformUserError,
+  DeletePlatformUserResponse,
+  DeleteSupportTicketData,
+  DeleteSupportTicketError,
+  DeleteSupportTicketResponse,
+  DeleteTaskTemplateData,
+  DeleteTaskTemplateError,
+  DeleteTaskTemplateResponse,
   DownloadEvidenceData,
   DownloadEvidenceError,
+  DownloadEvidenceTimestampData,
+  DownloadEvidenceTimestampError,
+  DownloadEvidenceTimestampResponse,
   DownloadExportData,
   DownloadExportError,
   DownloadExportResponse,
+  DownloadPortalDocumentData,
+  DownloadPortalDocumentError,
+  DownloadPortalDocumentResponse,
+  DownloadReceiptData,
+  DownloadReceiptError,
+  DownloadReceiptResponse,
+  DownloadSharedEvidenceData,
+  DownloadSharedEvidenceError,
+  DownloadSharedEvidenceResponse,
   ForgotPasswordData,
   ForgotPasswordError,
   ForgotPasswordResponse,
+  GetPoliciesData,
+  GetPoliciesError,
+  GetPoliciesResponse,
   GoogleCallbackData,
   GoogleCallbackError,
   GoogleLinkStartData,
+  GoogleLinkStartError,
   GoogleLoginStartData,
+  GoogleLoginStartError,
+  GoogleRegisterStartData,
+  GoogleRegisterStartError,
   GoogleStatusData,
   GoogleStatusResponse,
   GrantCourtesyData,
@@ -149,6 +303,18 @@ import type {
   InspectExportData,
   InspectExportError,
   InspectExportResponse,
+  InspectSharedEvidenceData,
+  InspectSharedEvidenceError,
+  InspectSharedEvidenceResponse,
+  InviteClientData,
+  InviteClientError,
+  InviteClientResponse,
+  ListCaseExportsData,
+  ListCaseExportsError,
+  ListCaseExportsResponse,
+  ListCaseNotesData,
+  ListCaseNotesError,
+  ListCaseNotesResponse,
   ListCasesData,
   ListCasesError,
   ListCasesResponse,
@@ -167,18 +333,49 @@ import type {
   ListMembersData,
   ListMembersError,
   ListMembersResponse,
+  ListNotificationsData,
+  ListNotificationsResponse,
   ListPlansData,
   ListPlansError,
   ListPlansResponse,
   ListPlatformUsersData,
   ListPlatformUsersError,
   ListPlatformUsersResponse,
+  ListPortalAccessesData,
+  ListPortalAccessesError,
+  ListPortalAccessesResponse,
+  ListPortalDocumentsData,
+  ListPortalDocumentsError,
+  ListPortalDocumentsResponse,
+  ListPortalMessagesData,
+  ListPortalMessagesError,
+  ListPortalMessagesResponse,
+  ListPortalUpdatesData,
+  ListPortalUpdatesError,
+  ListPortalUpdatesResponse,
+  ListReceiptsData,
+  ListReceiptsError,
+  ListReceiptsResponse,
+  ListShareLinksData,
+  ListShareLinksError,
+  ListShareLinksResponse,
+  ListTaskTemplatesData,
+  ListTaskTemplatesResponse,
   LookupCourtesyData,
   LookupCourtesyError,
   LookupCourtesyResponse,
+  MarkPortalMessagesReadData,
+  MarkPortalMessagesReadError,
+  MarkPortalMessagesReadResponse,
+  OrganizationAuditExportData,
+  OrganizationAuditExportError,
+  OrganizationAuditExportResponse,
   OrganizationAuditPageData,
   OrganizationAuditPageError,
   OrganizationAuditPageResponse,
+  OrganizationHealthData,
+  OrganizationHealthError,
+  OrganizationHealthResponse,
   OwnSupportTicketsData,
   OwnSupportTicketsError,
   OwnSupportTicketsResponse,
@@ -187,12 +384,30 @@ import type {
   PlatformAuditResponse,
   PlatformBillingData,
   PlatformBillingResponse,
+  PlatformOperationsData,
+  PlatformOperationsResponse,
+  PlatformOrganizationsData,
+  PlatformOrganizationsError,
+  PlatformOrganizationsResponse,
+  PlatformOverviewData,
+  PlatformOverviewResponse,
   PlatformSupportTicketsData,
   PlatformSupportTicketsError,
   PlatformSupportTicketsResponse,
+  PlatformWebVitalsData,
+  PlatformWebVitalsError,
+  PlatformWebVitalsResponse,
   PreviewInvitationData,
   PreviewInvitationError,
   PreviewInvitationResponse,
+  PublishPortalUpdateData,
+  PublishPortalUpdateError,
+  PublishPortalUpdateResponse,
+  PutPoliciesData,
+  PutPoliciesError,
+  PutPoliciesResponse,
+  ReadAllNotificationsData,
+  ReadAllNotificationsResponse,
   ReadCaseData,
   ReadCaseError,
   ReadCaseExportData,
@@ -205,6 +420,12 @@ import type {
   ReadMeData,
   ReadMeError,
   ReadMeResponse,
+  ReadNotificationData,
+  ReadNotificationError,
+  ReadNotificationResponse,
+  ReadPaymentSourceData,
+  ReadPaymentSourceError,
+  ReadPaymentSourceResponse,
   RefreshSessionData,
   RefreshSessionError,
   RefreshSessionResponse,
@@ -217,51 +438,118 @@ import type {
   RemoveMemberData,
   RemoveMemberError,
   RemoveMemberResponse,
+  RemovePortalDocumentData,
+  RemovePortalDocumentError,
+  RemovePortalDocumentResponse,
   RenameOrganizationData,
   RenameOrganizationError,
   RenameOrganizationResponse,
+  RenewPortalLinkData,
+  RenewPortalLinkError,
+  RenewPortalLinkResponse,
   ReopenCaseData,
   ReopenCaseError,
   ReopenCaseResponse,
+  RequestCaseDeletionData,
+  RequestCaseDeletionError,
+  RequestCaseDeletionResponse,
+  RequestRecoveryData,
+  RequestRecoveryError,
+  RequestRecoveryResponse,
   ResendVerificationData,
   ResendVerificationError,
   ResendVerificationResponse,
   ResetPasswordData,
   ResetPasswordError,
   ResetPasswordResponse,
+  RetryEvidenceTimestampData,
+  RetryEvidenceTimestampError,
+  RetryEvidenceTimestampResponse,
+  RetryPlatformJobData,
+  RetryPlatformJobError,
+  RetryPlatformJobResponse,
+  RevokeClientAccessData,
+  RevokeClientAccessError,
+  RevokeClientAccessResponse,
   RevokeCourtesyData,
   RevokeCourtesyError,
   RevokeCourtesyResponse,
   RevokeInvitationData,
   RevokeInvitationError,
   RevokeInvitationResponse,
+  RevokeShareLinkData,
+  RevokeShareLinkError,
+  RevokeShareLinkResponse,
+  SendPortalMessageData,
+  SendPortalMessageError,
+  SendPortalMessageResponse,
   SignInData,
   SignInError,
   SignInResponse,
+  SignInSecondFactorData,
+  SignInSecondFactorError,
+  SignInSecondFactorResponse,
   SignOutData,
   SignOutError,
   SignOutEverywhereData,
   SignOutEverywhereError,
   SignOutEverywhereResponse,
   SignOutResponse,
+  StartPaymentSourceData,
+  StartPaymentSourceError,
+  StartPaymentSourceResponse,
+  SubmitWebVitalsData,
+  SubmitWebVitalsError,
+  SubmitWebVitalsResponse,
+  TaskCalendarData,
+  TaskCalendarError,
+  TaskCalendarResponse,
   TaskInboxData,
   TaskInboxError,
   TaskInboxResponse,
+  TransferOwnershipData,
+  TransferOwnershipError,
+  TransferOwnershipResponse,
+  TwoFactorDisableData,
+  TwoFactorDisableError,
+  TwoFactorDisableResponse,
+  TwoFactorEnableData,
+  TwoFactorEnableError,
+  TwoFactorEnableResponse,
+  TwoFactorRecoveryCodesData,
+  TwoFactorRecoveryCodesError,
+  TwoFactorRecoveryCodesResponse,
+  TwoFactorSetupData,
+  TwoFactorSetupResponse,
+  TwoFactorStatusData,
+  TwoFactorStatusResponse,
   UpdateCaseRetentionData,
   UpdateCaseRetentionError,
   UpdateCaseRetentionResponse,
   UpdateCaseTaskStatusData,
   UpdateCaseTaskStatusError,
   UpdateCaseTaskStatusResponse,
+  UpdatePlanData,
+  UpdatePlanError,
+  UpdatePlanResponse,
+  UpdateTaskTemplateData,
+  UpdateTaskTemplateError,
+  UpdateTaskTemplateResponse,
   UploadEvidenceData,
   UploadEvidenceError,
   UploadEvidenceResponse,
+  UploadPortalDocumentData,
+  UploadPortalDocumentError,
+  UploadPortalDocumentResponse,
   VerifyCustodyData,
   VerifyCustodyError,
   VerifyCustodyResponse,
   VerifyEmailData,
   VerifyEmailError,
   VerifyEmailResponse,
+  ViewPortalData,
+  ViewPortalError,
+  ViewPortalResponse,
   WompiTermsData,
   WompiTermsError,
   WompiTermsResponse,
@@ -357,6 +645,34 @@ export const listPlansOptions = (options?: Options<ListPlansData>) =>
     queryKey: listPlansQueryKey(options),
   });
 
+export const captchaChallengeQueryKey = (
+  options?: Options<CaptchaChallengeData>,
+) => createQueryKey("captchaChallenge", options);
+
+/**
+ * Reto de la verificación de persona
+ */
+export const captchaChallengeOptions = (
+  options?: Options<CaptchaChallengeData>,
+) =>
+  queryOptions<
+    CaptchaChallengeResponse,
+    DefaultError,
+    CaptchaChallengeResponse,
+    ReturnType<typeof captchaChallengeQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await captchaChallenge({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: captchaChallengeQueryKey(options),
+  });
+
 export const googleStatusQueryKey = (options?: Options<GoogleStatusData>) =>
   createQueryKey("googleStatus", options);
 
@@ -394,7 +710,7 @@ export const googleLoginStartOptions = (
 ) =>
   queryOptions<
     unknown,
-    DefaultError,
+    GoogleLoginStartError,
     unknown,
     ReturnType<typeof googleLoginStartQueryKey>
   >({
@@ -410,6 +726,33 @@ export const googleLoginStartOptions = (
     queryKey: googleLoginStartQueryKey(options),
   });
 
+/**
+ * Crear una cuenta mediante Google
+ */
+export const googleRegisterStartMutation = (
+  options?: Partial<Options<GoogleRegisterStartData>>,
+): UseMutationOptions<
+  unknown,
+  GoogleRegisterStartError,
+  Options<GoogleRegisterStartData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    unknown,
+    GoogleRegisterStartError,
+    Options<GoogleRegisterStartData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await googleRegisterStart({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const googleLinkStartQueryKey = (
   options?: Options<GoogleLinkStartData>,
 ) => createQueryKey("googleLinkStart", options);
@@ -422,7 +765,7 @@ export const googleLinkStartOptions = (
 ) =>
   queryOptions<
     unknown,
-    DefaultError,
+    GoogleLinkStartError,
     unknown,
     ReturnType<typeof googleLinkStartQueryKey>
   >({
@@ -557,6 +900,33 @@ export const signInMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await signIn({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Completar el ingreso con el código del segundo factor
+ */
+export const signInSecondFactorMutation = (
+  options?: Partial<Options<SignInSecondFactorData>>,
+): UseMutationOptions<
+  SignInSecondFactorResponse,
+  SignInSecondFactorError,
+  Options<SignInSecondFactorData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SignInSecondFactorResponse,
+    SignInSecondFactorError,
+    Options<SignInSecondFactorData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await signInSecondFactor({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -997,6 +1367,33 @@ export const changeMemberRoleMutation = (
   return mutationOptions;
 };
 
+/**
+ * Dejar el despacho a cargo de otro miembro
+ */
+export const transferOwnershipMutation = (
+  options?: Partial<Options<TransferOwnershipData>>,
+): UseMutationOptions<
+  TransferOwnershipResponse,
+  TransferOwnershipError,
+  Options<TransferOwnershipData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    TransferOwnershipResponse,
+    TransferOwnershipError,
+    Options<TransferOwnershipData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await transferOwnership({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listInvitationsQueryKey = (
   options?: Options<ListInvitationsData>,
 ) => createQueryKey("listInvitations", options);
@@ -1132,6 +1529,34 @@ export const revokeInvitationMutation = (
   return mutationOptions;
 };
 
+export const organizationAuditExportQueryKey = (
+  options?: Options<OrganizationAuditExportData>,
+) => createQueryKey("organizationAuditExport", options);
+
+/**
+ * Exportar la auditoría de seguridad a CSV
+ */
+export const organizationAuditExportOptions = (
+  options?: Options<OrganizationAuditExportData>,
+) =>
+  queryOptions<
+    OrganizationAuditExportResponse,
+    OrganizationAuditExportError,
+    OrganizationAuditExportResponse,
+    ReturnType<typeof organizationAuditExportQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await organizationAuditExport({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: organizationAuditExportQueryKey(options),
+  });
+
 export const organizationAuditPageQueryKey = (
   options?: Options<OrganizationAuditPageData>,
 ) => createQueryKey("organizationAuditPage", options);
@@ -1211,6 +1636,86 @@ export const organizationAuditPageInfiniteOptions = (
     },
   );
   return opts as Omit<typeof opts, "initialData">;
+};
+
+export const organizationHealthQueryKey = (
+  options?: Options<OrganizationHealthData>,
+) => createQueryKey("organizationHealth", options);
+
+/**
+ * Salud del despacho: plan, almacenamiento, cupo y seguridad reciente
+ */
+export const organizationHealthOptions = (
+  options?: Options<OrganizationHealthData>,
+) =>
+  queryOptions<
+    OrganizationHealthResponse,
+    OrganizationHealthError,
+    OrganizationHealthResponse,
+    ReturnType<typeof organizationHealthQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await organizationHealth({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: organizationHealthQueryKey(options),
+  });
+
+export const getPoliciesQueryKey = (options?: Options<GetPoliciesData>) =>
+  createQueryKey("getPolicies", options);
+
+/**
+ * Políticas del despacho: conservación de casos y duración de sesión
+ */
+export const getPoliciesOptions = (options?: Options<GetPoliciesData>) =>
+  queryOptions<
+    GetPoliciesResponse,
+    GetPoliciesError,
+    GetPoliciesResponse,
+    ReturnType<typeof getPoliciesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await getPolicies({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: getPoliciesQueryKey(options),
+  });
+
+/**
+ * Cambiar las políticas del despacho (solo el propietario)
+ */
+export const putPoliciesMutation = (
+  options?: Partial<Options<PutPoliciesData>>,
+): UseMutationOptions<
+  PutPoliciesResponse,
+  PutPoliciesError,
+  Options<PutPoliciesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    PutPoliciesResponse,
+    PutPoliciesError,
+    Options<PutPoliciesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await putPolicies({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
 };
 
 /**
@@ -1503,6 +2008,61 @@ export const readEvidenceOptions = (options: Options<ReadEvidenceData>) =>
     queryKey: readEvidenceQueryKey(options),
   });
 
+export const downloadEvidenceTimestampQueryKey = (
+  options: Options<DownloadEvidenceTimestampData>,
+) => createQueryKey("downloadEvidenceTimestamp", options);
+
+/**
+ * Descargar el sello de tiempo para verificarlo fuera de ALETHEIA
+ */
+export const downloadEvidenceTimestampOptions = (
+  options: Options<DownloadEvidenceTimestampData>,
+) =>
+  queryOptions<
+    DownloadEvidenceTimestampResponse,
+    DownloadEvidenceTimestampError,
+    DownloadEvidenceTimestampResponse,
+    ReturnType<typeof downloadEvidenceTimestampQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await downloadEvidenceTimestamp({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: downloadEvidenceTimestampQueryKey(options),
+  });
+
+/**
+ * Pedir otra vez el sello de tiempo de una evidencia cuyo sello falló
+ */
+export const retryEvidenceTimestampMutation = (
+  options?: Partial<Options<RetryEvidenceTimestampData>>,
+): UseMutationOptions<
+  RetryEvidenceTimestampResponse,
+  RetryEvidenceTimestampError,
+  Options<RetryEvidenceTimestampData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RetryEvidenceTimestampResponse,
+    RetryEvidenceTimestampError,
+    Options<RetryEvidenceTimestampData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await retryEvidenceTimestamp({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const listCasesQueryKey = (options?: Options<ListCasesData>) =>
   createQueryKey("listCases", options);
 
@@ -1648,6 +2208,35 @@ export const closeCaseMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await closeCase({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Eliminar de forma definitiva un caso cerrado
+ *
+ * Destruye la llave del caso en el acto y encola el borrado. No tiene vuelta atrás.
+ */
+export const requestCaseDeletionMutation = (
+  options?: Partial<Options<RequestCaseDeletionData>>,
+): UseMutationOptions<
+  RequestCaseDeletionResponse,
+  RequestCaseDeletionError,
+  Options<RequestCaseDeletionData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RequestCaseDeletionResponse,
+    RequestCaseDeletionError,
+    Options<RequestCaseDeletionData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await requestCaseDeletion({
         ...options,
         ...fnOptions,
         throwOnError: true,
@@ -1822,6 +2411,56 @@ export const downloadEvidenceOptions = (
     queryKey: downloadEvidenceQueryKey(options),
   });
 
+export const archiveSummaryQueryKey = (options?: Options<ArchiveSummaryData>) =>
+  createQueryKey("archiveSummary", options);
+
+/**
+ * Cifras del archivo de casos cerrados
+ */
+export const archiveSummaryOptions = (options?: Options<ArchiveSummaryData>) =>
+  queryOptions<
+    ArchiveSummaryResponse,
+    ArchiveSummaryError,
+    ArchiveSummaryResponse,
+    ReturnType<typeof archiveSummaryQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await archiveSummary({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: archiveSummaryQueryKey(options),
+  });
+
+export const archiveExportQueryKey = (options?: Options<ArchiveExportData>) =>
+  createQueryKey("archiveExport", options);
+
+/**
+ * Descargar el índice del archivo como hoja de cálculo (CSV)
+ */
+export const archiveExportOptions = (options?: Options<ArchiveExportData>) =>
+  queryOptions<
+    unknown,
+    ArchiveExportError,
+    unknown,
+    ReturnType<typeof archiveExportQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await archiveExport({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: archiveExportQueryKey(options),
+  });
+
 export const listCaseTasksQueryKey = (options: Options<ListCaseTasksData>) =>
   createQueryKey("listCaseTasks", options);
 
@@ -1954,6 +2593,624 @@ export const updateCaseTaskStatusMutation = (
   return mutationOptions;
 };
 
+export const listCaseNotesQueryKey = (options: Options<ListCaseNotesData>) =>
+  createQueryKey("listCaseNotes", options);
+
+/**
+ * Listar las notas de un caso
+ */
+export const listCaseNotesOptions = (options: Options<ListCaseNotesData>) =>
+  queryOptions<
+    ListCaseNotesResponse,
+    ListCaseNotesError,
+    ListCaseNotesResponse,
+    ReturnType<typeof listCaseNotesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCaseNotes({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCaseNotesQueryKey(options),
+  });
+
+export const listCaseNotesInfiniteQueryKey = (
+  options: Options<ListCaseNotesData>,
+): QueryKey<Options<ListCaseNotesData>> =>
+  createQueryKey("listCaseNotes", options, true);
+
+/**
+ * Listar las notas de un caso
+ */
+export const listCaseNotesInfiniteOptions = (
+  options: Options<ListCaseNotesData>,
+) => {
+  const opts = infiniteQueryOptions<
+    ListCaseNotesResponse,
+    ListCaseNotesError,
+    InfiniteData<ListCaseNotesResponse>,
+    QueryKey<Options<ListCaseNotesData>>,
+    | string
+    | null
+    | Pick<
+        QueryKey<Options<ListCaseNotesData>>[0],
+        "body" | "headers" | "path" | "query"
+      >
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<
+          QueryKey<Options<ListCaseNotesData>>[0],
+          "body" | "headers" | "path" | "query"
+        > =
+          typeof pageParam === "object"
+            ? pageParam
+            : {
+                query: {
+                  cursor: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await listCaseNotes({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: listCaseNotesInfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, "initialData">;
+};
+
+/**
+ * Agregar una nota al caso
+ */
+export const createCaseNoteMutation = (
+  options?: Partial<Options<CreateCaseNoteData>>,
+): UseMutationOptions<
+  CreateCaseNoteResponse,
+  CreateCaseNoteError,
+  Options<CreateCaseNoteData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CreateCaseNoteResponse,
+    CreateCaseNoteError,
+    Options<CreateCaseNoteData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createCaseNote({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listTaskTemplatesQueryKey = (
+  options?: Options<ListTaskTemplatesData>,
+) => createQueryKey("listTaskTemplates", options);
+
+/**
+ * Listar las plantillas de tareas del despacho
+ */
+export const listTaskTemplatesOptions = (
+  options?: Options<ListTaskTemplatesData>,
+) =>
+  queryOptions<
+    ListTaskTemplatesResponse,
+    DefaultError,
+    ListTaskTemplatesResponse,
+    ReturnType<typeof listTaskTemplatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listTaskTemplates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listTaskTemplatesQueryKey(options),
+  });
+
+/**
+ * Crear una plantilla de tareas
+ */
+export const createTaskTemplateMutation = (
+  options?: Partial<Options<CreateTaskTemplateData>>,
+): UseMutationOptions<
+  CreateTaskTemplateResponse,
+  CreateTaskTemplateError,
+  Options<CreateTaskTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CreateTaskTemplateResponse,
+    CreateTaskTemplateError,
+    Options<CreateTaskTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createTaskTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Borrar una plantilla de tareas
+ */
+export const deleteTaskTemplateMutation = (
+  options?: Partial<Options<DeleteTaskTemplateData>>,
+): UseMutationOptions<
+  DeleteTaskTemplateResponse,
+  DeleteTaskTemplateError,
+  Options<DeleteTaskTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DeleteTaskTemplateResponse,
+    DeleteTaskTemplateError,
+    Options<DeleteTaskTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteTaskTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Editar una plantilla de tareas: cambia el nombre y reemplaza sus tareas
+ */
+export const updateTaskTemplateMutation = (
+  options?: Partial<Options<UpdateTaskTemplateData>>,
+): UseMutationOptions<
+  UpdateTaskTemplateResponse,
+  UpdateTaskTemplateError,
+  Options<UpdateTaskTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpdateTaskTemplateResponse,
+    UpdateTaskTemplateError,
+    Options<UpdateTaskTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updateTaskTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Crear en un caso las tareas de una plantilla
+ */
+export const applyTaskTemplateMutation = (
+  options?: Partial<Options<ApplyTaskTemplateData>>,
+): UseMutationOptions<
+  ApplyTaskTemplateResponse,
+  ApplyTaskTemplateError,
+  Options<ApplyTaskTemplateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ApplyTaskTemplateResponse,
+    ApplyTaskTemplateError,
+    Options<ApplyTaskTemplateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await applyTaskTemplate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const twoFactorStatusQueryKey = (
+  options?: Options<TwoFactorStatusData>,
+) => createQueryKey("twoFactorStatus", options);
+
+/**
+ * Estado del segundo factor de la cuenta
+ */
+export const twoFactorStatusOptions = (
+  options?: Options<TwoFactorStatusData>,
+) =>
+  queryOptions<
+    TwoFactorStatusResponse,
+    DefaultError,
+    TwoFactorStatusResponse,
+    ReturnType<typeof twoFactorStatusQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await twoFactorStatus({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: twoFactorStatusQueryKey(options),
+  });
+
+/**
+ * Empezar la activación: entrega el secreto una vez
+ */
+export const twoFactorSetupMutation = (
+  options?: Partial<Options<TwoFactorSetupData>>,
+): UseMutationOptions<
+  TwoFactorSetupResponse,
+  DefaultError,
+  Options<TwoFactorSetupData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    TwoFactorSetupResponse,
+    DefaultError,
+    Options<TwoFactorSetupData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await twoFactorSetup({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Confirmar la activación con el primer código
+ */
+export const twoFactorEnableMutation = (
+  options?: Partial<Options<TwoFactorEnableData>>,
+): UseMutationOptions<
+  TwoFactorEnableResponse,
+  TwoFactorEnableError,
+  Options<TwoFactorEnableData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    TwoFactorEnableResponse,
+    TwoFactorEnableError,
+    Options<TwoFactorEnableData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await twoFactorEnable({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Desactivar el segundo factor con un código vigente
+ */
+export const twoFactorDisableMutation = (
+  options?: Partial<Options<TwoFactorDisableData>>,
+): UseMutationOptions<
+  TwoFactorDisableResponse,
+  TwoFactorDisableError,
+  Options<TwoFactorDisableData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    TwoFactorDisableResponse,
+    TwoFactorDisableError,
+    Options<TwoFactorDisableData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await twoFactorDisable({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Generar códigos de respaldo nuevos
+ */
+export const twoFactorRecoveryCodesMutation = (
+  options?: Partial<Options<TwoFactorRecoveryCodesData>>,
+): UseMutationOptions<
+  TwoFactorRecoveryCodesResponse,
+  TwoFactorRecoveryCodesError,
+  Options<TwoFactorRecoveryCodesData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    TwoFactorRecoveryCodesResponse,
+    TwoFactorRecoveryCodesError,
+    Options<TwoFactorRecoveryCodesData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await twoFactorRecoveryCodes({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Pedir recuperar el segundo factor por correo
+ */
+export const requestRecoveryMutation = (
+  options?: Partial<Options<RequestRecoveryData>>,
+): UseMutationOptions<
+  RequestRecoveryResponse,
+  RequestRecoveryError,
+  Options<RequestRecoveryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RequestRecoveryResponse,
+    RequestRecoveryError,
+    Options<RequestRecoveryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await requestRecovery({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Confirmar el pedido con el enlace del correo y la contraseña
+ */
+export const confirmRecoveryMutation = (
+  options?: Partial<Options<ConfirmRecoveryData>>,
+): UseMutationOptions<
+  ConfirmRecoveryResponse,
+  ConfirmRecoveryError,
+  Options<ConfirmRecoveryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ConfirmRecoveryResponse,
+    ConfirmRecoveryError,
+    Options<ConfirmRecoveryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await confirmRecovery({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Cancelar la recuperación con el enlace del aviso
+ */
+export const cancelRecoveryMutation = (
+  options?: Partial<Options<CancelRecoveryData>>,
+): UseMutationOptions<
+  CancelRecoveryResponse,
+  CancelRecoveryError,
+  Options<CancelRecoveryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CancelRecoveryResponse,
+    CancelRecoveryError,
+    Options<CancelRecoveryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelRecovery({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Terminar la recuperación pasada la espera de seguridad
+ */
+export const completeRecoveryMutation = (
+  options?: Partial<Options<CompleteRecoveryData>>,
+): UseMutationOptions<
+  CompleteRecoveryResponse,
+  CompleteRecoveryError,
+  Options<CompleteRecoveryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CompleteRecoveryResponse,
+    CompleteRecoveryError,
+    Options<CompleteRecoveryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await completeRecovery({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listShareLinksQueryKey = (options: Options<ListShareLinksData>) =>
+  createQueryKey("listShareLinks", options);
+
+/**
+ * Listar los enlaces de una evidencia
+ */
+export const listShareLinksOptions = (options: Options<ListShareLinksData>) =>
+  queryOptions<
+    ListShareLinksResponse,
+    ListShareLinksError,
+    ListShareLinksResponse,
+    ReturnType<typeof listShareLinksQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listShareLinks({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listShareLinksQueryKey(options),
+  });
+
+/**
+ * Crear un enlace para compartir una evidencia
+ */
+export const createShareLinkMutation = (
+  options?: Partial<Options<CreateShareLinkData>>,
+): UseMutationOptions<
+  CreateShareLinkResponse,
+  CreateShareLinkError,
+  Options<CreateShareLinkData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CreateShareLinkResponse,
+    CreateShareLinkError,
+    Options<CreateShareLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createShareLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Revocar un enlace de evidencia
+ */
+export const revokeShareLinkMutation = (
+  options?: Partial<Options<RevokeShareLinkData>>,
+): UseMutationOptions<
+  RevokeShareLinkResponse,
+  RevokeShareLinkError,
+  Options<RevokeShareLinkData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RevokeShareLinkResponse,
+    RevokeShareLinkError,
+    Options<RevokeShareLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await revokeShareLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Comprobar un enlace de evidencia antes de descargar
+ */
+export const inspectSharedEvidenceMutation = (
+  options?: Partial<Options<InspectSharedEvidenceData>>,
+): UseMutationOptions<
+  InspectSharedEvidenceResponse,
+  InspectSharedEvidenceError,
+  Options<InspectSharedEvidenceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    InspectSharedEvidenceResponse,
+    InspectSharedEvidenceError,
+    Options<InspectSharedEvidenceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await inspectSharedEvidence({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Descargar una evidencia con un enlace vigente
+ */
+export const downloadSharedEvidenceMutation = (
+  options?: Partial<Options<DownloadSharedEvidenceData>>,
+): UseMutationOptions<
+  DownloadSharedEvidenceResponse,
+  DownloadSharedEvidenceError,
+  Options<DownloadSharedEvidenceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DownloadSharedEvidenceResponse,
+    DownloadSharedEvidenceError,
+    Options<DownloadSharedEvidenceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await downloadSharedEvidence({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const taskInboxQueryKey = (options?: Options<TaskInboxData>) =>
   createQueryKey("taskInbox", options);
 
@@ -1977,6 +3234,31 @@ export const taskInboxOptions = (options?: Options<TaskInboxData>) =>
       return data;
     },
     queryKey: taskInboxQueryKey(options),
+  });
+
+export const taskCalendarQueryKey = (options: Options<TaskCalendarData>) =>
+  createQueryKey("taskCalendar", options);
+
+/**
+ * Consultar los plazos de un periodo
+ */
+export const taskCalendarOptions = (options: Options<TaskCalendarData>) =>
+  queryOptions<
+    TaskCalendarResponse,
+    TaskCalendarError,
+    TaskCalendarResponse,
+    ReturnType<typeof taskCalendarQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await taskCalendar({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: taskCalendarQueryKey(options),
   });
 
 /**
@@ -2032,6 +3314,32 @@ export const downloadExportMutation = (
   };
   return mutationOptions;
 };
+
+export const listCaseExportsQueryKey = (
+  options: Options<ListCaseExportsData>,
+) => createQueryKey("listCaseExports", options);
+
+/**
+ * Listar los paquetes de preservación de un caso
+ */
+export const listCaseExportsOptions = (options: Options<ListCaseExportsData>) =>
+  queryOptions<
+    ListCaseExportsResponse,
+    ListCaseExportsError,
+    ListCaseExportsResponse,
+    ReturnType<typeof listCaseExportsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listCaseExports({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listCaseExportsQueryKey(options),
+  });
 
 /**
  * Solicitar un paquete de preservación
@@ -2089,7 +3397,7 @@ export const lookupCourtesyQueryKey = (options: Options<LookupCourtesyData>) =>
   createQueryKey("lookupCourtesy", options);
 
 /**
- * Buscar un despacho por su cuenta responsable
+ * Buscar un despacho por cualquiera de sus cuentas
  */
 export const lookupCourtesyOptions = (options: Options<LookupCourtesyData>) =>
   queryOptions<
@@ -2272,6 +3580,93 @@ export const changePlatformUserStatusMutation = (
   return mutationOptions;
 };
 
+/**
+ * Eliminar definitivamente una cuenta, por ejemplo una de prueba
+ *
+ * Cierra sus sesiones, libera su correo y minimiza su identidad. Los casos con conservación
+ * vigente se conservan; si es la única responsable de su despacho, el despacho se cierra.
+ */
+export const deletePlatformUserMutation = (
+  options?: Partial<Options<DeletePlatformUserData>>,
+): UseMutationOptions<
+  DeletePlatformUserResponse,
+  DeletePlatformUserError,
+  Options<DeletePlatformUserData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DeletePlatformUserResponse,
+    DeletePlatformUserError,
+    Options<DeletePlatformUserData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deletePlatformUser({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Eliminar un despacho completo
+ *
+ * Cierra y anonimiza las cuentas de todas sus personas, cancela la suscripción y revoca
+ * invitaciones y portales. Los casos se conservan en solo lectura hasta cumplir su plazo.
+ */
+export const deletePlatformOrganizationMutation = (
+  options?: Partial<Options<DeletePlatformOrganizationData>>,
+): UseMutationOptions<
+  DeletePlatformOrganizationResponse,
+  DeletePlatformOrganizationError,
+  Options<DeletePlatformOrganizationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DeletePlatformOrganizationResponse,
+    DeletePlatformOrganizationError,
+    Options<DeletePlatformOrganizationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deletePlatformOrganization({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Editar un plan del catálogo
+ */
+export const updatePlanMutation = (
+  options?: Partial<Options<UpdatePlanData>>,
+): UseMutationOptions<
+  UpdatePlanResponse,
+  UpdatePlanError,
+  Options<UpdatePlanData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UpdatePlanResponse,
+    UpdatePlanError,
+    Options<UpdatePlanData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await updatePlan({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
 export const platformBillingQueryKey = (
   options?: Options<PlatformBillingData>,
 ) => createQueryKey("platformBilling", options);
@@ -2376,6 +3771,200 @@ export const platformAuditInfiniteOptions = (
     },
   );
   return opts as Omit<typeof opts, "initialData">;
+};
+
+export const platformWebVitalsQueryKey = (
+  options?: Options<PlatformWebVitalsData>,
+) => createQueryKey("platformWebVitals", options);
+
+/**
+ * Rendimiento real: percentil 75 por versión, dispositivo y métrica
+ */
+export const platformWebVitalsOptions = (
+  options?: Options<PlatformWebVitalsData>,
+) =>
+  queryOptions<
+    PlatformWebVitalsResponse,
+    PlatformWebVitalsError,
+    PlatformWebVitalsResponse,
+    ReturnType<typeof platformWebVitalsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await platformWebVitals({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: platformWebVitalsQueryKey(options),
+  });
+
+export const platformOverviewQueryKey = (
+  options?: Options<PlatformOverviewData>,
+) => createQueryKey("platformOverview", options);
+
+/**
+ * Resumen de la plataforma
+ */
+export const platformOverviewOptions = (
+  options?: Options<PlatformOverviewData>,
+) =>
+  queryOptions<
+    PlatformOverviewResponse,
+    DefaultError,
+    PlatformOverviewResponse,
+    ReturnType<typeof platformOverviewQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await platformOverview({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: platformOverviewQueryKey(options),
+  });
+
+export const platformOrganizationsQueryKey = (
+  options?: Options<PlatformOrganizationsData>,
+) => createQueryKey("platformOrganizations", options);
+
+/**
+ * Directorio de despachos
+ */
+export const platformOrganizationsOptions = (
+  options?: Options<PlatformOrganizationsData>,
+) =>
+  queryOptions<
+    PlatformOrganizationsResponse,
+    PlatformOrganizationsError,
+    PlatformOrganizationsResponse,
+    ReturnType<typeof platformOrganizationsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await platformOrganizations({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: platformOrganizationsQueryKey(options),
+  });
+
+export const platformOrganizationsInfiniteQueryKey = (
+  options?: Options<PlatformOrganizationsData>,
+): QueryKey<Options<PlatformOrganizationsData>> =>
+  createQueryKey("platformOrganizations", options, true);
+
+/**
+ * Directorio de despachos
+ */
+export const platformOrganizationsInfiniteOptions = (
+  options?: Options<PlatformOrganizationsData>,
+) => {
+  const opts = infiniteQueryOptions<
+    PlatformOrganizationsResponse,
+    PlatformOrganizationsError,
+    InfiniteData<PlatformOrganizationsResponse>,
+    QueryKey<Options<PlatformOrganizationsData>>,
+    | string
+    | null
+    | Pick<
+        QueryKey<Options<PlatformOrganizationsData>>[0],
+        "body" | "headers" | "path" | "query"
+      >
+  >(
+    // @ts-ignore
+    {
+      queryFn: async ({ pageParam, queryKey, signal }) => {
+        // @ts-ignore
+        const page: Pick<
+          QueryKey<Options<PlatformOrganizationsData>>[0],
+          "body" | "headers" | "path" | "query"
+        > =
+          typeof pageParam === "object"
+            ? pageParam
+            : {
+                query: {
+                  cursor: pageParam,
+                },
+              };
+        const params = createInfiniteParams(queryKey, page);
+        const { data } = await platformOrganizations({
+          ...options,
+          ...params,
+          signal,
+          throwOnError: true,
+        });
+        return data;
+      },
+      queryKey: platformOrganizationsInfiniteQueryKey(options),
+    },
+  );
+  return opts as Omit<typeof opts, "initialData">;
+};
+
+export const platformOperationsQueryKey = (
+  options?: Options<PlatformOperationsData>,
+) => createQueryKey("platformOperations", options);
+
+/**
+ * Cola de tareas y pagos por procesar
+ */
+export const platformOperationsOptions = (
+  options?: Options<PlatformOperationsData>,
+) =>
+  queryOptions<
+    PlatformOperationsResponse,
+    DefaultError,
+    PlatformOperationsResponse,
+    ReturnType<typeof platformOperationsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await platformOperations({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: platformOperationsQueryKey(options),
+  });
+
+/**
+ * Devolver a la cola una tarea fallida
+ *
+ * La tarea vuelve con sus intentos en cero y corre en la próxima vuelta del trabajador.
+ */
+export const retryPlatformJobMutation = (
+  options?: Partial<Options<RetryPlatformJobData>>,
+): UseMutationOptions<
+  RetryPlatformJobResponse,
+  RetryPlatformJobError,
+  Options<RetryPlatformJobData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RetryPlatformJobResponse,
+    RetryPlatformJobError,
+    Options<RetryPlatformJobData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await retryPlatformJob({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
 };
 
 export const ownSupportTicketsQueryKey = (
@@ -2594,6 +4183,58 @@ export const changeSupportTicketStatusMutation = (
   return mutationOptions;
 };
 
+/**
+ * Eliminar una solicitud resuelta
+ */
+export const deleteSupportTicketMutation = (
+  options?: Partial<Options<DeleteSupportTicketData>>,
+): UseMutationOptions<
+  DeleteSupportTicketResponse,
+  DeleteSupportTicketError,
+  Options<DeleteSupportTicketData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DeleteSupportTicketResponse,
+    DeleteSupportTicketError,
+    Options<DeleteSupportTicketData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await deleteSupportTicket({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const billingQuoteQueryKey = (options?: Options<BillingQuoteData>) =>
+  createQueryKey("billingQuote", options);
+
+/**
+ * Lo que costaría cada plan para el equipo de hoy, antes de pagar
+ */
+export const billingQuoteOptions = (options?: Options<BillingQuoteData>) =>
+  queryOptions<
+    BillingQuoteResponse,
+    BillingQuoteError,
+    BillingQuoteResponse,
+    ReturnType<typeof billingQuoteQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await billingQuote({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: billingQuoteQueryKey(options),
+  });
+
 export const wompiTermsQueryKey = (options?: Options<WompiTermsData>) =>
   createQueryKey("wompiTerms", options);
 
@@ -2636,6 +4277,771 @@ export const createCheckoutMutation = (
   > = {
     mutationFn: async (fnOptions) => {
       const { data } = await createCheckout({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Iniciar un cobro en el Checkout Web de Wompi (tarjeta, PSE, Nequi y otros)
+ */
+export const createCheckoutWebMutation = (
+  options?: Partial<Options<CreateCheckoutWebData>>,
+): UseMutationOptions<
+  CreateCheckoutWebResponse,
+  CreateCheckoutWebError,
+  Options<CreateCheckoutWebData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CreateCheckoutWebResponse,
+    CreateCheckoutWebError,
+    Options<CreateCheckoutWebData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createCheckoutWeb({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Confirmar el resultado de un cobro al volver del Checkout Web
+ */
+export const confirmCheckoutWebMutation = (
+  options?: Partial<Options<ConfirmCheckoutWebData>>,
+): UseMutationOptions<
+  ConfirmCheckoutWebResponse,
+  ConfirmCheckoutWebError,
+  Options<ConfirmCheckoutWebData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ConfirmCheckoutWebResponse,
+    ConfirmCheckoutWebError,
+    Options<ConfirmCheckoutWebData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await confirmCheckoutWeb({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listReceiptsQueryKey = (options?: Options<ListReceiptsData>) =>
+  createQueryKey("listReceipts", options);
+
+/**
+ * Comprobantes de pago del despacho
+ */
+export const listReceiptsOptions = (options?: Options<ListReceiptsData>) =>
+  queryOptions<
+    ListReceiptsResponse,
+    ListReceiptsError,
+    ListReceiptsResponse,
+    ReturnType<typeof listReceiptsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listReceipts({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listReceiptsQueryKey(options),
+  });
+
+export const downloadReceiptQueryKey = (
+  options: Options<DownloadReceiptData>,
+) => createQueryKey("downloadReceipt", options);
+
+/**
+ * Descargar un comprobante de pago en PDF
+ */
+export const downloadReceiptOptions = (options: Options<DownloadReceiptData>) =>
+  queryOptions<
+    DownloadReceiptResponse,
+    DownloadReceiptError,
+    DownloadReceiptResponse,
+    ReturnType<typeof downloadReceiptQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await downloadReceipt({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: downloadReceiptQueryKey(options),
+  });
+
+/**
+ * Cancelar la renovación automática
+ */
+export const cancelPaymentSourceMutation = (
+  options?: Partial<Options<CancelPaymentSourceData>>,
+): UseMutationOptions<
+  CancelPaymentSourceResponse,
+  CancelPaymentSourceError,
+  Options<CancelPaymentSourceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CancelPaymentSourceResponse,
+    CancelPaymentSourceError,
+    Options<CancelPaymentSourceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await cancelPaymentSource({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const readPaymentSourceQueryKey = (
+  options?: Options<ReadPaymentSourceData>,
+) => createQueryKey("readPaymentSource", options);
+
+/**
+ * La fuente de pago para la renovación automática
+ */
+export const readPaymentSourceOptions = (
+  options?: Options<ReadPaymentSourceData>,
+) =>
+  queryOptions<
+    ReadPaymentSourceResponse,
+    ReadPaymentSourceError,
+    ReadPaymentSourceResponse,
+    ReturnType<typeof readPaymentSourceQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await readPaymentSource({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: readPaymentSourceQueryKey(options),
+  });
+
+/**
+ * Empezar a vincular el Nequi para renovar solo
+ */
+export const startPaymentSourceMutation = (
+  options?: Partial<Options<StartPaymentSourceData>>,
+): UseMutationOptions<
+  StartPaymentSourceResponse,
+  StartPaymentSourceError,
+  Options<StartPaymentSourceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    StartPaymentSourceResponse,
+    StartPaymentSourceError,
+    Options<StartPaymentSourceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await startPaymentSource({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Confirmar que la persona aprobó la vinculación en su celular
+ */
+export const confirmPaymentSourceMutation = (
+  options?: Partial<Options<ConfirmPaymentSourceData>>,
+): UseMutationOptions<
+  ConfirmPaymentSourceResponse,
+  ConfirmPaymentSourceError,
+  Options<ConfirmPaymentSourceData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ConfirmPaymentSourceResponse,
+    ConfirmPaymentSourceError,
+    Options<ConfirmPaymentSourceData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await confirmPaymentSource({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPortalAccessesQueryKey = (
+  options: Options<ListPortalAccessesData>,
+) => createQueryKey("listPortalAccesses", options);
+
+/**
+ * Listar los accesos de clientes de un caso
+ */
+export const listPortalAccessesOptions = (
+  options: Options<ListPortalAccessesData>,
+) =>
+  queryOptions<
+    ListPortalAccessesResponse,
+    ListPortalAccessesError,
+    ListPortalAccessesResponse,
+    ReturnType<typeof listPortalAccessesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPortalAccesses({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPortalAccessesQueryKey(options),
+  });
+
+/**
+ * Invitar a un cliente al portal o reenviarle el enlace
+ */
+export const inviteClientMutation = (
+  options?: Partial<Options<InviteClientData>>,
+): UseMutationOptions<
+  InviteClientResponse,
+  InviteClientError,
+  Options<InviteClientData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    InviteClientResponse,
+    InviteClientError,
+    Options<InviteClientData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await inviteClient({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Quitarle el acceso a un cliente
+ */
+export const revokeClientAccessMutation = (
+  options?: Partial<Options<RevokeClientAccessData>>,
+): UseMutationOptions<
+  RevokeClientAccessResponse,
+  RevokeClientAccessError,
+  Options<RevokeClientAccessData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RevokeClientAccessResponse,
+    RevokeClientAccessError,
+    Options<RevokeClientAccessData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await revokeClientAccess({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPortalUpdatesQueryKey = (
+  options: Options<ListPortalUpdatesData>,
+) => createQueryKey("listPortalUpdates", options);
+
+/**
+ * Listar los avisos publicados al cliente
+ */
+export const listPortalUpdatesOptions = (
+  options: Options<ListPortalUpdatesData>,
+) =>
+  queryOptions<
+    ListPortalUpdatesResponse,
+    ListPortalUpdatesError,
+    ListPortalUpdatesResponse,
+    ReturnType<typeof listPortalUpdatesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPortalUpdates({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPortalUpdatesQueryKey(options),
+  });
+
+/**
+ * Publicar un aviso para el cliente
+ */
+export const publishPortalUpdateMutation = (
+  options?: Partial<Options<PublishPortalUpdateData>>,
+): UseMutationOptions<
+  PublishPortalUpdateResponse,
+  PublishPortalUpdateError,
+  Options<PublishPortalUpdateData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    PublishPortalUpdateResponse,
+    PublishPortalUpdateError,
+    Options<PublishPortalUpdateData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await publishPortalUpdate({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPortalMessagesQueryKey = (
+  options: Options<ListPortalMessagesData>,
+) => createQueryKey("listPortalMessages", options);
+
+/**
+ * Mensajes que los clientes escribieron
+ */
+export const listPortalMessagesOptions = (
+  options: Options<ListPortalMessagesData>,
+) =>
+  queryOptions<
+    ListPortalMessagesResponse,
+    ListPortalMessagesError,
+    ListPortalMessagesResponse,
+    ReturnType<typeof listPortalMessagesQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPortalMessages({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPortalMessagesQueryKey(options),
+  });
+
+/**
+ * Marcar como leídos los mensajes de los clientes
+ */
+export const markPortalMessagesReadMutation = (
+  options?: Partial<Options<MarkPortalMessagesReadData>>,
+): UseMutationOptions<
+  MarkPortalMessagesReadResponse,
+  MarkPortalMessagesReadError,
+  Options<MarkPortalMessagesReadData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    MarkPortalMessagesReadResponse,
+    MarkPortalMessagesReadError,
+    Options<MarkPortalMessagesReadData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await markPortalMessagesRead({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listPortalDocumentsQueryKey = (
+  options: Options<ListPortalDocumentsData>,
+) => createQueryKey("listPortalDocuments", options);
+
+/**
+ * Listar los documentos del cliente
+ */
+export const listPortalDocumentsOptions = (
+  options: Options<ListPortalDocumentsData>,
+) =>
+  queryOptions<
+    ListPortalDocumentsResponse,
+    ListPortalDocumentsError,
+    ListPortalDocumentsResponse,
+    ReturnType<typeof listPortalDocumentsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listPortalDocuments({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listPortalDocumentsQueryKey(options),
+  });
+
+/**
+ * Subir una copia para el cliente
+ *
+ * Multipart como la evidencia: `tipo` y `origen` antes del `archivo`. Aquí solo aseguran
+ * que el cuerpo tenga la misma forma; la copia no es evidencia.
+ */
+export const uploadPortalDocumentMutation = (
+  options?: Partial<Options<UploadPortalDocumentData>>,
+): UseMutationOptions<
+  UploadPortalDocumentResponse,
+  UploadPortalDocumentError,
+  Options<UploadPortalDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    UploadPortalDocumentResponse,
+    UploadPortalDocumentError,
+    Options<UploadPortalDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await uploadPortalDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Quitar un documento del portal
+ */
+export const removePortalDocumentMutation = (
+  options?: Partial<Options<RemovePortalDocumentData>>,
+): UseMutationOptions<
+  RemovePortalDocumentResponse,
+  RemovePortalDocumentError,
+  Options<RemovePortalDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RemovePortalDocumentResponse,
+    RemovePortalDocumentError,
+    Options<RemovePortalDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await removePortalDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Ver el portal con el enlace del correo
+ */
+export const viewPortalMutation = (
+  options?: Partial<Options<ViewPortalData>>,
+): UseMutationOptions<
+  ViewPortalResponse,
+  ViewPortalError,
+  Options<ViewPortalData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ViewPortalResponse,
+    ViewPortalError,
+    Options<ViewPortalData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await viewPortal({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Descargar un documento del portal
+ */
+export const downloadPortalDocumentMutation = (
+  options?: Partial<Options<DownloadPortalDocumentData>>,
+): UseMutationOptions<
+  DownloadPortalDocumentResponse,
+  DownloadPortalDocumentError,
+  Options<DownloadPortalDocumentData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    DownloadPortalDocumentResponse,
+    DownloadPortalDocumentError,
+    Options<DownloadPortalDocumentData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await downloadPortalDocument({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Escribirle al despacho desde el portal
+ */
+export const sendPortalMessageMutation = (
+  options?: Partial<Options<SendPortalMessageData>>,
+): UseMutationOptions<
+  SendPortalMessageResponse,
+  SendPortalMessageError,
+  Options<SendPortalMessageData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SendPortalMessageResponse,
+    SendPortalMessageError,
+    Options<SendPortalMessageData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await sendPortalMessage({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Pedir un enlace nuevo con el enlace vencido
+ *
+ * Responde siempre lo mismo, haya o no un acceso que renovar: el enlace nuevo va solo al
+ * correo con que se invitó al cliente.
+ */
+export const renewPortalLinkMutation = (
+  options?: Partial<Options<RenewPortalLinkData>>,
+): UseMutationOptions<
+  RenewPortalLinkResponse,
+  RenewPortalLinkError,
+  Options<RenewPortalLinkData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    RenewPortalLinkResponse,
+    RenewPortalLinkError,
+    Options<RenewPortalLinkData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await renewPortalLink({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Aceptar el aviso de tratamiento de datos
+ */
+export const acceptPortalNoticeMutation = (
+  options?: Partial<Options<AcceptPortalNoticeData>>,
+): UseMutationOptions<
+  AcceptPortalNoticeResponse,
+  AcceptPortalNoticeError,
+  Options<AcceptPortalNoticeData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    AcceptPortalNoticeResponse,
+    AcceptPortalNoticeError,
+    Options<AcceptPortalNoticeData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await acceptPortalNotice({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Entregar las medidas de rendimiento de una visita
+ */
+export const submitWebVitalsMutation = (
+  options?: Partial<Options<SubmitWebVitalsData>>,
+): UseMutationOptions<
+  SubmitWebVitalsResponse,
+  SubmitWebVitalsError,
+  Options<SubmitWebVitalsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    SubmitWebVitalsResponse,
+    SubmitWebVitalsError,
+    Options<SubmitWebVitalsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await submitWebVitals({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Pedir una cotización del plan Corporativo
+ */
+export const createSalesInquiryMutation = (
+  options?: Partial<Options<CreateSalesInquiryData>>,
+): UseMutationOptions<
+  CreateSalesInquiryResponse,
+  CreateSalesInquiryError,
+  Options<CreateSalesInquiryData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    CreateSalesInquiryResponse,
+    CreateSalesInquiryError,
+    Options<CreateSalesInquiryData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await createSalesInquiry({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+export const listNotificationsQueryKey = (
+  options?: Options<ListNotificationsData>,
+) => createQueryKey("listNotifications", options);
+
+/**
+ * Avisos recientes y cuántos faltan por leer
+ */
+export const listNotificationsOptions = (
+  options?: Options<ListNotificationsData>,
+) =>
+  queryOptions<
+    ListNotificationsResponse,
+    DefaultError,
+    ListNotificationsResponse,
+    ReturnType<typeof listNotificationsQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await listNotifications({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: listNotificationsQueryKey(options),
+  });
+
+/**
+ * Marcar un aviso como leído
+ */
+export const readNotificationMutation = (
+  options?: Partial<Options<ReadNotificationData>>,
+): UseMutationOptions<
+  ReadNotificationResponse,
+  ReadNotificationError,
+  Options<ReadNotificationData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReadNotificationResponse,
+    ReadNotificationError,
+    Options<ReadNotificationData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await readNotification({
+        ...options,
+        ...fnOptions,
+        throwOnError: true,
+      });
+      return data;
+    },
+  };
+  return mutationOptions;
+};
+
+/**
+ * Marcar todos los avisos como leídos
+ */
+export const readAllNotificationsMutation = (
+  options?: Partial<Options<ReadAllNotificationsData>>,
+): UseMutationOptions<
+  ReadAllNotificationsResponse,
+  DefaultError,
+  Options<ReadAllNotificationsData>
+> => {
+  const mutationOptions: UseMutationOptions<
+    ReadAllNotificationsResponse,
+    DefaultError,
+    Options<ReadAllNotificationsData>
+  > = {
+    mutationFn: async (fnOptions) => {
+      const { data } = await readAllNotifications({
         ...options,
         ...fnOptions,
         throwOnError: true,

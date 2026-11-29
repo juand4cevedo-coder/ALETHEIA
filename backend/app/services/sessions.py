@@ -24,6 +24,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Final
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -31,13 +32,15 @@ from app.core.legal import LEGAL_VERSION
 from app.core.passwords import check_password, hash_password, needs_rehash
 from app.core.tokens import (
     InvalidAccessTokenError,
+    LinkPurpose,
     issue_access_token,
+    issue_link,
     new_opaque_token,
     opaque_token_hash,
     read_access_token,
 )
 from app.db.tenancy import TenantContext, set_tenant
-from app.models import AuditLog, Membership, RefreshToken, User
+from app.models import AuditLog, Membership, Organization, RefreshToken, User, UserTwoFactor
 from app.repositories import accounts as accounts_repository
 from app.repositories import sessions as sessions_repository
 from app.services import rate_limit
@@ -85,7 +88,7 @@ class Principal:
 
     La organización y el rol faltan si la persona ya no pertenece a ninguna, por ejemplo
     después de que la retiren (HU-013). También faltan para la cuenta dueña de la
-    plataforma: administra Aletheia, no un despacho ni sus casos.
+    plataforma: administra ALETHEIA, no un despacho ni sus casos.
     """
 
     user_id: uuid.UUID
@@ -94,11 +97,51 @@ class Principal:
     role: str | None
     # Fecha de los textos legales que la persona aceptó por última vez (RN-029).
     legal_version: str
+    # El despacho exige el segundo factor y esta persona todavía no lo tiene: solo puede activarlo.
+    two_factor_setup_required: bool = False
 
     @property
     def accepted_current_legal(self) -> bool:
         """Si ya aceptó los textos legales vigentes."""
         return self.legal_version == LEGAL_VERSION
+
+
+TWO_FACTOR_CHALLENGE_LIFETIME: Final = datetime.timedelta(minutes=5)
+
+
+class SecondFactorRequiredError(Exception):
+    """La contraseña (o Google) ya se comprobó, pero la cuenta exige el segundo factor.
+
+    Lleva el desafío firmado que el segundo paso presenta junto con el código. Todavía no hay
+    sesión: nada de la cuenta se abre hasta que el código sea válido.
+    """
+
+    def __init__(self, challenge: str) -> None:
+        super().__init__("segundo factor requerido")
+        self.challenge = challenge
+
+
+def has_second_factor(session: Session, user_id: uuid.UUID) -> bool:
+    """Si la persona terminó de activar su segundo factor."""
+    return (
+        session.scalar(
+            select(UserTwoFactor.user_id).where(
+                UserTwoFactor.user_id == user_id, UserTwoFactor.enabled_at.is_not(None)
+            )
+        )
+        is not None
+    )
+
+
+def second_factor_challenge(settings: Settings, user: User) -> str:
+    """El desafío del segundo paso: vale 5 minutos y mientras el security_stamp no cambie."""
+    return issue_link(
+        settings.signing_key(),
+        LinkPurpose.TWO_FACTOR_CHALLENGE,
+        user.id,
+        str(user.security_stamp),
+        TWO_FACTOR_CHALLENGE_LIFETIME,
+    )
 
 
 def refresh_token_hash(token: str) -> bytes:
@@ -146,6 +189,10 @@ def sign_in(
         # Si los parámetros de Argon2id suben, cada cuenta se actualiza en su próximo ingreso.
         user.password_hash = hash_password(password)
     rate_limit.clear(session, rate_limit.LOGIN_ACCOUNT, email)
+    if has_second_factor(session, user.id):
+        # La contraseña quedó comprobada: se guarda el nuevo hash y se pide el segundo paso.
+        session.commit()
+        raise SecondFactorRequiredError(second_factor_challenge(settings, user))
     membership = _enter_organization(session, user.id)
     organization_id = membership.organization_id if membership is not None else None
 
@@ -160,6 +207,22 @@ def sign_in(
     )
     session.commit()
     return issued
+
+
+def _lifetime_for(session: Session, organization_id: uuid.UUID | None) -> datetime.timedelta:
+    """Lo que dura una sesión nueva: la política del despacho, sin pasar de los 14 días por omisión.
+
+    Si no se puede leer (una persona sin despacho, o una lectura que la seguridad por filas no
+    permite todavía), vale el plazo por omisión: nunca uno mayor.
+    """
+    if organization_id is None:
+        return SESSION_LIFETIME
+    days = session.scalar(
+        select(Organization.session_days).where(Organization.id == organization_id)
+    )
+    if days is None:
+        return SESSION_LIFETIME
+    return min(datetime.timedelta(days=days), SESSION_LIFETIME)
 
 
 def start_session(
@@ -182,7 +245,7 @@ def start_session(
         settings.signing_key(),
         user_id,
         uuid.uuid7(),
-        expires_at=now + SESSION_LIFETIME,
+        expires_at=now + _lifetime_for(session, organization_id),
         now=now,
     )
     _audit(session, "login", organization_id, user_id, client_ip, user_agent, now)
@@ -206,9 +269,15 @@ def rotate(
     key = settings.signing_key()
     if not refresh_token or len(refresh_token) > _MAX_REFRESH_TOKEN_LENGTH:
         raise RefreshRejectedError
-    current = sessions_repository.refresh_token_for_update(
-        session, refresh_token_hash(refresh_token)
-    )
+    token_hash = refresh_token_hash(refresh_token)
+    # Primero la persona y después el token, el mismo orden de toda revocación: así una
+    # revocación simultánea espera a que termine la renovación y alcanza el token nuevo.
+    owner = sessions_repository.refresh_token_owner(session, token_hash)
+    if owner is None:
+        session.rollback()
+        raise RefreshRejectedError
+    sessions_repository.lock_user_sessions(session, owner)
+    current = sessions_repository.refresh_token_for_update(session, token_hash)
     now = datetime.datetime.now(datetime.UTC)
     if current is None or current.revoked_at is not None or current.expires_at <= now:
         session.rollback()
@@ -287,6 +356,19 @@ def sign_out_everywhere(
     session.commit()
 
 
+def _must_set_up_two_factor(
+    session: Session, user_id: uuid.UUID, organization_id: uuid.UUID | None
+) -> bool:
+    """Si el despacho exige el segundo factor y la persona aún no lo tiene. Una sola lectura de
+    la organización cuando la política está apagada, que es el caso común."""
+    if organization_id is None:
+        return False
+    required = session.scalar(
+        select(Organization.require_two_factor).where(Organization.id == organization_id)
+    )
+    return bool(required) and not has_second_factor(session, user_id)
+
+
 def authenticate(session: Session, settings: Settings, access_token: str | None) -> Principal:
     """Comprueba el token de acceso y que su sesión siga viva, y deja fijado el contexto de
     la organización para el resto de la petición.
@@ -307,12 +389,14 @@ def authenticate(session: Session, settings: Settings, access_token: str | None)
         raise NotAuthenticatedError
 
     membership = _enter_organization(session, claims.subject)
+    organization_id = membership.organization_id if membership is not None else None
     return Principal(
         user_id=claims.subject,
         session_id=claims.session_id,
-        organization_id=membership.organization_id if membership is not None else None,
+        organization_id=organization_id,
         role=membership.role if membership is not None else None,
         legal_version=legal_version,
+        two_factor_setup_required=_must_set_up_two_factor(session, claims.subject, organization_id),
     )
 
 

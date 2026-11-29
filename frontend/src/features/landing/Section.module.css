@@ -1,9 +1,79 @@
 .section {
   position: relative;
-  max-width: 1280px;
+  max-width: none;
   margin: 0 auto;
-  padding: 96px 0;
-  border-top: 1px solid var(--ink-hairline);
+  padding: 120px 0 136px;
+  border-top: 0;
+}
+
+/* Ambiente de cada sección: el fondo nace y termina en el papel y en medio toma un matiz, con una
+   segunda capa en diagonal que lo desplaza hacia un lado. Cada sección elige el suyo con
+   data-ambiente; así la página cambia de tono al bajar sin ningún corte. Solo degradados
+   lineales: nada de halos. */
+.section[data-ambiente] {
+  isolation: isolate;
+}
+
+.section[data-ambiente]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.section[data-ambiente="menta"]::before {
+  background:
+    linear-gradient(
+      115deg,
+      transparent 35%,
+      color-mix(in srgb, var(--wash-oro) 55%, transparent) 100%
+    ),
+    linear-gradient(
+      180deg,
+      var(--paper) 0%,
+      var(--wash-menta) 38%,
+      var(--wash-menta) 62%,
+      var(--paper) 100%
+    );
+}
+
+.section[data-ambiente="oro"]::before {
+  background:
+    linear-gradient(
+      245deg,
+      transparent 40%,
+      color-mix(in srgb, var(--wash-menta) 60%, transparent) 100%
+    ),
+    linear-gradient(
+      180deg,
+      var(--paper) 0%,
+      var(--wash-oro) 40%,
+      var(--wash-oro) 60%,
+      var(--paper) 100%
+    );
+}
+
+.section[data-ambiente="salvia"]::before {
+  background:
+    linear-gradient(
+      70deg,
+      color-mix(in srgb, var(--wash-menta) 70%, transparent) 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      var(--paper) 0%,
+      var(--wash-salvia) 35%,
+      var(--wash-salvia) 65%,
+      var(--paper) 100%
+    );
+}
+
+@media print {
+  .section[data-ambiente]::before {
+    display: none;
+  }
 }
 
 .inner {
@@ -15,10 +85,10 @@
 .heading {
   display: grid;
   gap: var(--space-3);
-  justify-items: center;
-  text-align: center;
-  max-width: var(--measure);
-  margin: 0 auto var(--space-12);
+  justify-items: start;
+  text-align: left;
+  max-width: 920px;
+  margin: 0 0 64px;
 }
 
 .headingStacked {
@@ -28,7 +98,9 @@
 .title {
   font-family: var(--font-editorial);
   font-size: var(--font-size-section);
-  font-weight: 400;
+  font-weight: 450;
+  font-variation-settings: "opsz" 60;
+  text-wrap: balance;
   line-height: var(--line-height-section);
   letter-spacing: var(--tracking-section);
   color: var(--text);
@@ -37,42 +109,15 @@
 .lead {
   margin-top: var(--space-1);
   color: var(--text-2);
-  font-size: var(--font-size-subtitle);
+  max-width: 68ch;
+  font-size: 20px;
   font-weight: 400;
   line-height: var(--line-height-subtitle);
 }
 
-.card {
-  position: relative;
-  border: 1px solid var(--ink-hairline);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(
-      41% 12% at 50% 0%,
-      color-mix(in srgb, var(--ink-900) 5%, transparent),
-      transparent
-    ),
-    linear-gradient(
-      var(--paper-raised),
-      color-mix(in srgb, var(--paper) 80%, transparent)
-    );
-}
-
-.cardTitle {
-  font-size: var(--font-size-body);
-  font-weight: 500;
-  line-height: var(--line-height-body);
-}
-
-.cardText {
-  color: var(--text-2);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-}
-
 @media (max-width: 760px) {
   .section {
-    padding: var(--space-16) 0;
+    padding: 72px 0 84px;
   }
 
   .inner {

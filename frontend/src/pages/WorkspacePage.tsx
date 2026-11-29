@@ -4,16 +4,18 @@ import { listCasesOptions } from "../api/generated/@tanstack/react-query.gen.ts"
 
 import type { CaseSummaryOut, Me } from "../api/generated";
 import { ButtonLink } from "../components/ui/ButtonLink.tsx";
-import { PageHeader } from "../components/ui/PageHeader.tsx";
+import { fotoProps } from "../config/fotos.ts";
+import { greeting } from "../features/session/greeting.ts";
 import { Panel } from "../components/ui/Panel.tsx";
 import { StatTile } from "../components/ui/StatTile.tsx";
 import { StatusBadge } from "../components/ui/StatusBadge.tsx";
-import { Notice } from "../components/ui/Notice.tsx";
 import { EmptyState } from "../components/ui/EmptyState.tsx";
 import { ROUTES } from "../config/routes.ts";
 import { pageTitle } from "../config/site.ts";
 import { ResendVerification } from "../features/auth/ResendVerification.tsx";
 import { EmailStatus } from "../features/session/EmailStatus.tsx";
+import { OrganizationHealthPanel } from "../features/workspace/OrganizationHealthPanel.tsx";
+import { PlanStatusNotice } from "../features/workspace/PlanStatusNotice.tsx";
 import { TaskInbox } from "../features/workspace/TaskInbox.tsx";
 import {
   managesOrganization,
@@ -26,11 +28,15 @@ import { formatRecentActivity } from "../features/cases/dates.ts";
 import styles from "./WorkspacePage.module.css";
 import {
   CarpetaAbiertaIcon,
+  DiscoIcon,
   EdificioIcon,
   FlechaDerechaIcon,
+  HuellaIcon,
   MasIcon,
   ReciboIcon,
+  RelojIcon,
   SelloIcon,
+  UsuarioAgregarIcon,
   UsuariosIcon,
 } from "../components/ui/icons.tsx";
 
@@ -54,7 +60,10 @@ function toneForAction(action: string): "ok" | "pending" | "error" | "muted" {
 // casos.
 export function WorkspacePage() {
   const me = useOutletContext<Me>();
-  const canCreate = canOpenCases(me.organization?.role);
+  const canCreate = canOpenCases(me.organization);
+  // En una firma, quien la dirige arma el equipo; los casos los abren sus abogados (ADR-062).
+  const leadsFirm =
+    me.organization?.role === "owner" && me.organization.kind === "firm";
   const canManageTeam = managesTeam(me.organization?.role);
   const canPay = me.permissions?.includes("billing.manage") ?? false;
 
@@ -74,46 +83,53 @@ export function WorkspacePage() {
   const caseTotals = totals.data?.totals;
   const recentItems = recent.data?.items;
 
-  const subscription = me.subscription;
-  const needsAttention =
-    canPay &&
-    subscription != null &&
-    (subscription.status === "trial" || subscription.status === "expired");
+  const hello = greeting(me.full_name);
 
   return (
     <div className={styles.screen}>
       <title>{pageTitle("Espacio de trabajo")}</title>
       <meta name="robots" content="noindex" />
 
-      <PageHeader
-        title={me.full_name}
-        description={
-          me.organization
-            ? `${me.organization.name}, ${ROLE_LABELS[me.organization.role]}`
-            : undefined
-        }
-        actions={
-          me.organization && (
-            <ButtonLink
-              to={ROUTES.cases}
-              size="sm"
-              variant={me.email_verified ? "primary" : "secondary"}
-            >
-              <CarpetaAbiertaIcon size={16} aria-hidden="true" />
-              {canCreate ? "Ver mis casos" : "Ver mis casos asignados"}
-            </ButtonLink>
-          )
-        }
-      />
+      {/* Bienvenida: el saludo sobre la foto de un despacho, bajo la tinta de la marca. */}
+      <header className={`${styles.welcome} on-ink`}>
+        <img
+          className={styles.welcomePhoto}
+          {...fotoProps("despacho", "(min-width: 1100px) 900px, 100vw")}
+          alt=""
+          width={1920}
+          height={1080}
+        />
+        <div className={styles.welcomeCopy}>
+          <h1 className={styles.welcomeTitle}>{hello}</h1>
+          {me.organization && (
+            <p className={styles.welcomeText}>
+              {me.organization.name}, {ROLE_LABELS[me.organization.role]}
+            </p>
+          )}
+        </div>
+        {me.organization && (
+          <ButtonLink
+            to={ROUTES.cases}
+            size="sm"
+            variant={me.email_verified ? "primary" : "secondary"}
+          >
+            <CarpetaAbiertaIcon size={16} aria-hidden="true" />
+            {canCreate ? "Ver mis casos" : "Ver mis casos asignados"}
+          </ButtonLink>
+        )}
+      </header>
 
       {me.organization && (
         <>
+          <PlanStatusNotice subscription={me.subscription} canPay={canPay} />
+
           <section
             className={styles.overview}
             aria-label="Resumen de sus casos"
             aria-busy={totals.isPending}
           >
             <StatTile
+              icon={CarpetaAbiertaIcon}
               label="Casos abiertos"
               value={
                 caseTotals?.open ??
@@ -121,6 +137,7 @@ export function WorkspacePage() {
               }
             />
             <StatTile
+              icon={DiscoIcon}
               label="En archivo histórico"
               value={
                 caseTotals?.closed ??
@@ -128,19 +145,21 @@ export function WorkspacePage() {
               }
             />
             <StatTile
-              label="Sellos de tiempo pendientes"
+              icon={RelojIcon}
+              label="Pruebas por sellar"
               value={
                 caseTotals?.pending_stamps ??
                 (totals.isPending ? "Cargando" : "No disponible")
               }
               note={
                 caseTotals && caseTotals.pending_stamps > 0
-                  ? "Evidencias esperando su sello."
+                  ? "Pruebas que esperan su sello de tiempo."
                   : undefined
               }
             />
             <StatTile
-              label="Eventos de custodia"
+              icon={HuellaIcon}
+              label="Movimientos registrados"
               value={
                 caseTotals?.custody_events ??
                 (totals.isPending ? "Cargando" : "No disponible")
@@ -154,14 +173,8 @@ export function WorkspacePage() {
             </p>
           )}
 
-          {needsAttention && (
-            <Notice tone="warning">
-              {subscription?.status === "trial"
-                ? "Su período de prueba está activo. "
-                : "Su período de prueba venció. "}
-              <a href={ROUTES.account}>Revise el plan en Mi cuenta</a> para no
-              perder el acceso.
-            </Notice>
+          {managesOrganization(me.organization?.role) && (
+            <OrganizationHealthPanel />
           )}
 
           <TaskInbox me={me} />
@@ -178,18 +191,29 @@ export function WorkspacePage() {
             {recentItems && recentItems.length === 0 && (
               <EmptyState
                 title={
-                  canCreate ? "Todavía no hay casos" : "Nada asignado por ahora"
+                  canCreate
+                    ? "Todavía no hay casos"
+                    : leadsFirm
+                      ? "Arme su equipo"
+                      : "Nada asignado por ahora"
                 }
                 description={
                   canCreate
                     ? "Abra el primero y empiece a reunir el contexto de su equipo."
-                    : "Cuando le asignen un caso, su actividad aparecerá aquí."
+                    : leadsFirm
+                      ? "En una firma, los casos los abren sus abogados. Invítelos y aquí verá lo que van haciendo."
+                      : "Cuando le asignen un caso, su actividad aparecerá aquí."
                 }
                 actions={
                   canCreate && me.email_verified ? (
                     <ButtonLink to={ROUTES.newCase} size="sm">
                       <MasIcon size={16} aria-hidden="true" />
                       Abrir un caso
+                    </ButtonLink>
+                  ) : leadsFirm ? (
+                    <ButtonLink to={ROUTES.members} size="sm">
+                      <UsuarioAgregarIcon size={16} aria-hidden="true" />
+                      Invitar a su equipo
                     </ButtonLink>
                   ) : undefined
                 }

@@ -144,9 +144,51 @@ class Settings(DatabaseSettings):
     wompi_integrity_secret: Secret[str] | None = Field(
         default=None, description="Secreto de integridad de Wompi, para firmar transacciones."
     )
+    # Tope de ingresos del año (en UVT) a partir del cual el operador debería facturar
+    # electrónicamente, y el valor de la UVT del año. El panel de la plataforma los usa para
+    # avisar cuánto falta; el contador confirma ambos cada año.
+    # La renovación automática con una fuente de pago vinculada (ADR-058) nace apagada: se
+    # enciende solo después de probarla contra el entorno de pruebas de Wompi.
+    recurring_payments_enabled: bool = Field(default=False)
+    # Verificación de persona en los formularios de acceso (services/captcha.py). Solo las pruebas
+    # la apagan; en producción es obligatoria. La dificultad es el número más alto del reto.
+    captcha_required: bool = True
+    captcha_maxnumber: int = Field(default=60_000, ge=1_000, le=2_000_000)
+    invoicing_threshold_uvt: int = Field(default=3_500, ge=1)
+    uvt_value_cop: int = Field(default=52_374, ge=1)
     wompi_events_secret: Secret[str] | None = Field(
         default=None, description="Secreto de eventos de Wompi, para verificar sus webhooks."
     )
+    # En producción las tres llaves secretas se leen de Parameter Store, como las demás
+    # credenciales: el contenedor solo recibe el nombre de cada parámetro. La llave pública no es
+    # secreta y va en ALETHEIA_WOMPI_PUBLIC_KEY.
+    wompi_private_key_parameter: str | None = Field(
+        default=None,
+        pattern=_PARAMETER_PATTERN,
+        description="Parámetro SecureString con la llave privada de Wompi.",
+    )
+    wompi_integrity_secret_parameter: str | None = Field(
+        default=None,
+        pattern=_PARAMETER_PATTERN,
+        description="Parámetro SecureString con el secreto de integridad de Wompi.",
+    )
+    wompi_events_secret_parameter: str | None = Field(
+        default=None,
+        pattern=_PARAMETER_PATTERN,
+        description="Parámetro SecureString con el secreto de eventos de Wompi.",
+    )
+
+    @field_validator(
+        "wompi_public_key",
+        "wompi_private_key_parameter",
+        "wompi_integrity_secret_parameter",
+        "wompi_events_secret_parameter",
+        mode="before",
+    )
+    @classmethod
+    def _blank_wompi_is_unset(cls, value: object) -> object:
+        # Compose pasa estas variables siempre; sin Wompi configurado llegan vacías.
+        return None if isinstance(value, str) and not value.strip() else value
 
     @property
     def public_url(self) -> str:
@@ -186,6 +228,14 @@ class Settings(DatabaseSettings):
         # El nivel DEBUG puede volcar datos internos: solo se permite en desarrollo.
         if self.log_level == "DEBUG" and self.environment != "development":
             msg = "log_level DEBUG solo se permite con environment development"
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _captcha_in_production(self) -> Self:
+        # La verificación de persona solo se apaga en las pruebas; producción siempre la exige.
+        if self.environment == "production" and not self.captcha_required:
+            msg = "la verificación de persona no se puede apagar con environment production"
             raise ValueError(msg)
         return self
 
@@ -258,6 +308,36 @@ class Settings(DatabaseSettings):
             if configured and self.google_client_secret is None:
                 msg = "falta ALETHEIA_GOOGLE_CLIENT_SECRET"
                 raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _wompi_credentials_from_one_place(self) -> Self:
+        parametros = (
+            self.wompi_private_key_parameter,
+            self.wompi_integrity_secret_parameter,
+            self.wompi_events_secret_parameter,
+        )
+        secretos = (
+            self.wompi_private_key,
+            self.wompi_integrity_secret,
+            self.wompi_events_secret,
+        )
+        if self.environment == "production":
+            if any(secreto is not None for secreto in secretos):
+                msg = "en production los secretos de Wompi no pueden venir en una variable"
+                raise ValueError(msg)
+            configurado = self.wompi_public_key is not None
+            if configurado != all(parametro is not None for parametro in parametros) or (
+                not configurado and any(parametro is not None for parametro in parametros)
+            ):
+                msg = (
+                    "Wompi en production exige la llave pública y los tres parámetros de "
+                    "Parameter Store, o ninguno"
+                )
+                raise ValueError(msg)
+        elif any(parametro is not None for parametro in parametros):
+            msg = "los secretos de Wompi solo se leen de Parameter Store con environment production"
+            raise ValueError(msg)
         return self
 
     @property

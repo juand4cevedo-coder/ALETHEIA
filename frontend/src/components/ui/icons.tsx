@@ -1,6 +1,6 @@
 // Módulo solo de íconos generados por fábricas: la recarga en caliente no aplica.
 /* oxlint-disable react/only-export-components */
-// Íconos de la interfaz: única puerta de entrada. Phosphor en peso light más los tres
+// Íconos de la interfaz: única puerta de entrada. Phosphor en peso duotone (regular en los controles pequeños) más los tres
 // propios (sello, cadena y paquete), dibujados con el mismo trazo. Ningún archivo
 // importa íconos de otra parte. Cada ícono de Phosphor vive en su archivo (carpeta icons): una
 // pantalla descarga solo los que dibuja, y la landing no carga los del espacio de trabajo.
@@ -9,9 +9,7 @@ import { crearPropio } from "./icons/fabrica.tsx";
 export type { IconComponent, IconProps } from "./icons/fabrica.tsx";
 
 export { FlechaDerechaIcon } from "./icons/FlechaDerecha.ts";
-export { FlechaCircularIcon } from "./icons/FlechaCircular.ts";
 export { FlechaDiagonalIcon } from "./icons/FlechaDiagonal.ts";
-export { VerificadoIcon } from "./icons/Verificado.ts";
 export { EdificioIcon } from "./icons/Edificio.ts";
 export { VistoIcon } from "./icons/Visto.ts";
 export { ChevronAbajoIcon } from "./icons/ChevronAbajo.ts";
@@ -20,21 +18,17 @@ export { CirculoAlertaIcon } from "./icons/CirculoAlerta.ts";
 export { CirculoVistoIcon } from "./icons/CirculoVisto.ts";
 export { RelojIcon } from "./icons/Reloj.ts";
 export { GalletaIcon } from "./icons/Galleta.ts";
-export { CopiarIcon } from "./icons/Copiar.ts";
 export { DescargarIcon } from "./icons/Descargar.ts";
 export { OjoIcon } from "./icons/Ojo.ts";
 export { OjoTachadoIcon } from "./icons/OjoTachado.ts";
-export { ArchivoComprimidoIcon } from "./icons/ArchivoComprimido.ts";
 export { ArchivoBusquedaIcon } from "./icons/ArchivoBusqueda.ts";
 export { ArchivoSubirIcon } from "./icons/ArchivoSubir.ts";
-export { ArchivoEquisIcon } from "./icons/ArchivoEquis.ts";
 export { CarpetaAbiertaIcon } from "./icons/CarpetaAbierta.ts";
 export { DiscoIcon } from "./icons/Disco.ts";
 export { InicioIcon } from "./icons/Inicio.ts";
 export { InfoIcon } from "./icons/Info.ts";
 export { LlaveIcon } from "./icons/Llave.ts";
 export { InstitucionIcon } from "./icons/Institucion.ts";
-export { PortatilIcon } from "./icons/Portatil.ts";
 export { EnlaceIcon } from "./icons/Enlace.ts";
 export { VinculoIcon } from "./icons/Vinculo.ts";
 export { MenuIcon } from "./icons/Menu.ts";
@@ -52,14 +46,27 @@ export { EscudoAlertaIcon } from "./icons/EscudoAlerta.ts";
 export { EscudoVistoIcon } from "./icons/EscudoVisto.ts";
 export { AdvertenciaIcon } from "./icons/Advertencia.ts";
 export { EnlaceRotoIcon } from "./icons/EnlaceRoto.ts";
-export { SubirIcon } from "./icons/Subir.ts";
 export { UsuarioAjustesIcon } from "./icons/UsuarioAjustes.ts";
 export { UsuarioQuitarIcon } from "./icons/UsuarioQuitar.ts";
 export { UsuarioAgregarIcon } from "./icons/UsuarioAgregar.ts";
 export { UsuarioIcon } from "./icons/Usuario.ts";
 export { UsuariosIcon } from "./icons/Usuarios.ts";
+export { CampanaIcon } from "./icons/Campana.ts";
 export { CerrarIcon } from "./icons/Cerrar.ts";
 export { HuellaIcon } from "./icons/Huella.ts";
+export { LibroIcon } from "./icons/Libro.ts";
+export { CalendarioIcon } from "./icons/Calendario.ts";
+export { TareasIcon } from "./icons/Tareas.ts";
+export { CandadoIcon } from "./icons/Candado.ts";
+export { GraficaIcon } from "./icons/Grafica.ts";
+export { DocumentoIcon } from "./icons/Documento.ts";
+
+export { SolIcon } from "./icons/Sol.tsx";
+export { LunaIcon } from "./icons/Luna.tsx";
+export { MonitorIcon } from "./icons/Monitor.tsx";
+export { PanelLateralIcon } from "./icons/PanelLateral.tsx";
+export { PulsoIcon } from "./icons/Pulso.tsx";
+export { EtiquetaIcon } from "./icons/Etiqueta.tsx";
 
 // Íconos propios: ver crearPropio.
 
@@ -67,7 +74,11 @@ export { HuellaIcon } from "./icons/Huella.ts";
 export const SelloIcon = /* @__PURE__ */ crearPropio(
   "SelloIcon",
   <>
-    <path d="M12 2.2L14.17 3.89L16.9 3.51L17.94 6.06L20.49 7.1L20.11 9.83L21.8 12L20.11 14.17L20.49 16.9L17.94 17.94L16.9 20.49L14.17 20.11L12 21.8L9.83 20.11L7.1 20.49L6.06 17.94L3.51 16.9L3.89 14.17L2.2 12L3.89 9.83L3.51 7.1L6.06 6.06L7.1 3.51L9.83 3.89z" />
+    <path
+      fill="currentColor"
+      fillOpacity="0.2"
+      d="M12 2.2L14.17 3.89L16.9 3.51L17.94 6.06L20.49 7.1L20.11 9.83L21.8 12L20.11 14.17L20.49 16.9L17.94 17.94L16.9 20.49L14.17 20.11L12 21.8L9.83 20.11L7.1 20.49L6.06 17.94L3.51 16.9L3.89 14.17L2.2 12L3.89 9.83L3.51 7.1L6.06 6.06L7.1 3.51L9.83 3.89z"
+    />
     <path d="M12 8v4l2.5 1.5" />
   </>,
 );
@@ -77,6 +88,8 @@ export const CadenaIcon = /* @__PURE__ */ crearPropio(
   "CadenaIcon",
   <>
     <rect
+      fill="currentColor"
+      fillOpacity="0.2"
       x="3"
       y="11.5"
       width="12"
@@ -99,7 +112,11 @@ export const CadenaIcon = /* @__PURE__ */ crearPropio(
 export const PaqueteIcon = /* @__PURE__ */ crearPropio(
   "PaqueteIcon",
   <>
-    <path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z" />
+    <path
+      fill="currentColor"
+      fillOpacity="0.2"
+      d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z"
+    />
     <path d="M3.5 7.5L12 12l8.5-4.5" />
     <path d="M12 12v9" />
   </>,

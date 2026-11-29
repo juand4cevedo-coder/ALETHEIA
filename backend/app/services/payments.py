@@ -29,7 +29,7 @@ from sqlalchemy.orm import Session
 from app.adapters import wompi
 from app.db.tenancy import TenantContext, set_tenant
 from app.models import AuditLog, Organization, PaymentEvent, Plan, Subscription
-from app.services import subscription_expiration
+from app.services import payment_emails, pricing, receipts, subscription_expiration
 from app.services.checkout import Referencia, leer_referencia
 
 _DURACION: Final = {"monthly": relativedelta(months=1), "annual": relativedelta(years=1)}
@@ -79,6 +79,12 @@ def reconciliar(session: Session, creds: wompi.Credenciales, transaction_id: str
     if transaccion.status not in _ESTADOS_FINALES:
         return  # sigue pendiente: el checkout todavía puede recibir el webhook más tarde
     _registrar_y_aplicar(session, transaccion, "reconcile")
+
+
+def aplicar_consultada(session: Session, transaccion: wompi.Transaccion) -> None:
+    """Igual que `reconciliar`, con una transacción que el servidor ya consultó a Wompi."""
+    if transaccion.status in _ESTADOS_FINALES:
+        _registrar_y_aplicar(session, transaccion, "reconcile")
 
 
 def _registrar_y_aplicar(session: Session, transaccion: wompi.Transaccion, event_type: str) -> None:
@@ -131,26 +137,66 @@ def _aplicar(
     if subscription.pending_checkout_reference == transaccion.reference:
         subscription.pending_checkout_reference = None
 
-    esperado = (
-        plan.monthly_price_cop if referencia.billing_cycle == "monthly" else plan.annual_price_cop
-    )
+    # El plan más los usuarios adicionales que se cobraron, según la referencia.
+    esperado = pricing.quote(plan, referencia.billing_cycle, referencia.extra_users)
     if transaccion.status == "APPROVED" and (
-        esperado is None or transaccion.amount_in_cents != esperado * 100
+        esperado is None or transaccion.amount_in_cents != esperado.total_cop * 100
     ):
-        # El monto que de verdad cobró Wompi no es el del plan que pide la referencia: no se
-        # activa nada con un cobro que no corresponde (RN-032).
+        # El monto que de verdad cobró Wompi no es el que pide la referencia (el plan y sus
+        # usuarios adicionales): no se activa nada con un cobro que no corresponde (RN-032).
         action = "payment_declined"
-    elif transaccion.status == "APPROVED":
+    elif transaccion.status == "APPROVED" and esperado is not None:
+        # Renovar el mismo plan antes de que venza suma el periodo al que ya estaba pagado; un
+        # plan distinto, o un acceso que no era de pago, empieza hoy.
+        renews = (
+            subscription.status == "active"
+            and subscription.access_source == "payment"
+            and subscription.plan_id == plan.id
+            and subscription.current_period_end is not None
+            and subscription.current_period_end > now
+        )
+        starts = (
+            subscription.current_period_end if renews and subscription.current_period_end else now
+        )
         subscription.plan_id = plan.id
         subscription.status = "active"
         subscription.billing_cycle = referencia.billing_cycle
         subscription.access_source = "payment"
-        subscription.current_period_end = now + _DURACION[referencia.billing_cycle]
+        subscription.current_period_end = starts + _DURACION[referencia.billing_cycle]
         subscription.read_only_until = None
         if organization.status == "read_only":
             organization.status = "active"
         subscription_expiration.schedule(
             session, referencia.organization_id, subscription.current_period_end
+        )
+        receipts.issue(
+            session,
+            organization_id=referencia.organization_id,
+            organization_name=organization.name,
+            payment_event_id=event_id,
+            transaction_id=transaccion.id,
+            payment_method=transaccion.payment_method_type,
+            amount_cop=transaccion.amount_in_cents // 100,
+            extra_users=esperado.extra_users,
+            extra_users_cop=esperado.extra_users_cop,
+            plan_name=plan.name,
+            billing_cycle=referencia.billing_cycle,
+            period_start=starts,
+            period_end=subscription.current_period_end,
+            issued_at=now,
+        )
+        from app.services import renewals
+
+        renewals.schedule_if_linked(
+            session, referencia.organization_id, subscription.current_period_end
+        )
+        payment_emails.schedule_for_owners(
+            session,
+            referencia.organization_id,
+            plan_code=referencia.plan_code,
+            cycle=referencia.billing_cycle,
+            period_end=subscription.current_period_end,
+            event_id=event_id,
         )
         action = "payment_approved"
     else:

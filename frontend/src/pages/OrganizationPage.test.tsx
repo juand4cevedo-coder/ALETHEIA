@@ -19,6 +19,7 @@ function me(role: "owner" | "admin" | "lawyer" | "assistant") {
       id: ORGANIZATION_ID,
       name: "Restrepo Abogados",
       role,
+      kind: "individual",
     },
     legal: {
       accepted_version: LEGAL_VERSION,
@@ -145,4 +146,79 @@ describe("Nombre del despacho (API-022)", () => {
       await waitFor(() => expect(router.state.location.pathname).toBe("/app"));
     },
   );
+});
+
+describe("Políticas del despacho", () => {
+  const POLICIES = {
+    default_retention_years: 10,
+    session_days: 14,
+    require_two_factor: false,
+  };
+
+  it("la propietaria cambia la sesión y el segundo factor; la conservación no se muestra", async () => {
+    let sent: unknown;
+    serve("owner", {
+      "GET /api/v1/organization/policies": () => jsonResponse(POLICIES),
+      "PUT /api/v1/organization/policies": async (request) => {
+        sent = await request.json();
+        return jsonResponse(sent);
+      },
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/organizacion");
+
+    await screen.findByLabelText("Duración de la sesión");
+    expect(screen.queryByText(/años desde el cierre/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Conservación de los casos archivados"),
+    ).not.toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByLabelText("Duración de la sesión"),
+      "7",
+    );
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "Exigir la verificación en dos pasos a todo el equipo",
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Guardar políticas" }));
+
+    expect(
+      await screen.findByText("Guardamos las políticas."),
+    ).toBeInTheDocument();
+    expect(sent).toEqual({
+      session_days: 7,
+      require_two_factor: true,
+    });
+  });
+
+  it("si el servidor la rechaza, muestra el motivo y deja la casilla como estaba", async () => {
+    serve("owner", {
+      "GET /api/v1/organization/policies": () => jsonResponse(POLICIES),
+      "PUT /api/v1/organization/policies": () =>
+        jsonResponse(
+          {
+            type: "about:blank",
+            title: "Conflicto",
+            status: 409,
+            detail:
+              "Para exigirlo al equipo, primero active su propia verificación en dos pasos en Mi cuenta.",
+          },
+          409,
+        ),
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/organizacion");
+
+    const box = await screen.findByRole("checkbox", {
+      name: "Exigir la verificación en dos pasos a todo el equipo",
+    });
+    await user.click(box);
+    await user.click(screen.getByRole("button", { name: "Guardar políticas" }));
+
+    expect(
+      await screen.findByText(/primero active su propia verificación/),
+    ).toBeInTheDocument();
+    expect(box).not.toBeChecked();
+  });
 });

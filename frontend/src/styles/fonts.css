@@ -1,20 +1,29 @@
-/* Fuentes alojadas con el producto, sin solicitudes a servicios externos. */
+/* Fuentes alojadas con el producto, sin solicitudes a servicios externos. Schibsted Grotesk es la
+   letra de la interfaz y del texto; Bodoni Moda, con tamaño óptico, la de los títulos y las
+   cifras; Geist Mono, la de huellas, radicados y fechas. Solo el subconjunto latino: el español no
+   necesita más y cada archivo pesa menos. */
 @font-face {
-  font-family: "Inter Variable";
+  font-family: "Schibsted Grotesk Variable";
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+  font-weight: 400 900;
+  src: url("@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2")
     format("woff2-variations");
 }
-/* Fontsource publica Fraunces en una compilación por eje (standard, wght, opsz, soft, wonk,
-   full). Aquí se usa la de tamaño óptico, de modo que los ejes SOFT y WONK viven en otros archivos. */
 @font-face {
-  font-family: "Fraunces Variable";
+  font-family: "Bodoni Moda Variable";
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url("@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2")
+  font-weight: 400 900;
+  src: url("@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-opsz-normal.woff2")
+    format("woff2-variations");
+}
+@font-face {
+  font-family: "Bodoni Moda Variable";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url("@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-opsz-italic.woff2")
     format("woff2-variations");
 }
 @font-face {
@@ -24,4 +33,24 @@
   font-weight: 100 900;
   src: url("@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2")
     format("woff2-variations");
+}
+
+/* Respaldos con las métricas de cada fuente, calculadas de los archivos reales (ancho medio del
+   texto en español, ascendente y descendente). Mientras llega la fuente, el texto ocupa casi lo
+   mismo y la página no salta al cambiarla. */
+@font-face {
+  font-family: "Schibsted Grotesk Fallback";
+  src: local("Arial");
+  size-adjust: 104.52%;
+  ascent-override: 93.43%;
+  descent-override: 24.67%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Bodoni Moda Fallback";
+  src: local("Georgia");
+  size-adjust: 105.35%;
+  ascent-override: 106.78%;
+  descent-override: 37.97%;
+  line-gap-override: 0%;
 }

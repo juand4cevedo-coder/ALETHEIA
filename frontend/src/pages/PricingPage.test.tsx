@@ -31,30 +31,69 @@ describe("Planes y precios (UI-002, HU-002)", () => {
     }
     expect(within(main).getByText("Recomendado")).toBeInTheDocument();
 
-    // El registro no elige plan: no hay un «Elegir» por tarjeta, sino una sola invitación a
-    // crear la cuenta, que dice qué pasa al pulsarla.
+    // El registro no cobra ni elige plan: cada tarjeta lleva a la misma prueba y solo le dice al
+    // registro qué plan miró la persona.
     const signUp = within(main)
       .getAllByRole("link")
       .filter((link) => link.getAttribute("href")?.startsWith("/registro"));
-    expect(signUp).toHaveLength(1);
-    expect(signUp[0]).toHaveTextContent("Crear una cuenta");
-    expect(signUp[0]).toHaveAttribute("href", "/registro");
+    expect(signUp[0]!.textContent).toBe("Probar 14 días gratis");
+    expect(signUp.at(-1)!.textContent).toBe("Probar 14 días gratis");
     for (const plan of CATALOG) {
-      expect(
-        within(
-          within(main).getByRole("article", { name: plan.name }),
-        ).queryByRole("link"),
-      ).not.toBeInTheDocument();
+      const tarjeta = within(main).getByRole("article", { name: plan.name });
+      expect(within(tarjeta).getByRole("link")).toHaveAttribute(
+        "href",
+        `/registro?plan=${plan.code}`,
+      );
     }
     expect(
+      within(main).getByText("Sin tarjeta de crédito. Cancele cuando quiera."),
+    ).toBeInTheDocument();
+    expect(
       within(main).getByText(
-        "La cuenta nueva empieza con 14 días de prueba gratuita, sin tarjeta de crédito.",
+        "Al terminar los 14 días, usted elige el plan. Nada se cobra solo.",
       ),
     ).toBeInTheDocument();
     expect(
+      within(main).getByText(/Solo cambian los usuarios y el almacenamiento/),
+    ).toBeInTheDocument();
+    expect(
       within(main).getByRole("link", { name: /Pedir una cotización/ }),
-    ).toHaveAttribute("href", expect.stringContaining("mailto:"));
+    ).toHaveAttribute("href", "/empresa#cotizar");
     expect(await seriousAxeViolations(container)).toEqual([]);
+  });
+
+  it("muestra las condiciones de compra y las preguntas antes de pagar", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(CATALOG));
+    const user = userEvent.setup();
+    await renderRoute("/precios");
+    await screen.findByRole("article", { name: "Profesional" });
+
+    const guarantees = screen.getByRole("list", {
+      name: "Condiciones de compra",
+    });
+    expect(guarantees).toHaveTextContent("PSE, Nequi o tarjeta");
+    expect(guarantees).toHaveTextContent(
+      "Cinco días hábiles para arrepentirse",
+    );
+    expect(guarantees).toHaveTextContent("Sus casos se exportan siempre");
+
+    const faq = screen.getByRole("region", {
+      name: "Preguntas antes de pagar",
+    });
+    const questions = within(faq).getAllByRole("group");
+    expect(questions.length).toBeGreaterThanOrEqual(6);
+    expect(questions.length).toBeLessThanOrEqual(8);
+
+    await user.click(within(faq).getByText("¿Recibo factura electrónica?"));
+    expect(within(faq).getByText(/comprobante de pago numerado/)).toBeVisible();
+
+    // Los usuarios adicionales salen del catálogo, no del texto.
+    await user.click(within(faq).getByText("¿Puedo agregar más usuarios?"));
+    expect(
+      within(faq).getByText(
+        /Firma incluye \d+ y cada persona adicional vale \$14\.900 al mes/,
+      ),
+    ).toBeVisible();
   });
 
   it("al elegir el pago anual cambia los precios de todos los planes", async () => {
@@ -71,13 +110,16 @@ describe("Planes y precios (UI-002, HU-002)", () => {
     await user.click(screen.getByRole("radio", { name: /Anual/ }));
     expect(screen.getByRole("radio", { name: /Anual/ })).toBeChecked();
     expect(screen.getByText("2 meses gratis")).toBeInTheDocument();
-    expect(within(professional).getByText(/^\$599\.000/)).toBeInTheDocument();
+    // En anual se ve lo que cuesta cada mes, el total del año y lo que se ahorra.
+    expect(within(professional).getByText(/^\$49\.917/)).toBeInTheDocument();
     expect(
-      within(professional).getByText("El valor de 10 meses"),
+      within(professional).getByText(
+        "Pagando $599.000 al año. Ahorra $119.800",
+      ),
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole("article", { name: "Firma" })).getByText(
-        /^\$1\.499\.000/,
+        "Pagando $1.499.000 al año. Ahorra $299.800",
       ),
     ).toBeInTheDocument();
   });

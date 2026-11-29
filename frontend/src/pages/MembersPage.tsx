@@ -12,10 +12,12 @@ import {
   listInvitationsInfiniteQueryKey,
   listMembersInfiniteOptions,
   listMembersInfiniteQueryKey,
+  readMeQueryKey,
   removeMemberMutation,
   revokeInvitationMutation,
 } from "../api/generated/@tanstack/react-query.gen.ts";
 import { Button } from "../components/ui/Button.tsx";
+import { Select } from "../components/ui/Select.tsx";
 import { Notice } from "../components/ui/Notice.tsx";
 import { Panel } from "../components/ui/Panel.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
@@ -25,6 +27,7 @@ import { pageTitle } from "../config/site.ts";
 import { apiProblem } from "../features/auth/apiProblem.ts";
 import { dateTime, shortDate } from "../features/members/format.ts";
 import { ChangeRoleDialog } from "../features/members/ChangeRoleDialog.tsx";
+import { TransferOwnershipDialog } from "../features/members/TransferOwnershipDialog.tsx";
 import { InviteDialog } from "../features/members/InviteDialog.tsx";
 import { RemoveMemberDialog } from "../features/members/RemoveMemberDialog.tsx";
 import { RevokeInvitationDialog } from "../features/members/RevokeInvitationDialog.tsx";
@@ -50,11 +53,15 @@ export function MembersPage() {
 
   return (
     <div className={styles.screen}>
-      <title>{pageTitle("Miembros")}</title>
+      <title>{pageTitle("Equipo")}</title>
       <meta name="robots" content="noindex" />
 
       {managesTeam(me.organization?.role) ? (
-        <Team currentUserId={me.id} />
+        <Team
+          currentUserId={me.id}
+          isOwner={me.organization?.role === "owner"}
+          firm={me.organization?.kind === "firm"}
+        />
       ) : (
         <>
           <Header />
@@ -70,20 +77,29 @@ export function MembersPage() {
 function Header({ action }: { action?: ReactNode }) {
   return (
     <PageHeader
-      title="Miembros"
+      title="Equipo"
       description="Cada persona entra con su propio acceso. Lo que ve depende de su rol."
       actions={action}
     />
   );
 }
 
-function Team({ currentUserId }: { currentUserId: string }) {
+function Team({
+  currentUserId,
+  isOwner,
+  firm,
+}: {
+  currentUserId: string;
+  isOwner: boolean;
+  firm: boolean;
+}) {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [inviting, setInviting] = useState(false);
   const [sent, setSent] = useState<InvitationOut | null>(null);
   const [revoking, setRevoking] = useState<InvitationOut | null>(null);
   const [changing, setChanging] = useState<MemberOut | null>(null);
+  const [handingOver, setHandingOver] = useState<MemberOut | null>(null);
   const [removing, setRemoving] = useState<MemberOut | null>(null);
   const [removed, setRemoved] = useState<string | null>(null);
 
@@ -209,7 +225,12 @@ function Team({ currentUserId }: { currentUserId: string }) {
         </Notice>
       )}
 
-      <SeatsBar seats={seats} loading={members.isPending} />
+      <SeatsBar
+        seats={seats}
+        loading={members.isPending}
+        isOwner={isOwner}
+        firm={firm}
+      />
 
       <div className={styles.filters}>
         <label className={styles.searchField}>
@@ -226,19 +247,20 @@ function Team({ currentUserId }: { currentUserId: string }) {
             onChange={(event) => setFilter("buscar", event.target.value)}
           />
         </label>
-        <label className={styles.roleFilter}>
-          <span>Filtrar por rol</span>
-          <select
+        <div className={styles.roleFilter}>
+          <Select
+            label="Filtrar por rol"
             value={role}
             onChange={(event) => setFilter("rol", event.target.value)}
-          >
-            <option value="todos">Todos los roles</option>
-            <option value="owner">Responsable del despacho</option>
-            <option value="admin">Administrador</option>
-            <option value="lawyer">Abogado</option>
-            <option value="assistant">Asistente</option>
-          </select>
-        </label>
+            options={[
+              { value: "todos", label: "Todos los roles" },
+              { value: "owner", label: "Responsable del despacho" },
+              { value: "admin", label: "Administrador" },
+              { value: "lawyer", label: "Abogado" },
+              { value: "assistant", label: "Asistente" },
+            ]}
+          />
+        </div>
         {filtering && (
           <Button
             variant="text"
@@ -302,6 +324,19 @@ function Team({ currentUserId }: { currentUserId: string }) {
                     >
                       Cambiar el rol
                     </Button>
+                    {isOwner && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        aria-label={`Dejar el despacho a cargo de ${member.full_name}`}
+                        onClick={() => {
+                          setRemoved(null);
+                          setHandingOver(member);
+                        }}
+                      >
+                        Entregar el despacho
+                      </Button>
+                    )}
                     <Button
                       variant="secondary"
                       size="sm"
@@ -411,6 +446,17 @@ function Team({ currentUserId }: { currentUserId: string }) {
           void refresh();
         }}
       />
+      <TransferOwnershipDialog
+        key={handingOver?.user_id ?? "ninguno-traspaso"}
+        member={handingOver}
+        onClose={() => setHandingOver(null)}
+        onTransferred={() => {
+          setHandingOver(null);
+          // Quien entregó ya no es responsable: se vuelve a leer su perfil y la página decide.
+          void queryClient.invalidateQueries({ queryKey: readMeQueryKey() });
+          void refresh();
+        }}
+      />
       <RemoveMemberDialog
         member={removing}
         onClose={() => setRemoving(null)}
@@ -457,16 +503,20 @@ function isManageable(member: MemberOut, currentUserId: string): boolean {
 function SeatsBar({
   seats,
   loading,
+  isOwner,
+  firm,
 }: {
   seats: SeatsOut | undefined;
   loading: boolean;
+  isOwner: boolean;
+  firm: boolean;
 }) {
   const meterId = useId();
   if (loading || !seats) {
     // Reserva el alto del cupo para que la página no salte cuando llega.
     return <div className={styles.seats} aria-hidden="true" />;
   }
-  const unlimited = seats.extra_user_price_cop !== null;
+  const extras = seats.extra_user_price_cop !== null;
   if (seats.owner_exempt) {
     return (
       <div className={styles.seats}>
@@ -493,9 +543,12 @@ function SeatsBar({
           {/* En los dos tipos de plan una invitación pendiente ocupa un cupo; con usuarios
               adicionales, ese cupo puede cobrarse. */}
           <p className={styles.seatsHint}>
-            Cuentan los miembros y las invitaciones que siguen abiertas.
-            {unlimited &&
-              " Por encima del cupo, cada usuario adicional tiene cobro mensual."}
+            Cuentan los miembros y las invitaciones que siguen abiertas
+            {firm ? ", sin contar a quien dirige la firma." : "."}
+            {extras &&
+              (seats.limit === null
+                ? " Su plan no tiene límite de personas."
+                : ` Por encima del cupo, cada usuario adicional tiene cobro mensual, hasta ${seats.limit} personas en total.`)}
           </p>
         </div>
         <span
@@ -513,9 +566,20 @@ function SeatsBar({
       {seats.full && (
         <Notice tone="warning">
           <p>
-            Su plan ya no tiene cupo. Para invitar a alguien más,{" "}
-            <Link to={ROUTES.pricing}>cambie de plan</Link> o revoque una
-            invitación pendiente.
+            {seats.limit !== null && seats.limit > seats.included
+              ? `Su plan admite hasta ${seats.limit} personas contando los adicionales, y todas están en uso.`
+              : `Su plan incluye ${seats.included} ${users} y todas están en uso.`}{" "}
+            Para sumar abogados o asistentes,{" "}
+            {isOwner ? (
+              <>
+                <Link to={ROUTES.billing}>
+                  cambie de plan en Plan y facturación
+                </Link>
+              </>
+            ) : (
+              "pida a la persona responsable del despacho que cambie de plan"
+            )}{" "}
+            o revoque una invitación pendiente.
           </p>
         </Notice>
       )}

@@ -30,6 +30,7 @@ const ME = {
     id: "01890a5d-ac96-774b-bcce-b302099a8058",
     name: "Restrepo Abogados",
     role: "lawyer",
+    kind: "individual",
   },
   legal: {
     accepted_version: LEGAL_VERSION,
@@ -122,6 +123,53 @@ describe("Aceptar una invitación (UI-011, HU-012)", () => {
       accepts_legal_terms: true,
     });
     expect(window.localStorage.getItem("aletheia:sesion")).toBe("1");
+  });
+
+  it("envía el segundo factor si la cuenta se creó después de abrir la invitación", async () => {
+    let attempts = 0;
+    let accepted = false;
+    serve({
+      "/api/v1/invitations/preview": () => jsonResponse(preview("new")),
+      "/api/v1/invitations/accept": () => {
+        attempts += 1;
+        accepted = attempts > 1;
+        return attempts === 1
+          ? problem(403, "SECOND_FACTOR_REQUIRED")
+          : jsonResponse(
+              { organization_name: "Restrepo Abogados", role: "lawyer" },
+              201,
+            );
+      },
+      "/api/v1/me": () => (accepted ? jsonResponse(ME) : problem(401)),
+    });
+    const user = userEvent.setup();
+    await renderRoute(`/invitacion#t=${TOKEN}`);
+    await user.type(
+      await screen.findByLabelText("Nombre completo"),
+      "Carlos Gómez",
+    );
+    await user.type(screen.getByLabelText("Contraseña nueva"), NUEVA);
+    await user.type(screen.getByLabelText("Confirmar contraseña"), NUEVA);
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(
+      screen.getByRole("button", { name: "Crear mi cuenta y entrar" }),
+    );
+    await user.type(
+      await screen.findByLabelText("Código de verificación o de recuperación"),
+      "123456",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Crear mi cuenta y entrar" }),
+    );
+
+    await waitFor(() =>
+      expect(requests("/api/v1/invitations/accept")).toHaveLength(2),
+    );
+    const sent = requests("/api/v1/invitations/accept");
+    expect(await sent[1]!.json()).toMatchObject({
+      token: TOKEN,
+      two_factor_code: "123456",
+    });
   });
 
   it("no envía sin aceptar los textos", async () => {
@@ -230,6 +278,63 @@ describe("Aceptar una invitación (UI-011, HU-012)", () => {
     expect(await request!.json()).toEqual({
       token: TOKEN,
       password: "otra frase cualquiera",
+    });
+  });
+
+  it("solicita el segundo factor antes de aceptar y permite volver a intentar un código incorrecto", async () => {
+    let attempts = 0;
+    let accepted = false;
+    serve({
+      "/api/v1/invitations/preview": () => jsonResponse(preview("existing")),
+      "/api/v1/invitations/accept": () => {
+        attempts += 1;
+        if (attempts === 1) return problem(403, "SECOND_FACTOR_REQUIRED");
+        if (attempts === 2) return problem(403, "INVALID_SECOND_FACTOR_CODE");
+        accepted = true;
+        return jsonResponse(
+          { organization_name: "Restrepo Abogados", role: "lawyer" },
+          201,
+        );
+      },
+      "/api/v1/me": () => (accepted ? jsonResponse(ME) : problem(401)),
+    });
+    const user = userEvent.setup();
+    const { router } = await renderRoute(`/invitacion#t=${TOKEN}`);
+    await user.type(
+      await screen.findByLabelText("Contraseña"),
+      "mi contraseña",
+    );
+    const submit = screen.getByRole("button", {
+      name: "Aceptar la invitación",
+    });
+    await user.click(submit);
+
+    const code = await screen.findByLabelText(
+      "Código de verificación o de recuperación",
+    );
+    await waitFor(() => expect(code).toHaveFocus());
+    await user.click(submit);
+    expect(code).toHaveAccessibleDescription(
+      "Escriba su código de verificación o de recuperación.",
+    );
+    expect(requests("/api/v1/invitations/accept")).toHaveLength(1);
+
+    await user.type(code, "123456");
+    await user.click(submit);
+    await screen.findByText(
+      "El código no es válido o ya se usó. Revíselo e inténtelo de nuevo.",
+    );
+    expect(code).toHaveValue("");
+    expect(code).toHaveFocus();
+    await user.type(code, "CODIGO-DE-RESPALDO");
+    await user.click(submit);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/app"));
+    const sent = requests("/api/v1/invitations/accept");
+    expect(await sent[2]!.json()).toEqual({
+      token: TOKEN,
+      password: "mi contraseña",
+      two_factor_code: "CODIGO-DE-RESPALDO",
     });
   });
 

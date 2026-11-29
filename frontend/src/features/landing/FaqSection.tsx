@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import styles from "./FaqSection.module.css";
 import section from "./Section.module.css";
 import { SectionHeading } from "./SectionHeading.tsx";
@@ -21,7 +23,7 @@ const QUESTIONS = [
   {
     question: "¿El comprobador envía mis archivos?",
     answer:
-      "No. El cálculo se hace en su navegador. Puede elegir un archivo de hasta 32 MB y compararlo con una huella de referencia, sin crear una cuenta.",
+      "No. La huella se calcula en su navegador, por partes, así que el archivo puede ser de cualquier tamaño. Para compararla con una huella de referencia no necesita crear una cuenta.",
   },
   {
     question: "¿Quién puede ver mis casos?",
@@ -36,7 +38,7 @@ const QUESTIONS = [
   {
     question: "¿Dónde encuentro las condiciones del servicio?",
     answer:
-      "En el pie de cada página están los términos, la política de privacidad, las cookies y los reembolsos. Cada documento incluye su fecha de vigencia y una copia que puede descargar.",
+      "En el pie de cada página están los términos, la política de tratamiento de datos, las cookies y los reembolsos. Cada documento incluye su fecha de vigencia y una copia que puede descargar.",
   },
 ] as const;
 
@@ -44,29 +46,44 @@ const QUESTIONS = [
 // encabezado queda fijo (sticky) mientras se leen las preguntas.
 export function FaqSection() {
   return (
-    <section className={section.section} aria-labelledby="titulo-preguntas">
+    <section
+      className={section.section}
+      data-ambiente="oro"
+      aria-labelledby="titulo-preguntas"
+    >
       <div className={`${section.inner} ${styles.layout}`}>
         <SectionHeading
           id="titulo-preguntas"
           title="Antes de empezar"
           className={`${section.headingStacked} ${styles.heading}`}
         />
-        <div className={styles.list}>
-          {QUESTIONS.map((item) => (
-            <details key={item.question} className={styles.item}>
-              <summary className={styles.summary}>
-                <span>{item.question}</span>
-                <ChevronAbajoIcon
-                  size={16}
-                  className={styles.chevron}
-                  aria-hidden="true"
-                />
-              </summary>
-              <p className={styles.answer}>{item.answer}</p>
-            </details>
-          ))}
-        </div>
+        <FaqList items={QUESTIONS} />
       </div>
     </section>
+  );
+}
+
+export type FaqItem = { question: string; answer: ReactNode };
+
+/** Lista de preguntas que se abren una a una. Cada página que la usa declara sus preguntas en
+ * los datos estructurados (FAQPage). */
+export function FaqList({ items }: { items: readonly FaqItem[] }) {
+  return (
+    // data-preguntas: el prerender lee de aquí las preguntas de la página para su FAQPage.
+    <div className={styles.list} data-preguntas>
+      {items.map((item) => (
+        <details key={item.question} className={styles.item}>
+          <summary className={styles.summary}>
+            <span>{item.question}</span>
+            <ChevronAbajoIcon
+              size={16}
+              className={styles.chevron}
+              aria-hidden="true"
+            />
+          </summary>
+          <p className={styles.answer}>{item.answer}</p>
+        </details>
+      ))}
+    </div>
   );
 }

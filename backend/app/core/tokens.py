@@ -60,6 +60,10 @@ class LinkPurpose(StrEnum):
 
     EMAIL_VERIFICATION = "email_verification"
     ACCOUNT_RECOVERY = "account_recovery"
+    TWO_FACTOR_CHALLENGE = "two_factor_challenge"
+    # Confirmar el pedido de recuperar el segundo factor, y cancelarlo (ADR-053).
+    TWO_FACTOR_RECOVERY = "two_factor_recovery"
+    TWO_FACTOR_RECOVERY_CANCEL = "two_factor_recovery_cancel"
 
 
 class InvalidLinkError(Exception):
@@ -114,6 +118,9 @@ class GoogleFlowClaims:
     mode: str
     user_id: uuid.UUID | None
     session_id: uuid.UUID | None
+    account_type: str | None
+    organization_name: str | None
+    legal_version: str | None
 
 
 def _subkey(master_key: str, use: str) -> bytes:
@@ -223,6 +230,9 @@ def issue_google_flow(
     mode: str,
     user_id: uuid.UUID | None = None,
     session_id: uuid.UUID | None = None,
+    account_type: str | None = None,
+    organization_name: str | None = None,
+    legal_version: str | None = None,
     now: datetime.datetime | None = None,
 ) -> str:
     """Firma el contexto corto que vuelve desde Google en una cookie HttpOnly."""
@@ -239,6 +249,10 @@ def issue_google_flow(
     }
     if user_id is not None and session_id is not None:
         claims.update({"sub": str(user_id), "sid": str(session_id)})
+    if mode == "register":
+        claims.update({"account_type": account_type, "legal": legal_version})
+        if organization_name is not None:
+            claims["organization"] = organization_name
     return jwt.encode(claims, _subkey(master_key, _GOOGLE_FLOW_USE), algorithm=_ALGORITHM)
 
 
@@ -257,7 +271,23 @@ def read_google_flow(master_key: str, token: str) -> GoogleFlowClaims:
         user_id = uuid.UUID(claims["sub"]) if "sub" in claims else None
         session_id = uuid.UUID(claims["sid"]) if "sid" in claims else None
         mode = str(claims["mode"])
-        if mode not in {"login", "link"} or (user_id is None) != (session_id is None):
+        account_type = str(claims["account_type"]) if "account_type" in claims else None
+        organization_name = str(claims["organization"]) if "organization" in claims else None
+        legal_version = str(claims["legal"]) if "legal" in claims else None
+        valid_link = mode == "link" and user_id is not None and session_id is not None
+        valid_login = mode == "login" and user_id is None and session_id is None
+        valid_registration = (
+            mode == "register"
+            and user_id is None
+            and session_id is None
+            and account_type in {"individual", "firm"}
+            and legal_version is not None
+            and (
+                (account_type == "individual" and organization_name is None)
+                or (account_type == "firm" and organization_name is not None)
+            )
+        )
+        if not (valid_login or valid_link or valid_registration):
             raise ValueError
         return GoogleFlowClaims(
             state=str(claims["st"]),
@@ -266,6 +296,9 @@ def read_google_flow(master_key: str, token: str) -> GoogleFlowClaims:
             mode=mode,
             user_id=user_id,
             session_id=session_id,
+            account_type=account_type,
+            organization_name=organization_name,
+            legal_version=legal_version,
         )
     except jwt.PyJWTError, ValueError, TypeError, KeyError:
         raise InvalidGoogleFlowError from None
@@ -334,3 +367,136 @@ def export_manifest_matches(
         return False
     expected = _seal(_subkey(master_key, _EXPORT_USE), manifest_sha256.hex())
     return hmac.compare_digest(expected, claims.state_seal)
+
+
+_SHARE_USE: Final = "link:evidence_share"
+_SHARE_AUDIENCE: Final = "evidence_share"
+
+
+class InvalidShareLinkError(Exception):
+    """El enlace de evidencia falta, fue alterado o venció, sin decir cuál de las causas."""
+
+
+@dataclass(frozen=True, slots=True)
+class ShareLinkClaims:
+    link_id: uuid.UUID
+    organization_id: uuid.UUID
+    evidence_id: uuid.UUID
+
+
+def issue_share_link(
+    master_key: str,
+    link_id: uuid.UUID,
+    organization_id: uuid.UUID,
+    evidence_id: uuid.UUID,
+    expires_at: datetime.datetime,
+    *,
+    now: datetime.datetime | None = None,
+) -> str:
+    """Firma un enlace a una sola evidencia. La fila `evidence_share_links` manda: revocarla lo
+    invalida aunque la firma siga vigente."""
+    issued_at = now or datetime.datetime.now(datetime.UTC)
+    if expires_at.tzinfo is None or expires_at.utcoffset() is None or expires_at <= issued_at:
+        raise ValueError("El enlace necesita un vencimiento futuro con zona horaria.")
+    key = _subkey(master_key, _SHARE_USE)
+    claims = {
+        "iss": _ISSUER,
+        "aud": _SHARE_AUDIENCE,
+        "sub": str(link_id),
+        "org": str(organization_id),
+        "evd": str(evidence_id),
+        "iat": issued_at,
+        "exp": expires_at,
+    }
+    return jwt.encode(claims, key, algorithm=_ALGORITHM)
+
+
+def read_share_link(master_key: str, token: str) -> ShareLinkClaims:
+    if len(token) > MAX_TOKEN_LENGTH:
+        raise InvalidShareLinkError
+    try:
+        claims = jwt.decode(
+            token,
+            _subkey(master_key, _SHARE_USE),
+            algorithms=[_ALGORITHM],
+            audience=_SHARE_AUDIENCE,
+            issuer=_ISSUER,
+            options={"require": ["iss", "aud", "sub", "org", "evd", "iat", "exp"]},
+        )
+        return ShareLinkClaims(
+            link_id=uuid.UUID(claims["sub"]),
+            organization_id=uuid.UUID(claims["org"]),
+            evidence_id=uuid.UUID(claims["evd"]),
+        )
+    except jwt.PyJWTError, ValueError, TypeError, KeyError:
+        raise InvalidShareLinkError from None
+
+
+_PORTAL_USE: Final = "link:client_portal"
+_PORTAL_AUDIENCE: Final = "client_portal"
+
+
+class InvalidPortalLinkError(Exception):
+    """El enlace del portal falta, fue alterado o venció, sin decir cuál de las causas."""
+
+
+@dataclass(frozen=True, slots=True)
+class PortalLinkClaims:
+    access_id: uuid.UUID
+    organization_id: uuid.UUID
+    version: int
+
+
+def issue_portal_link(
+    master_key: str,
+    access_id: uuid.UUID,
+    organization_id: uuid.UUID,
+    version: int,
+    expires_at: datetime.datetime,
+    *,
+    now: datetime.datetime | None = None,
+) -> str:
+    """Firma el enlace de un cliente al portal. La fila `client_portal_accesses` manda: revocar el
+    acceso o reenviar el enlace (que sube la versión) invalida este aunque la firma siga vigente."""
+    issued_at = now or datetime.datetime.now(datetime.UTC)
+    if expires_at.tzinfo is None or expires_at.utcoffset() is None or expires_at <= issued_at:
+        raise ValueError("El enlace necesita un vencimiento futuro con zona horaria.")
+    claims = {
+        "iss": _ISSUER,
+        "aud": _PORTAL_AUDIENCE,
+        "sub": str(access_id),
+        "org": str(organization_id),
+        "ver": version,
+        "iat": issued_at,
+        "exp": expires_at,
+    }
+    return jwt.encode(claims, _subkey(master_key, _PORTAL_USE), algorithm=_ALGORITHM)
+
+
+def read_portal_link(
+    master_key: str, token: str, *, grace: datetime.timedelta | None = None
+) -> PortalLinkClaims:
+    """Lee el enlace. Con `grace`, uno vencido hace menos de ese tiempo todavía se lee: sirve
+    solo para pedir uno nuevo, que siempre va al correo registrado."""
+    if len(token) > MAX_TOKEN_LENGTH:
+        raise InvalidPortalLinkError
+    try:
+        claims = jwt.decode(
+            token,
+            _subkey(master_key, _PORTAL_USE),
+            algorithms=[_ALGORITHM],
+            audience=_PORTAL_AUDIENCE,
+            issuer=_ISSUER,
+            leeway=grace or datetime.timedelta(0),
+            options={"require": ["iss", "aud", "sub", "org", "ver", "iat", "exp"]},
+        )
+        version = claims["ver"]
+        if not isinstance(version, int) or isinstance(version, bool):
+            raise InvalidPortalLinkError
+        return PortalLinkClaims(
+            access_id=uuid.UUID(claims["sub"]),
+            organization_id=uuid.UUID(claims["org"]),
+            version=version,
+        )
+    except jwt.PyJWTError, ValueError, TypeError, KeyError:
+        raise InvalidPortalLinkError from None

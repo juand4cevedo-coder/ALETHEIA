@@ -23,7 +23,7 @@ describe("Enlaces a secciones que se descargan aparte", () => {
       );
       expect(
         screen.getByRole("heading", {
-          name: "La confianza también se comprueba.",
+          name: "Su equipo, sus reglas.",
         }),
       ).toBeInTheDocument();
     },

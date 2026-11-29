@@ -36,24 +36,39 @@ import { apiProblem } from "../features/auth/apiProblem.ts";
 import { CustodySection } from "../features/cases/CustodySection.tsx";
 import { EvidenceSection } from "../features/cases/EvidenceSection.tsx";
 import { ExportSection } from "../features/cases/ExportSection.tsx";
+import { NotesSection } from "../features/cases/NotesSection.tsx";
 import { TaskSection } from "../features/cases/TaskSection.tsx";
 import { formatColombiaTime } from "../features/cases/dates.ts";
 import { PRACTICE_AREA_LABELS } from "../features/cases/practiceAreas.ts";
 import { initialsOf } from "../features/session/initials.ts";
 import { ROLE_LABELS } from "../features/workspace/roles.ts";
 import styles from "./CasePage.module.css";
+import { ClientPortalSection } from "../features/cases/ClientPortalSection.tsx";
+import { DeleteCaseDialog } from "../features/cases/DeleteCaseDialog.tsx";
 import {
   BalanzaIcon,
   CargandoIcon,
   CarpetaAbiertaIcon,
 } from "../components/ui/icons.tsx";
 
-type TabKey = "chain" | "team" | "tasks" | "evidence" | "export";
+type TabKey =
+  "chain" | "team" | "tasks" | "notes" | "evidence" | "portal" | "export";
+// Los avisos y los correos enlazan a una pestaña con su ancla, por ejemplo #tareas.
+const TAB_BY_HASH: Readonly<Record<string, TabKey>> = {
+  "#evidencias": "evidence",
+  "#tareas": "tasks",
+  "#equipo": "team",
+  "#notas": "notes",
+  "#portal": "portal",
+  "#expediente": "export",
+};
 const TAB_ORDER: readonly TabKey[] = [
   "chain",
   "team",
   "tasks",
+  "notes",
   "evidence",
+  "portal",
   "export",
 ];
 
@@ -173,31 +188,40 @@ function CaseView({
   me: Me;
 }) {
   const location = useLocation();
-  const [tab, setTab] = useState<TabKey>(
-    location.hash === "#evidencias"
-      ? "evidence"
-      : location.hash === "#tareas"
-        ? "tasks"
-        : "chain",
-  );
+  const [tab, setTab] = useState<TabKey>(TAB_BY_HASH[location.hash] ?? "chain");
+  // Un aviso o un enlace con ancla puede llevar a otra pestaña del mismo caso sin recargar la
+  // página: la pestaña sigue al ancla cada vez que cambia. Se ajusta durante el render, sin
+  // efecto, como recomienda React para estado que depende de otro valor.
+  const [seenHash, setSeenHash] = useState(location.hash);
+  if (location.hash !== seenHash) {
+    setSeenHash(location.hash);
+    const fromHash = TAB_BY_HASH[location.hash];
+    if (fromHash) setTab(fromHash);
+  }
   const canExport = ["owner", "admin", "lawyer"].includes(
     me.organization?.role ?? "",
   );
-  const tabOrder = canExport
-    ? TAB_ORDER
-    : TAB_ORDER.filter((key) => key !== "export");
+  // El portal lo manejan los dueños y los abogados; el paquete, también los administradores.
+  const canPortal = ["owner", "lawyer"].includes(me.organization?.role ?? "");
+  const tabOrder = TAB_ORDER.filter(
+    (key) => (key !== "export" || canExport) && (key !== "portal" || canPortal),
+  );
   const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({
     chain: null,
     team: null,
     tasks: null,
+    notes: null,
     evidence: null,
+    portal: null,
     export: null,
   });
   const ids = {
     chain: useId(),
     team: useId(),
     tasks: useId(),
+    notes: useId(),
     evidence: useId(),
+    portal: useId(),
     export: useId(),
   };
   // La API entrega los últimos eventos; el número del más reciente es el total de la cadena.
@@ -227,7 +251,7 @@ function CaseView({
     [
       {
         key: "chain",
-        label: "Cadena de custodia",
+        label: "Historial",
         count: eventCount,
         unit: eventCount === 1 ? "evento" : "eventos",
       },
@@ -238,8 +262,12 @@ function CaseView({
         unit: detail.member_count === 1 ? "persona" : "personas",
       },
       { key: "tasks", label: "Tareas y plazos" },
-      { key: "evidence", label: "Evidencias" },
-      ...(canExport ? [{ key: "export" as const, label: "Paquete" }] : []),
+      { key: "notes", label: "Notas" },
+      { key: "evidence", label: "Pruebas" },
+      ...(canPortal
+        ? [{ key: "portal" as const, label: "Portal del cliente" }]
+        : []),
+      ...(canExport ? [{ key: "export" as const, label: "Expediente" }] : []),
     ];
 
   const opened = `Abierto el ${formatColombiaTime(detail.created_at)} por ${detail.created_by_name}`;
@@ -362,6 +390,21 @@ function CaseView({
         </div>
         <div
           role="tabpanel"
+          id={`${ids.notes}-panel`}
+          aria-labelledby={`${ids.notes}-tab`}
+          className={styles.tabPanel}
+          tabIndex={0}
+          hidden={tab !== "notes"}
+        >
+          {tab === "notes" && (
+            <NotesSection
+              caseId={detail.id}
+              caseOpen={detail.status === "open"}
+            />
+          )}
+        </div>
+        <div
+          role="tabpanel"
           id={`${ids.evidence}-panel`}
           aria-labelledby={`${ids.evidence}-tab`}
           className={styles.tabPanel}
@@ -375,6 +418,23 @@ function CaseView({
             />
           )}
         </div>
+        {canPortal && (
+          <div
+            role="tabpanel"
+            id={`${ids.portal}-panel`}
+            aria-labelledby={`${ids.portal}-tab`}
+            className={styles.tabPanel}
+            tabIndex={0}
+            hidden={tab !== "portal"}
+          >
+            {tab === "portal" && (
+              <ClientPortalSection
+                caseId={detail.id}
+                caseOpen={detail.status === "open"}
+              />
+            )}
+          </div>
+        )}
         {canExport && (
           <div
             role="tabpanel"
@@ -486,6 +546,9 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
         >
           Gestionar conservación
         </Button>
+      )}
+      {detail.status === "closed" && canManageRetention && (
+        <DeleteCaseDialog detail={detail} />
       )}
       {message && (
         <span className={styles.lifecycleMessage} role="status">

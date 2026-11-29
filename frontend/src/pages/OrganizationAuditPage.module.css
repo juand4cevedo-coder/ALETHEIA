@@ -22,35 +22,9 @@
     auto;
   gap: var(--space-3);
   align-items: end;
-  padding-bottom: var(--space-5);
-}
-
-.filters label {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  color: var(--text-2);
-  font-size: var(--font-size-label);
-  font-weight: 500;
-}
-
-.filters select,
-.filters input {
-  min-width: 0;
-  height: 2.5rem;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--ink-hairline);
-  border-radius: var(--radius-sm);
-  background: var(--paper);
-  color: var(--text);
-  font: inherit;
-}
-
-.filters select:focus-visible,
-.filters input:focus-visible {
-  border-color: var(--brass-600);
-  outline: none;
-  box-shadow: var(--ring-focus);
+  padding: var(--space-4);
+  border-radius: 20px;
+  background: var(--paper-sunken);
 }
 
 .status {
@@ -119,15 +93,16 @@
 }
 
 .table thead th {
-  padding-top: 0;
-  padding-bottom: var(--space-3);
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
   border-top: 0;
   border-bottom: 1px solid var(--ink-hairline);
   color: var(--text-2);
   font-size: var(--font-size-label);
   font-weight: 500;
-  letter-spacing: var(--tracking-subtitle);
-  text-transform: uppercase;
+  background: var(--tint-1);
+  letter-spacing: 0;
+  text-transform: none;
   /* El encabezado nunca se parte: con el corte de palabra de las celdas, "Dirección IP" bajaría
      de línea a la mitad de la palabra. */
   white-space: nowrap;
@@ -145,6 +120,15 @@
 
 .table tbody td {
   color: var(--text-2);
+}
+
+.table tbody tr {
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.table tbody tr:hover,
+.table tbody tr:focus-within {
+  background: var(--tint-1);
 }
 
 /* El nombre reemplaza el identificador crudo; el id queda solo en title= para depuración. */
@@ -184,7 +168,7 @@
 
   .table tbody tr {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
     gap: var(--space-3) var(--space-4);
     padding: var(--space-4);
     border-radius: var(--radius-md);

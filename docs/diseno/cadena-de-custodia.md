@@ -21,6 +21,7 @@ detectar la eliminación directa de la cola. Solo quien pertenece al caso obtien
 informe; la respuesta y los errores llevan `Cache-Control: no-store`.
 
 La interfaz muestra «Sin verificar» hasta que la persona pide el recálculo. Si detecta una
-alteración, informa el primer número afectado. Si todo coincide, describe únicamente la
-integridad de los registros guardados: el anclaje externo de la cadena sigue pendiente
-(HU-025).
+alteración, informa el primer número afectado. Si todo coincide, dice además hasta qué evento
+llega el anclaje externo (HU-025): la cabeza de la cadena se sella con RFC 3161 al exportar y,
+si cambió, como máximo 24 horas después del último evento (ADR-037). Si el anclaje registrado no
+coincide con la cadena, lo informa.

@@ -1,9 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { cleanup, configure } from "@testing-library/react";
+import { afterEach, vi } from "vitest";
 
 import { client } from "../api/generated/client.gen.ts";
+
+// Las pantallas llegan en archivos aparte (React.lazy): la primera vez que una prueba abre una,
+// transformarla puede tomar más del segundo que espera findBy por omisión.
+configure({ asyncUtilTimeout: 3000 });
 
 // En el navegador las rutas relativas como /api/v1/plans se resuelven contra el sitio; en
 // Node, Request exige una URL completa. Se usa el origen de jsdom.
@@ -33,3 +37,10 @@ if (!HTMLDialogElement.prototype.showModal) {
     this.dispatchEvent(new Event("close"));
   };
 }
+
+// La verificación de persona resuelve un reto real en el navegador. En las pruebas de las
+// pantallas se reemplaza por una solución fija; su cálculo se prueba en features/captcha.
+vi.mock("../features/captcha/captcha.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../features/captcha/captcha.ts")>()),
+  solveCaptcha: () => Promise.resolve("solucion-de-prueba"),
+}));

@@ -1,9 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 
 import type { Me, PublicPlan } from "../api/generated";
 import {
+  billingQuoteOptions,
+  confirmCheckoutWebMutation,
   createCheckoutMutation,
+  createCheckoutWebMutation,
+  listReceiptsQueryKey,
   readMeQueryKey,
   wompiTermsOptions,
 } from "../api/generated/@tanstack/react-query.gen.ts";
@@ -18,6 +23,10 @@ import {
   usePlanCatalog,
 } from "../features/billing/catalog.tsx";
 import { type BillingCycle, formatCop } from "../features/billing/format.ts";
+import { QuoteBreakdown } from "../features/billing/QuoteBreakdown.tsx";
+import { legalRoute } from "../config/routes.ts";
+import { ChoiceCards } from "../components/ui/ChoiceCards.tsx";
+import { Select } from "../components/ui/Select.tsx";
 import styles from "./CheckoutCard.module.css";
 
 // Solo un celular colombiano (3 + 9 dígitos): la misma forma que valida el servicio
@@ -31,7 +40,95 @@ const POLL_INTERVAL_MS = 5_000;
 const POLL_TIMEOUT_MS = 120_000;
 const MAX_POLLS = Math.floor(POLL_TIMEOUT_MS / POLL_INTERVAL_MS);
 
-/** Tarjeta «Pagar con Nequi» (HU-027, prototipo en Administración / sección de suscripción):
+// Wompi devuelve a la persona a esta página con el identificador de su transacción. El estado
+// definitivo puede tardar (PSE y Nequi son asíncronos): se vuelve a preguntar hasta que termine.
+const RETURN_POLL_MS = 5_000;
+const RETURN_MAX_POLLS = 24;
+
+type ReturnState = "checking" | "approved" | "pending" | "failed" | "error";
+
+/** La persona vuelve del Checkout Web de Wompi: se confirma con el servidor, que le pregunta a
+ * Wompi con la llave privada por el pago pendiente del despacho. La dirección de regreso solo
+ * avisa que se volvió: no aporta ningún dato y nunca activa nada por sí sola. */
+function CheckoutReturn({ onDone }: { onDone: () => void }) {
+  const queryClient = useQueryClient();
+  const [state, setState] = useState<ReturnState>("checking");
+  const confirm = useMutation({
+    ...confirmCheckoutWebMutation(),
+    onSuccess: (result) => {
+      if (result.status === "APPROVED") {
+        setState("approved");
+        void queryClient.invalidateQueries({ queryKey: readMeQueryKey() });
+        void queryClient.invalidateQueries({
+          queryKey: listReceiptsQueryKey(),
+        });
+      } else if (result.status === "PENDING") setState("pending");
+      else setState("failed");
+    },
+    onError: () => setState("error"),
+  });
+  const { mutate } = confirm;
+
+  useEffect(() => {
+    mutate({});
+  }, [mutate]);
+
+  useEffect(() => {
+    if (state !== "pending") return;
+    let polls = 0;
+    const timer = setInterval(() => {
+      polls += 1;
+      if (polls > RETURN_MAX_POLLS) {
+        clearInterval(timer);
+        return;
+      }
+      mutate({});
+    }, RETURN_POLL_MS);
+    return () => clearInterval(timer);
+  }, [state, mutate]);
+
+  if (state === "approved")
+    return (
+      <Notice tone="success">
+        <p role="status">Su pago quedó aprobado y el plan ya está activo.</p>
+      </Notice>
+    );
+  if (state === "failed")
+    return (
+      <Notice tone="error">
+        <p role="alert">
+          El pago no se completó: lo rechazó el banco o se canceló. No se cobró
+          nada. Puede intentarlo de nuevo con otro medio de pago.
+        </p>
+        <Button variant="secondary" size="sm" onClick={onDone}>
+          Intentar de nuevo
+        </Button>
+      </Notice>
+    );
+  if (state === "error")
+    return (
+      <Notice tone="warning">
+        <p role="alert">
+          No pudimos confirmar el pago con Wompi en este momento. Si ya pagó, el
+          plan se activa solo en unos minutos; si no, inténtelo de nuevo.
+        </p>
+        <Button variant="secondary" size="sm" onClick={onDone}>
+          Volver
+        </Button>
+      </Notice>
+    );
+  return (
+    <Notice tone="info">
+      <p role="status">
+        {state === "pending"
+          ? "Su pago está en proceso. Con PSE puede tardar unos minutos: esta página se actualiza sola."
+          : "Confirmando su pago con Wompi"}
+      </p>
+    </Notice>
+  );
+}
+
+/** Tarjeta «Pagar» (HU-027, prototipo en Administración / sección de suscripción):
  * solo se muestra cuando puede cobrar algo (prueba o periodo vencido) y la persona puede
  * administrar la facturación. El cobro se confirma por un cargo en Nequi, nunca aquí; esta
  * tarjeta solo arranca la transacción y dice qué esperar.
@@ -45,13 +142,14 @@ export function CheckoutCard({ me }: { me: Me }) {
   const [pollTimedOut, setPollTimedOut] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
   const queryClient = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const returnId = params.get("id");
   const active = me.subscription?.status === "active";
 
+  // Se puede pagar en cualquier estado del plan: en la prueba o con el periodo vencido es
+  // contratar; con el plan activo es renovar o cambiar de plan.
   const canPay =
-    me.subscription != null &&
-    (me.subscription.status === "trial" ||
-      me.subscription.status === "expired") &&
-    me.permissions.includes("billing.manage");
+    me.subscription != null && me.permissions.includes("billing.manage");
 
   // Nequi no avisa cuando la persona aprueba el cobro en su teléfono: hay que seguir
   // preguntando por la suscripción hasta verla activa, o avisar que se puede tardar más.
@@ -70,10 +168,21 @@ export function CheckoutCard({ me }: { me: Me }) {
     return () => clearInterval(id);
   }, [started, active, queryClient, retryToken]);
 
+  // Aprobado el pago, el comprobante nuevo ya existe: la lista se vuelve a pedir en lugar de seguir
+  // diciendo que no hay pagos.
+  useEffect(() => {
+    if (started && active)
+      void queryClient.invalidateQueries({ queryKey: listReceiptsQueryKey() });
+  }, [started, active, queryClient]);
+
   function verifyAgain() {
     setPollTimedOut(false);
     void queryClient.invalidateQueries({ queryKey: readMeQueryKey() });
     setRetryToken((token) => token + 1);
+  }
+
+  if (returnId) {
+    return <CheckoutReturn onDone={() => setParams({}, { replace: true })} />;
   }
 
   if (started) {
@@ -110,18 +219,37 @@ export function CheckoutCard({ me }: { me: Me }) {
 
   return (
     <PlanCatalogProvider>
-      <Checkout onStarted={() => setStarted(true)} />
+      <Checkout renewing={active} onStarted={() => setStarted(true)} />
     </PlanCatalogProvider>
   );
 }
 
-type Step = "elegir" | "confirmar";
+// El equipo creció entre el desglose y el pago, y ya no cabe en el plan elegido.
+const TEAM_CHANGED =
+  "Su equipo ya no cabe en este plan. Recargue la página para ver el valor actualizado o elija un plan más amplio.";
 
-function Checkout({ onStarted }: { onStarted: () => void }) {
+function webFailure(status: number | undefined): string {
+  if (status === 409) return TEAM_CHANGED;
+  if (status === 422)
+    return "No se pudo iniciar el pago. Si ya tiene uno en curso, espere a que termine o venza (una hora).";
+  return "No pudimos conectar con la pasarela de pagos. Inténtelo de nuevo en un momento.";
+}
+
+type Step = "elegir" | "confirmar";
+type Method = "web" | "nequi";
+
+function Checkout({
+  renewing,
+  onStarted,
+}: {
+  renewing: boolean;
+  onStarted: () => void;
+}) {
   const { plans, isPending, isError } = usePlanCatalog();
   const [step, setStep] = useState<Step>("elegir");
   const [planCode, setPlanCode] = useState<string | null>(null);
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
+  const [method, setMethod] = useState<Method>("web");
   const [phone, setPhone] = useState("");
   const [phoneError, setPhoneError] = useState<string>();
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -130,10 +258,26 @@ function Checkout({ onStarted }: { onStarted: () => void }) {
   const confirmHeadingRef = useRef<HTMLHeadingElement>(null);
   const helpId = useId();
 
+  // Lo que vale cada plan con el equipo de hoy: el plan más los usuarios adicionales.
+  const quote = useQuery({ ...billingQuoteOptions() });
+  const optionFor = (code: string | undefined, forCycle: BillingCycle) =>
+    quote.data?.options.find(
+      (option) =>
+        option.plan_code === code && option.billing_cycle === forCycle,
+    );
+  const fitsTeam = (plan: PublicPlan) =>
+    optionFor(plan.code, "monthly")?.fits !== false;
+
   const payable: PublicPlan[] = (plans ?? []).filter(
     (plan) => plan.monthly_price_cop > 0,
   );
-  const selected = payable.find((plan) => plan.code === planCode) ?? payable[0];
+  // Sin elección todavía, el primer plan en el que cabe el equipo.
+  const selected =
+    payable.find((plan) => plan.code === planCode) ??
+    payable.find(fitsTeam) ??
+    payable[0];
+  const option = optionFor(selected?.code, cycle);
+  const ready = option?.fits === true;
 
   const terms = useQuery({
     ...wompiTermsOptions(),
@@ -143,6 +287,11 @@ function Checkout({ onStarted }: { onStarted: () => void }) {
     ...createCheckoutMutation(),
     onSuccess: onStarted,
   });
+  // Tarjeta, PSE y otros medios: se paga en la página de Wompi, adonde se envía a la persona.
+  const web = useMutation({
+    ...createCheckoutWebMutation(),
+    onSuccess: (result) => window.location.assign(result.checkout_url),
+  });
 
   // El foco entra a la confirmación al pasar de paso, como en el resto del sitio.
   useEffect(() => {
@@ -151,6 +300,14 @@ function Checkout({ onStarted }: { onStarted: () => void }) {
 
   function goToConfirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!ready) return;
+    if (method === "web" || renewing) {
+      if (selected && !web.isPending)
+        web.mutate({
+          body: { plan_code: selected.code, billing_cycle: cycle },
+        });
+      return;
+    }
     if (!PHONE_PATTERN.test(phone)) {
       setPhoneError("Escriba un celular colombiano, como 3001234567.");
       return phoneRef.current?.focus();
@@ -172,7 +329,17 @@ function Checkout({ onStarted }: { onStarted: () => void }) {
     });
   }
 
-  if (isPending) return null;
+  // Mientras llegan el catálogo y el desglose, el formulario tiene su lugar reservado: así el
+  // panel de abajo no salta cuando aparece (CLS).
+  if (isPending || quote.isPending)
+    return <div className={styles.reserva} aria-busy="true" />;
+  if (quote.isError) {
+    return (
+      <Notice tone="error">
+        No pudimos calcular el valor con su equipo. Recargue la página.
+      </Notice>
+    );
+  }
   if (isError || payable.length === 0) {
     return (
       <Notice tone="error">
@@ -184,58 +351,107 @@ function Checkout({ onStarted }: { onStarted: () => void }) {
   if (step === "elegir") {
     return (
       <form className={styles.form} noValidate onSubmit={goToConfirm}>
-        <div className={styles.field}>
-          <label htmlFor="plan-checkout">Plan</label>
-          <select
-            id="plan-checkout"
-            value={selected?.code}
-            onChange={(event) => setPlanCode(event.target.value)}
-          >
-            {payable.map((plan) => (
-              <option key={plan.code} value={plan.code}>
-                {plan.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <fieldset className={styles.cycle}>
-          <legend className="visually-hidden">Forma de pago</legend>
-          <label>
-            <input
-              type="radio"
-              name="ciclo-checkout"
-              checked={cycle === "monthly"}
-              onChange={() => setCycle("monthly")}
-            />
-            Mensual
-            {selected && `, ${formatCop(selected.monthly_price_cop)} al mes`}
-          </label>
-          {selected?.annual_price_cop != null && (
-            <label>
-              <input
-                type="radio"
-                name="ciclo-checkout"
-                checked={cycle === "annual"}
-                onChange={() => setCycle("annual")}
-              />
-              Anual, {formatCop(selected.annual_price_cop)} al año
-            </label>
-          )}
-        </fieldset>
-        <Field
-          ref={phoneRef}
-          label="Celular Nequi"
-          name="celular"
-          inputMode="numeric"
-          autoComplete="tel-national"
-          required
-          help="A este número le llega la notificación para aprobar el cobro."
-          error={phoneError}
-          value={phone}
-          onChange={(event) => setPhone(event.target.value.trim())}
+        <Select
+          label="Plan que quiere pagar"
+          value={selected?.code ?? ""}
+          onChange={(event) => setPlanCode(event.target.value)}
+          options={payable.map((plan) => ({
+            value: plan.code,
+            label: fitsTeam(plan)
+              ? plan.name
+              : `${plan.name} (no alcanza para su equipo)`,
+          }))}
         />
+        <ChoiceCards
+          legend="Forma de pago"
+          columns={2}
+          value={cycle}
+          onChange={setCycle}
+          options={[
+            {
+              value: "monthly",
+              label: "Mensual",
+              description: selected
+                ? `${formatCop(optionFor(selected.code, "monthly")?.total_cop ?? selected.monthly_price_cop)} al mes`
+                : undefined,
+            },
+            ...(selected?.annual_price_cop != null
+              ? [
+                  {
+                    value: "annual" as const,
+                    label: "Anual",
+                    description: `${formatCop(optionFor(selected.code, "annual")?.total_cop ?? selected.annual_price_cop)} al año`,
+                  },
+                ]
+              : []),
+          ]}
+        />
+        {option && quote.data && (
+          <QuoteBreakdown option={option} users={quote.data.users} />
+        )}
+        {!renewing && (
+          <ChoiceCards
+            legend="Medio de pago"
+            columns={2}
+            value={method}
+            onChange={setMethod}
+            options={[
+              {
+                value: "web",
+                label: "Tarjeta, PSE u otros",
+                description: "En la página segura de Wompi.",
+              },
+              {
+                value: "nequi",
+                label: "Nequi",
+                description: "Con una notificación a su celular.",
+              },
+            ]}
+          />
+        )}
+        {renewing && (
+          <p className={styles.help}>
+            Renovar el mismo plan suma el nuevo periodo al que ya tiene pagado.
+            Si elige otro plan, empieza hoy. En la página de Wompi puede pagar
+            con tarjeta, PSE, Nequi u otros medios.
+          </p>
+        )}
+        {method === "web" || renewing ? (
+          <p className={styles.help}>
+            Lo llevaremos a la página segura de Wompi para pagar. Los datos de
+            su tarjeta o de su banco los recibe Wompi; ALETHEIA nunca los ve. Al
+            terminar, vuelve aquí.
+          </p>
+        ) : (
+          <Field
+            ref={phoneRef}
+            label="Celular Nequi"
+            name="celular"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            required
+            help="A este número le llega la notificación para aprobar el cobro."
+            error={phoneError}
+            value={phone}
+            onChange={(event) => setPhone(event.target.value.trim())}
+          />
+        )}
+        {web.isError && (
+          <Notice tone="error">
+            <p role="alert">{webFailure(apiProblem(web.error).status)}</p>
+          </Notice>
+        )}
+        <p className={styles.help}>
+          Al pagar acepta los{" "}
+          <Link to={legalRoute("terminos")}>términos y condiciones</Link> y la{" "}
+          <Link to={legalRoute("reembolsos")}>política de reembolsos</Link>. El
+          plan no se renueva solo, salvo que usted active la renovación
+          automática.
+        </p>
         <div className={styles.actions}>
-          <Button type="submit">Continuar</Button>
+          <Button type="submit" busy={web.isPending} disabled={!ready}>
+            {method === "web" || renewing ? "Ir a pagar" : "Continuar"}
+          </Button>
         </div>
       </form>
     );
@@ -290,10 +506,15 @@ function Checkout({ onStarted }: { onStarted: () => void }) {
           </Checkbox>
         </>
       )}
+      {option && quote.data && (
+        <QuoteBreakdown option={option} users={quote.data.users} />
+      )}
       {failure && (
         <Notice tone="error">
           {failure.status === 403 ? (
             <p>No tiene un cobro pendiente que iniciar, o no puede pagar.</p>
+          ) : failure.status === 409 ? (
+            <p>{TEAM_CHANGED}</p>
           ) : (
             <SystemError requestId={failure.requestId} />
           )}
@@ -314,7 +535,11 @@ function Checkout({ onStarted }: { onStarted: () => void }) {
           aria-describedby={missingAcceptance ? helpId : undefined}
           onClick={confirm}
         >
-          {checkout.isPending ? "Enviando el cobro" : "Pagar con Nequi"}
+          {checkout.isPending
+            ? "Enviando el cobro"
+            : option
+              ? `Pagar ${formatCop(option.total_cop)} con Nequi`
+              : "Pagar con Nequi"}
         </Button>
       </div>
     </div>

@@ -1,5 +1,12 @@
-import { Foto } from "../components/ui/Foto.tsx";
-import { useEffect, useRef, useState } from "react";
+import { BrandMark } from "../components/ui/BrandMark.tsx";
+import {
+  type CSSProperties,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { ButtonLink } from "../components/ui/ButtonLink.tsx";
 import { CONSUMER_AUTHORITY } from "../config/legal.ts";
@@ -24,13 +31,30 @@ import {
   MenuIcon,
 } from "../components/ui/icons.tsx";
 import styles from "./PublicLayout.module.css";
+import { Logotipo } from "../components/brand/Logotipo.tsx";
+
+// El detalle de un grupo del menú móvil se descarga al tocarlo o al abrir el menú, no con la entrada.
+const loadMobileGroupDetail = () => import("./MobileGroupDetail.tsx");
+const MobileGroupDetail = lazy(loadMobileGroupDetail);
+// El modo ya lo fija /theme.js antes de pintar: sus controles se descargan aparte para no
+// pesar en la carga de la portada. El del encabezado guarda su lugar mientras llega.
+const ThemeSwitch = lazy(() =>
+  import("../features/theme/ThemeToggle.tsx").then((module) => ({
+    default: module.ThemeSwitch,
+  })),
+);
+const ThemeChooser = lazy(() =>
+  import("../features/theme/ThemeChooser.tsx").then((module) => ({
+    default: module.ThemeChooser,
+  })),
+);
 
 const CURRENT_YEAR = new Date().getFullYear();
 function Brand() {
   return (
     <Link to={ROUTES.home} className={styles.brand} aria-label={WORDMARK}>
-      <img src="/brand/symbol-dark.svg" alt="" width="32" height="32" />
-      <span aria-hidden="true">{WORDMARK}</span>
+      <BrandMark size={32} />
+      <Logotipo alto={16} />
     </Link>
   );
 }
@@ -70,6 +94,13 @@ export function PublicLayout() {
           <Brand />
           <PublicNavigation key={location.pathname + location.hash} />
           <div className={styles.actions}>
+            <Suspense
+              fallback={
+                <span className={styles.themeSlot} aria-hidden="true" />
+              }
+            >
+              <ThemeSwitch className={styles.themeSwitch} />
+            </Suspense>
             <Link to={access.to} className={styles.signIn}>
               {access.label}
             </Link>
@@ -85,6 +116,7 @@ export function PublicLayout() {
               aria-expanded={menuOpen}
               aria-controls="menu-movil"
               onClick={() => {
+                void loadMobileGroupDetail();
                 menuRef.current?.showModal();
                 setMenuOpen(true);
               }}
@@ -136,40 +168,22 @@ export function PublicLayout() {
           </button>
         </div>
         {selectedGroup ? (
-          <section
-            className={styles.mobileDetail}
-            aria-labelledby="menu-movil-titulo"
+          <Suspense
+            fallback={
+              <p className={styles.mobileEyebrow} role="status">
+                Cargando
+              </p>
+            }
           >
-            <Link
-              to={selectedGroup.feature.to}
-              className={styles.mobileFeature}
-              onClick={closeMenu}
-            >
-              <img src={selectedGroup.feature.image} alt="" />
-              <h2 id="menu-movil-titulo">{selectedGroup.title}</h2>
-              <p>{selectedGroup.feature.text}</p>
-            </Link>
-            <nav aria-label={`Opciones de ${selectedGroup.title}`}>
-              {selectedGroup.links.map((link) => (
-                <Link key={link.to} to={link.to} onClick={closeMenu}>
-                  <span>
-                    <strong>{link.label}</strong>
-                    {link.description && <small>{link.description}</small>}
-                  </span>
-                  <FlechaDerechaIcon size={18} aria-hidden="true" />
-                </Link>
-              ))}
-            </nav>
-          </section>
+            <MobileGroupDetail group={selectedGroup} close={closeMenu} />
+          </Suspense>
         ) : (
           <nav className={styles.mobileMenu} aria-label="Navegación móvil">
-            <p id="menu-movil-titulo" className={styles.mobileEyebrow}>
-              Para su práctica
-            </p>
             {GROUPS.map((group, index) => (
               <button
                 key={group.title}
                 type="button"
+                style={{ "--i": index } as CSSProperties}
                 onClick={() => setMobileGroup(index)}
               >
                 <span>
@@ -186,6 +200,13 @@ export function PublicLayout() {
               </span>
               <FlechaDerechaIcon size={18} aria-hidden="true" />
             </Link>
+            <Link to={ROUTES.verifier} onClick={closeMenu}>
+              <span>
+                <strong>Comprobar un archivo</strong>
+                <small>Vea si un archivo es el mismo que se guardó.</small>
+              </span>
+              <FlechaDerechaIcon size={18} aria-hidden="true" />
+            </Link>
             <Link to={access.to} onClick={closeMenu}>
               <span>
                 <strong>{access.label}</strong>
@@ -195,15 +216,20 @@ export function PublicLayout() {
           </nav>
         )}
       </dialog>
-      <main id="contenido" className={styles.main} tabIndex={-1}>
+      <main
+        key={location.pathname}
+        id="contenido"
+        className={`${styles.main} page-enter`}
+        tabIndex={-1}
+      >
         <Outlet />
       </main>
       <footer className={styles.footer}>
-        <Foto nombre="pie" alt="" className={styles.footerPhoto} />
+        <div className={styles.footerEngraving} aria-hidden="true" />
         <div className={styles.footerInner}>
           <div className={styles.footerBrand}>
             <Brand />
-            <p>Su trabajo. Con claridad.</p>
+            <p>Casos y evidencia digital para abogados en Colombia.</p>
             <a href={"mailto:" + CONTACT_EMAIL}>{CONTACT_EMAIL}</a>
             <Link className={styles.statusLink} to="/estado">
               Consultar estado <FlechaDerechaIcon size={14} />
@@ -239,6 +265,9 @@ export function PublicLayout() {
           <p>
             © {CURRENT_YEAR} {SITE_NAME}
           </p>
+          <Suspense fallback={null}>
+            <ThemeChooser tone="inverse" className={styles.footerTheme} />
+          </Suspense>
           <Link to="/legal/terminos">
             Identificación y contacto del proveedor
           </Link>

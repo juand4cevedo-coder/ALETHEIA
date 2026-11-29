@@ -18,7 +18,7 @@ from app.api.cookies import clear_session_cookies
 from app.api.deps import (
     get_client_ip,
     get_principal,
-    get_principal_allowing_outdated_legal,
+    get_principal_bare,
     get_session,
 )
 from app.core.legal import LEGAL_VERSION
@@ -49,7 +49,7 @@ router = APIRouter(tags=["perfil"])
 )
 def read_me(
     response: Response,
-    principal: Annotated[Principal, Depends(get_principal_allowing_outdated_legal)],
+    principal: Annotated[Principal, Depends(get_principal_bare)],
     session: Annotated[Session, Depends(get_session)],
 ) -> Me:
     # Datos personales: ni el navegador ni un intermediario guardan una copia.
@@ -57,7 +57,12 @@ def read_me(
     profile = accounts_service.profile(session, principal)
     organization = (
         OrganizationMembership.model_validate(
-            {"id": profile.organization.id, "name": profile.organization.name, "role": profile.role}
+            {
+                "id": profile.organization.id,
+                "name": profile.organization.name,
+                "role": profile.role,
+                "kind": profile.organization.kind,
+            }
         )
         if profile.organization is not None
         else None
@@ -92,7 +97,13 @@ def read_me(
         google_linked=accounts_repository.has_google_identity(session, profile.user.id),
         platform_admin=profile.user.is_platform_admin,
         permissions=sorted(
-            permissions_for(principal.role, platform_admin=profile.user.is_platform_admin)
+            permissions_for(
+                principal.role,
+                platform_admin=profile.user.is_platform_admin,
+                organization_kind=(
+                    profile.organization.kind if profile.organization is not None else None
+                ),
+            )
         ),
         organization=organization,
         subscription=subscription,
@@ -101,6 +112,7 @@ def read_me(
             current_version=LEGAL_VERSION,
             acceptance_required=not principal.accepted_current_legal,
         ),
+        two_factor_setup_required=principal.two_factor_setup_required,
     )
 
 
@@ -121,7 +133,7 @@ def read_me(
 def accept_legal_terms(
     request: LegalAcceptanceRequest,
     response: Response,
-    principal: Annotated[Principal, Depends(get_principal_allowing_outdated_legal)],
+    principal: Annotated[Principal, Depends(get_principal_bare)],
     session: Annotated[Session, Depends(get_session)],
     client_ip: Annotated[str, Depends(get_client_ip)],
     user_agent: Annotated[str | None, Header(include_in_schema=False)] = None,
@@ -227,7 +239,8 @@ def close_account(
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             detail=(
-                "Antes de cerrar su cuenta debe dejar el despacho a cargo de otra persona "
+                "Antes de cerrar su cuenta entregue el despacho a otro miembro "
+                "(Equipo, Entregar el despacho) "
                 "o retirar a sus demás miembros."
             ),
         ) from None

@@ -30,7 +30,18 @@ class OrganizationAuditAction(StrEnum):
     INVITATION_REVOKED = "invitation_revoked"
     INVITATION_ACCEPTED = "invitation_accepted"
     ROLE_CHANGED = "role_changed"
+    OWNERSHIP_TRANSFERRED = "ownership_transferred"
+    ARCHIVE_EXPORTED = "archive_exported"
     MEMBER_REMOVED = "member_removed"
+    ORGANIZATION_POLICY_CHANGED = "organization_policy_changed"
+    TASK_TEMPLATE_CREATED = "task_template_created"
+    TASK_TEMPLATE_UPDATED = "task_template_updated"
+    TASK_TEMPLATE_DELETED = "task_template_deleted"
+    TWO_FACTOR_ENABLED = "two_factor_enabled"
+    TWO_FACTOR_DISABLED = "two_factor_disabled"
+    TWO_FACTOR_FAILED = "two_factor_failed"
+    TWO_FACTOR_RECOVERY_USED = "two_factor_recovery_used"
+    TWO_FACTOR_CODES_REGENERATED = "two_factor_codes_regenerated"
     PLAN_CHANGED = "plan_changed"
     SUBSCRIPTION_CANCELED = "subscription_canceled"
     SUBSCRIPTION_EXPIRED = "subscription_expired"
@@ -87,6 +98,20 @@ class RoleChangeRequest(BaseModel):
     role: InvitableRole = Field(description="Rol nuevo: admin, lawyer o assistant.")
 
 
+class OwnershipTransferRequest(BaseModel):
+    """Dejar el despacho a cargo de otro miembro. Pide la contraseña de quien lo entrega."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: uuid.UUID = Field(description="El miembro que pasa a ser responsable del despacho.")
+    previous_owner_role: Literal["admin", "lawyer"] = Field(
+        description="El rol con el que sigue quien entrega: administrador o abogado."
+    )
+    password: str = Field(
+        min_length=1, max_length=128, description="La contraseña de quien entrega el despacho."
+    )
+
+
 class InvitationOut(BaseModel):
     """Una invitación sin aceptar ni revocar."""
 
@@ -120,10 +145,21 @@ class MemberOut(BaseModel):
 class SeatsOut(BaseModel):
     """Cupo de usuarios del plan (RN-012)."""
 
-    used: int = Field(description="Miembros más invitaciones abiertas.")
+    used: int = Field(
+        description=(
+            "Miembros que ocupan cupo más invitaciones abiertas. En una firma el responsable no "
+            "ocupa cupo."
+        )
+    )
     included: int = Field(description="Usuarios que incluye el plan.")
     extra_user_price_cop: int | None = Field(
         description="Precio mensual de cada usuario adicional, o null si el plan no los admite."
+    )
+    limit: int | None = Field(
+        description=(
+            "Cuántas personas caben como máximo, con los adicionales que admite el plan; null "
+            "si no hay límite."
+        )
     )
     full: bool = Field(description="Si ya no cabe nadie más sin cambiar de plan.")
     owner_exempt: bool = Field(
@@ -156,3 +192,60 @@ class OrganizationAuditEvent(BaseModel):
 class OrganizationAuditPage(BaseModel):
     items: list[OrganizationAuditEvent]
     next_cursor: uuid.UUID | None
+
+
+class SecurityIndicators(BaseModel):
+    """Conteos de eventos de seguridad de la ventana de la respuesta."""
+
+    logins: int
+    failed_logins: int
+    sessions_revoked: int
+    role_changes: int
+    invitations: int
+
+
+class OrganizationHealth(BaseModel):
+    """Salud del despacho para quien lo gestiona (HU de métricas)."""
+
+    storage_used_bytes: int
+    storage_limit_bytes: int | None = Field(description="Null si la organización no tiene plan.")
+    plan_name: str | None
+    subscription_status: str | None
+    subscription_ends_at: datetime.datetime | None = Field(
+        description="Fin de la prueba, del periodo vigente o de la lectura posterior a cancelar."
+    )
+    members: int
+    seats_included: int
+    seats_used: int = Field(description="Miembros más invitaciones abiertas.")
+    window_days: int
+    security: SecurityIndicators
+
+
+class OrganizationPoliciesRequest(BaseModel):
+    """Políticas del despacho que el propietario puede cambiar."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    session_days: int = Field(
+        ge=1,
+        le=14,
+        description="Días que dura una sesión. Solo afecta a los ingresos nuevos.",
+    )
+    require_two_factor: bool = Field(
+        default=False,
+        description="Exige el segundo factor a todo el equipo. Quien no lo tenga solo puede "
+        "activarlo.",
+    )
+
+
+class OrganizationPolicies(OrganizationPoliciesRequest):
+    """Políticas vigentes del despacho, con el plazo de conservación, que es fijo."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    default_retention_years: int = Field(
+        description=(
+            "Años que se conserva un caso archivado desde su cierre. Es el mismo para todos los "
+            "despachos y no se cambia desde la aplicación."
+        ),
+    )

@@ -1,19 +1,33 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, NavLink } from "react-router";
 import {
-  ChevronAbajoIcon,
-  FlechaDerechaIcon,
-} from "../components/ui/icons.tsx";
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { NavLink } from "react-router";
+import { ChevronAbajoIcon } from "../components/ui/icons.tsx";
 import { NAVIGATION } from "../config/navigation.ts";
 import { ROUTES } from "../config/routes.ts";
 import styles from "./PublicNavigation.module.css";
 
+const loadPanel = () => import("./NavigationPanelContent.tsx");
+const NavigationPanelContent = lazy(loadPanel);
+
 /** Un solo panel evita saltos al recorrer las categorías con el puntero. */
 export function PublicNavigation() {
   const [active, setActive] = useState<number | null>(null);
+  // Opción bajo el puntero: el indicador la sigue aunque ningún panel esté abierto.
+  const [hovered, setHovered] = useState<number | null>(null);
   const pinned = useRef<number | null>(null);
   const root = useRef<HTMLElement>(null);
-  const triggers = useRef<(HTMLButtonElement | null)[]>([]);
+  const triggers = useRef<(HTMLElement | null)[]>([]);
+  const [indicator, setIndicator] = useState<{
+    left: number;
+    width: number;
+  } | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -26,6 +40,15 @@ export function PublicNavigation() {
     pinned.current = null;
     setActive(null);
   }
+
+  // El indicador se desliza hasta la opción abierta o la que está bajo el puntero; al salir se
+  // queda donde estaba y se desvanece, para que el siguiente movimiento parta de ahí.
+  const target = active ?? hovered;
+  useLayoutEffect(() => {
+    const trigger = target === null ? null : triggers.current[target];
+    if (trigger)
+      setIndicator({ left: trigger.offsetLeft, width: trigger.offsetWidth });
+  }, [target]);
 
   useEffect(() => {
     function outside(event: PointerEvent) {
@@ -49,7 +72,11 @@ export function PublicNavigation() {
       ref={root}
       className={styles.nav}
       aria-label="Principal"
-      onPointerEnter={cancelClose}
+      onPointerEnter={() => {
+        cancelClose();
+        void loadPanel();
+      }}
+      onFocusCapture={() => void loadPanel()}
       onPointerLeave={(event) => {
         if (
           event.pointerType === "mouse" &&
@@ -71,7 +98,20 @@ export function PublicNavigation() {
         }
       }}
     >
-      <ul className={styles.list}>
+      <span
+        className={styles.indicator}
+        aria-hidden="true"
+        data-visible={target !== null}
+        style={
+          indicator
+            ? {
+                width: indicator.width,
+                transform: `translateX(${indicator.left}px)`,
+              }
+            : undefined
+        }
+      />
+      <ul className={styles.list} onPointerLeave={() => setHovered(null)}>
         {NAVIGATION.map((item, index) => (
           <li key={item.title}>
             <button
@@ -83,6 +123,7 @@ export function PublicNavigation() {
               aria-expanded={active === index}
               aria-controls={active === index ? "navigation-panel" : undefined}
               onPointerEnter={(event) => {
+                setHovered(index);
                 if (event.pointerType === "mouse") {
                   cancelClose();
                   if (active !== index) pinned.current = null;
@@ -131,39 +172,50 @@ export function PublicNavigation() {
           </li>
         ))}
         <li>
-          <NavLink to={ROUTES.pricing} onPointerEnter={close}>
+          <NavLink
+            to={ROUTES.pricing}
+            ref={(node) => {
+              triggers.current[NAVIGATION.length] = node;
+            }}
+            onPointerEnter={() => {
+              close();
+              setHovered(NAVIGATION.length);
+            }}
+          >
             Precios
           </NavLink>
         </li>
+        <li>
+          <NavLink
+            to={ROUTES.verifier}
+            ref={(node) => {
+              triggers.current[NAVIGATION.length + 1] = node;
+            }}
+            onPointerEnter={() => {
+              close();
+              setHovered(NAVIGATION.length + 1);
+            }}
+          >
+            Comprobar un archivo
+          </NavLink>
+        </li>
       </ul>
+      {group &&
+        // Fuera del encabezado: su filtro de desenfoque haría de contenedor del velo y lo dejaría
+        // sin alto. En el cuerpo de la página cubre toda la ventana, por debajo del encabezado.
+        createPortal(
+          <div className={styles.scrim} aria-hidden="true" />,
+          document.body,
+        )}
       {group && (
         <div
           id="navigation-panel"
           className={styles.panel}
           aria-labelledby={`nav-trigger-${active}`}
         >
-          <div className={styles.panelContent} key={group.title}>
-            <Link
-              to={group.feature.to}
-              className={styles.feature}
-              onClick={close}
-            >
-              <img src={group.feature.image} alt="" />
-              <span className={styles.featureTitle}>{group.title}</span>
-              <small>{group.feature.text}</small>
-            </Link>
-            <div className={styles.links}>
-              {group.links.map((link) => (
-                <Link key={link.to} to={link.to} onClick={close}>
-                  <span>
-                    {link.label}
-                    <FlechaDerechaIcon size={14} aria-hidden="true" />
-                  </span>
-                  {link.description && <small>{link.description}</small>}
-                </Link>
-              ))}
-            </div>
-          </div>
+          <Suspense fallback={null}>
+            <NavigationPanelContent group={group} close={close} />
+          </Suspense>
         </div>
       )}
     </nav>

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -23,6 +23,7 @@ const ME = {
     id: "01890a5d-ac96-774b-bcce-b302099a8058",
     name: "Ruiz & Asociados",
     role: "lawyer",
+    kind: "individual",
   },
   legal: {
     accepted_version: LEGAL_VERSION,
@@ -202,7 +203,11 @@ describe("Página del caso (HU-015)", () => {
     serve(() => jsonResponse(DETAIL));
     const assistant = {
       ...ME,
-      organization: { ...ME.organization, role: "assistant" },
+      organization: {
+        ...ME.organization,
+        role: "assistant",
+        kind: "individual",
+      },
     };
     const original = fetchMock.getMockImplementation()!;
     fetchMock.mockImplementation(async (input, init) => {
@@ -231,7 +236,7 @@ describe("Página del caso (HU-015)", () => {
     const original = fetchMock.getMockImplementation()!;
     const owner = {
       ...ME,
-      organization: { ...ME.organization, role: "owner" },
+      organization: { ...ME.organization, role: "owner", kind: "individual" },
     };
     let sentBody: unknown;
     fetchMock.mockImplementation(async (input, init) => {
@@ -308,41 +313,51 @@ describe("Página del caso (HU-015)", () => {
   });
 
   it("solicita el paquete y muestra el enlace al terminar", async () => {
-    sessionStorage.clear();
     serve(() => jsonResponse(DETAIL));
     const original = fetchMock.getMockImplementation()!;
     const exportId = "01890a5d-ac96-774b-bcce-b302099a8099";
+    let requested = false;
     fetchMock.mockImplementation(async (input, init) => {
       const request = input as Request;
       const path = new URL(request.url).pathname;
-      if (
-        path === `/api/v1/cases/${CASE_ID}/exports` &&
-        request.method === "POST"
-      ) {
-        return jsonResponse(
-          {
-            id: exportId,
-            status: "queued",
-            created_at: "2026-11-17T15:00:00Z",
-            expires_at: null,
-            download_url: null,
-          },
-          202,
-        );
-      }
-      if (path === `/api/v1/cases/${CASE_ID}/exports/${exportId}`) {
+      if (path === `/api/v1/cases/${CASE_ID}/exports`) {
+        if (request.method === "POST") {
+          requested = true;
+          return jsonResponse(
+            {
+              id: exportId,
+              status: "queued",
+              created_at: "2026-11-17T15:00:00Z",
+              expires_at: null,
+              download_url: null,
+            },
+            202,
+          );
+        }
         return jsonResponse({
-          id: exportId,
-          status: "ready",
-          created_at: "2026-11-17T15:00:00Z",
-          expires_at: "2026-11-18T15:00:00Z",
-          download_url: "https://aletheia.sbs/descargar-paquete#t=token",
+          items: requested
+            ? [
+                {
+                  id: exportId,
+                  status: "ready",
+                  created_at: "2026-11-17T15:00:00Z",
+                  expires_at: "2026-11-18T15:00:00Z",
+                  download_url:
+                    "https://aletheia.sbs/descargar-paquete#t=token",
+                  requested_by_name: "Laura Gómez",
+                  manifest_sha256: "c".repeat(64),
+                },
+              ]
+            : [],
         });
       }
       return original(input, init);
     });
     await openCase();
-    await userEvent.click(screen.getByRole("tab", { name: "Paquete" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Expediente" }));
+    expect(
+      await screen.findByText(/Todavía no se ha solicitado ningún paquete/),
+    ).toBeInTheDocument();
     await userEvent.click(
       screen.getByRole("button", { name: "Solicitar paquete" }),
     );
@@ -350,7 +365,8 @@ describe("Página del caso (HU-015)", () => {
     expect(
       await screen.findByRole("link", { name: "Abrir descarga" }),
     ).toHaveAttribute("href", "https://aletheia.sbs/descargar-paquete#t=token");
-    expect(sessionStorage.getItem(`aletheia-export:${CASE_ID}`)).toBe(exportId);
+    expect(screen.getByText(/Pedido por Laura Gómez/)).toBeInTheDocument();
+    expect(screen.getByText("Listo")).toBeInTheDocument();
   });
 
   it("muestra el radicado por bloques, el título y los chips de especialidad, despacho y apertura", async () => {
@@ -371,14 +387,14 @@ describe("Página del caso (HU-015)", () => {
     ).toBeInTheDocument();
   });
 
-  it("muestra el evento 1 con su huella abreviada y la hora de Colombia", async () => {
+  it("muestra el evento 1 con su huella completa y la hora de Colombia", async () => {
     serve(() => jsonResponse(DETAIL));
     await openCase();
 
-    const tab = screen.getByRole("tab", { name: /Cadena de custodia/ });
+    const tab = screen.getByRole("tab", { name: /Historial/ });
     expect(tab).toHaveAttribute("aria-selected", "true");
     expect(tab).toHaveTextContent("1");
-    const panel = screen.getByRole("tabpanel", { name: /Cadena de custodia/ });
+    const panel = screen.getByRole("tabpanel", { name: /Historial/ });
     // La navegación por encabezados encuentra la cadena aunque su título no se vea.
     expect(
       within(panel).getByRole("heading", {
@@ -395,12 +411,19 @@ describe("Página del caso (HU-015)", () => {
     );
     expect(time).toHaveAttribute("datetime", "2026-11-10T15:32:07Z");
     expect(time.parentElement).toHaveTextContent(/^Laura Gómez, /);
-    // Inicio y final de la huella, sin puntos suspensivos entre ellos.
-    const hash = within(event).getByText(/^9f2c 71d0 b8e4/);
-    expect(hash.textContent).toBe("9f2c 71d0 b8e4 a41e");
+    // La huella se ve completa, en bloques de 8, y se puede copiar.
+    const blocks = EVENT_HASH.toLowerCase()
+      .match(/.{1,8}/g)!
+      .join(" ");
+    const hash = within(event).getByText(blocks);
     expect(hash.closest("[translate='no']")).not.toBeNull();
-    // El lector de pantalla recibe la huella completa.
-    expect(within(event).getByText(EVENT_HASH)).toBeInTheDocument();
+    expect(
+      within(event).getByRole("button", { name: "Copiar huella" }),
+    ).toBeInTheDocument();
+    // El primer evento no tiene anterior: el detalle lo dice.
+    expect(
+      within(event).getByText("Ver el detalle del evento"),
+    ).toBeInTheDocument();
   });
 
   it("carga los eventos anteriores en orden sin permitir modificarlos", async () => {
@@ -522,7 +545,7 @@ describe("Página del caso (HU-015)", () => {
 
     const teamTab = screen.getByRole("tab", { name: /Equipo/ });
     expect(teamTab).toHaveTextContent("1");
-    await user.click(screen.getByRole("tab", { name: /Cadena de custodia/ }));
+    await user.click(screen.getByRole("tab", { name: /Historial/ }));
     await user.keyboard("{ArrowRight}");
     expect(teamTab).toHaveAttribute("aria-selected", "true");
     expect(teamTab).toHaveFocus();
@@ -590,13 +613,73 @@ describe("Página del caso (HU-015)", () => {
     expect(screen.getByText("Prioridad alta")).toBeVisible();
   });
 
+  it("el abogado crea de una vez las tareas de una plantilla", async () => {
+    const user = userEvent.setup();
+    let sentBody: unknown;
+    serve(() => jsonResponse(DETAIL));
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input as Request;
+      const path = new URL(request.url).pathname;
+      if (path === `/api/v1/cases/${CASE_ID}/tasks`) {
+        return jsonResponse({ items: [], next_cursor: null });
+      }
+      if (path === "/api/v1/task-templates") {
+        return jsonResponse({
+          items: [
+            {
+              id: "01890a5d-ac96-774b-bcce-b302099a8101",
+              name: "Proceso laboral",
+              created_at: "2026-11-23T12:00:00Z",
+              items: [
+                {
+                  title: "Radicar la demanda",
+                  description: null,
+                  priority: "high",
+                  due_days: 3,
+                },
+              ],
+            },
+          ],
+        });
+      }
+      if (path === `/api/v1/cases/${CASE_ID}/tasks/from-template`) {
+        sentBody = await request.json();
+        return jsonResponse({ tasks: [] }, 201);
+      }
+      return original(input, init);
+    });
+
+    await openCase();
+    await user.click(screen.getByRole("tab", { name: "Tareas y plazos" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Usar una plantilla" }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Crear tareas desde una plantilla",
+    });
+    expect(within(dialog).getByText(/Se crearán 1 tarea/)).toBeVisible();
+    await user.click(
+      within(dialog).getByRole("button", { name: "Crear las tareas" }),
+    );
+
+    expect(sentBody).toEqual({
+      template_id: "01890a5d-ac96-774b-bcce-b302099a8101",
+      assigned_to: ME.id,
+    });
+  });
+
   it("el asistente completa solo su tarea y no puede crearla ni cancelarla", async () => {
     const user = userEvent.setup();
     let current = TASK;
     let sentBody: unknown;
     const assistant = {
       ...ME,
-      organization: { ...ME.organization, role: "assistant" },
+      organization: {
+        ...ME.organization,
+        role: "assistant",
+        kind: "individual",
+      },
     };
     serve(() => jsonResponse(DETAIL));
     const original = fetchMock.getMockImplementation()!;
@@ -775,7 +858,7 @@ describe("Página del caso (HU-015)", () => {
     }
     expect(screen.queryByText(/Cadena íntegra/)).toBeNull();
     expect(await screen.findByText("Sin verificar")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Evidencias" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Pruebas" })).toBeInTheDocument();
   });
 
   it("muestra el origen como declaración y el tipo detectado del contenido", async () => {
@@ -800,11 +883,9 @@ describe("Página del caso (HU-015)", () => {
         }),
     );
     await openCase();
-    await userEvent
-      .setup()
-      .click(screen.getByRole("tab", { name: "Evidencias" }));
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Pruebas" }));
 
-    const panel = screen.getByRole("tabpanel", { name: "Evidencias" });
+    const panel = screen.getByRole("tabpanel", { name: "Pruebas" });
     expect(
       await within(panel).findByText("Entregado por la cliente"),
     ).toBeInTheDocument();
@@ -845,7 +926,7 @@ describe("Página del caso (HU-015)", () => {
     );
     await openCase();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: "Evidencias" }));
+    await user.click(screen.getByRole("tab", { name: "Pruebas" }));
     expect(await screen.findByText("primero.txt")).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "Ver más evidencias" }),
@@ -971,5 +1052,22 @@ describe("Página del caso (HU-015)", () => {
     expect(await seriousAxeViolations(container)).toEqual([]);
     await user.click(screen.getByRole("tab", { name: /Equipo/ }));
     expect(await seriousAxeViolations(container)).toEqual([]);
+  });
+});
+
+describe("Pestañas del caso por ancla", () => {
+  it("cambia de pestaña cuando un aviso lleva a otra ancla del mismo caso", async () => {
+    serve(() => jsonResponse(DETAIL));
+    const { router } = await openCase();
+    expect(screen.getByRole("tab", { name: /Historial/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    await act(() => router.navigate(`/app/casos/${CASE_ID}#notas`));
+
+    expect(
+      await screen.findByRole("tab", { name: /Notas/, selected: true }),
+    ).toBeInTheDocument();
   });
 });

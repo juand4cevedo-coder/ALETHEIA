@@ -1,60 +1,85 @@
 # Imágenes del producto
 
-| Campo | Contenido |
-| --- | --- |
-| Fecha | 20 de noviembre de 2026 |
-| Alcance | Las fotografías del sitio público y de la pantalla de acceso, y los derivados de la marca |
-| Especificación | `rediseno-2026-11-19.md`, secciones 7.5 y 7.6 |
+| Campo             | Contenido                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| Fecha             | 25 de noviembre de 2026                                                              |
+| Alcance           | Ilustraciones, capturas del producto, derivados de la marca y tipografías de los PDF |
+| Sistema de diseño | [Identidad y sistema de diseño](identidad-y-sistema-de-diseno.md), ADR-060           |
 
 ## 1. Fotografías
 
-Las cuatro provienen de Unsplash bajo su licencia gratuita, que permite el uso comercial sin pedir permiso ni pagar, y que no exige atribución aunque sí la recomienda. Esta tabla la registra de todos modos: cuesta nada y es lo correcto.
+Desde la versión 0.49.0 el sitio usa fotografía editorial de abogados latinos en su trabajo: reuniones con clientes, equipos revisando documentos, acuerdos y, al pie, una biblioteca antigua. Le dan vida a cada sección y muestran a quién sirve el producto. Ninguna muestra martillos de juez ni balanzas: esa iconografía delata una plantilla comprada.
 
-Se descartaron las imágenes de Unsplash+, que es el servicio de pago. Se distinguen por el dominio desde el que se sirven, `plus.unsplash.com` frente a `images.unsplash.com`, y no por su apariencia en los resultados de búsqueda, así que conviene revisarlo antes de usar una.
+Todas vienen de Unsplash con su licencia gratuita, que permite el uso comercial sin pagar ni pedir permiso. Ninguna es de Unsplash+, el servicio de pago. La licencia no exige atribución; esta tabla la registra de todos modos. Casi todas son de la misma sesión de Vitaly Gariev, por eso comparten luz, color y vestuario.
 
-| Nombre base | Dónde se usa | Autor | Fotografía |
-| --- | --- | --- | --- |
-| `seguridad` | Sección de seguridad de la portada, a sangre sobre tinta | uve sanchez (@uvesanchez) | [Bloques de hormigón en blanco y negro](https://unsplash.com/photos/grayscale-photography-of-concrete-blocks-9DRX_cW48RQ) |
-| `cierre` | Bloque de cierre de la portada, a sangre sobre tinta | amirreza momennia (@amirreza_momennia) | [Camino entre niebla](https://unsplash.com/photos/a-black-and-white-photo-of-a-foggy-road-5_3nATWCTTY) |
-| `pie` | Pie de página, disuelto hacia el marfil | Elias Maurer (@elmaurer) | [Árboles cubiertos de nubes](https://unsplash.com/photos/grayscale-photo-of-trees-covered-by-clouds-QSwk-0XxDBk) |
-| `acceso` | Columna izquierda de las pantallas de acceso | Joanna Kosinska (@joannakosinska) | [Papel y pluma](https://unsplash.com/photos/brown-paper-and-black-pen-B6yDtYs2IgY) |
+| Archivo           | Autor             | Fuente                                                                     |
+| ----------------- | ----------------- | -------------------------------------------------------------------------- |
+| `equipo-portada`  | Vitaly Gariev     | [unsplash.com/photos/gItonyvrdUA](https://unsplash.com/photos/gItonyvrdUA) |
+| `abogado-llamada` | Vitaly Gariev     | [unsplash.com/photos/NWT8Hya-_WQ](https://unsplash.com/photos/NWT8Hya-_WQ) |
+| `cliente`         | Vitaly Gariev     | [unsplash.com/photos/Hl1HIQ0fmQk](https://unsplash.com/photos/Hl1HIQ0fmQk) |
+| `equipo`          | Vitaly Gariev     | [unsplash.com/photos/8k5j5z6ZYT4](https://unsplash.com/photos/8k5j5z6ZYT4) |
+| `acuerdo`         | Md Ishak Rahman   | [unsplash.com/photos/MkNnPlMThgk](https://unsplash.com/photos/MkNnPlMThgk) |
+| `socio`           | Vitaly Gariev     | [unsplash.com/photos/VpCJ42lG7sk](https://unsplash.com/photos/VpCJ42lG7sk) |
+| `despacho`        | Vitaly Gariev     | [unsplash.com/photos/yI6b7L1PDxs](https://unsplash.com/photos/yI6b7L1PDxs) |
+| `firma`           | Vitaly Gariev     | [unsplash.com/photos/iPheGw7_UaI](https://unsplash.com/photos/iPheGw7_UaI) |
+| `reunion`         | Vitaly Gariev     | [unsplash.com/photos/r-W9R70iY5c](https://unsplash.com/photos/r-W9R70iY5c) |
+| `revision`        | Olena Kholina     | [unsplash.com/photos/MhqUBTxQ3Hw](https://unsplash.com/photos/MhqUBTxQ3Hw) |
+| `expediente`      | TRAN NHU TUAN     | [unsplash.com/photos/Ydnhp9z0FOU](https://unsplash.com/photos/Ydnhp9z0FOU) |
+| `biblioteca`      | Giammarco Boscaro | [unsplash.com/photos/zeH-ljawHtg](https://unsplash.com/photos/zeH-ljawHtg) |
 
-Ninguna muestra abogados posando, martillos de juez ni balanzas. Esa iconografía es el indicio más rápido de plantilla comprada y la especificación la excluye de forma explícita.
+Se publican en `frontend/public/media/fotos/` como WebP a 640, 1280 y 1920 px. En la versión 0.54.0 todas se regeneraron desde su versión de 2560 px con un ajuste parejo de contraste, color y nitidez. Las que van a pantalla completa suman 2560 px para pantallas retina grandes. `fotoProps` en `frontend/src/config/media.ts` arma el `srcset`. Se descargaron ya redimensionadas desde el servicio de imágenes de Unsplash; la de la biblioteca va al pie bajo una capa de verde noche. Ninguna se pide a Unsplash desde el sitio: se alojan con el producto.
 
-**Los archivos se alojan con el producto.** Nunca se enlaza a Unsplash desde el sitio: eso ataría la portada a la disponibilidad de un tercero y le entregaría la dirección IP de cada visitante.
+Las capturas de la aplicación, el emblema, el grabado y las láminas del blog siguen como antes.
 
-## 2. Encuadres y pesos
+## 2. Capturas del producto
 
-Cada fotografía se recorta en origen a la proporción que su sección usa de verdad. Recortar al generar, y no con `object-fit` en el navegador, evita descargar píxeles que nunca se van a ver.
+Las siete capturas (`resumen`, `casos`, `actividad`, `evidencias`, `tareas`, `paquete` y
+`verificador`) viven en `frontend/public/media/producto/`, en WebP y en tres anchos:
 
-| Nombre | Proporción | Calidad | 400 | 800 | 1200 | 1600 |
-| --- | --- | --- | --- | --- | --- | --- |
-| `seguridad` | 16:9 | 0,70 | 13 kB | 56 kB | 111 kB | 229 kB |
-| `cierre` | 16:9 | 0,80 | 3 kB | 8 kB | 17 kB | 42 kB |
-| `pie` | 2:1 | 0,80 | 2 kB | 6 kB | 10 kB | 18 kB |
-| `acceso` | 4:5 | 0,80 | 14 kB | 37 kB | 64 kB | 94 kB |
+| Archivo            | Ancho   | Para quién                               |
+| ------------------ | ------- | ---------------------------------------- |
+| `nombre-640.webp`  | 640 px  | Teléfonos, que las dibujan a unos 340 px |
+| `nombre.webp`      | 1260 px | Escritorio con densidad 1                |
+| `nombre-2520.webp` | 2520 px | Pantallas retina                         |
 
-`seguridad` lleva calidad más baja que las demás porque el hormigón tiene grano fino y ruido, que es justo lo que peor comprime. A 0,80 pesaba 528 kB en su ancho mayor; a 0,70 pesa 229 y la diferencia no se percibe bajo la capa de tinta que lleva encima. Un teléfono solo descarga los anchos de 400 u 800.
+`productShotProps` en `frontend/src/config/media.ts` arma el `srcset` y el navegador elige el
+ancho. Se toman a 1260 × 720 con densidad 2, en modo claro, con las animaciones de entrada
+apagadas para que ninguna sección salga vacía.
 
-## 3. Cómo se generan los derivados
+Cuando cambia la interfaz, las capturas se rehacen con la cuenta de prueba local. Nunca se toman
+con datos de clientes reales.
 
-No hay herramienta de imagen en el proyecto y no se le agrega una: sería una dependencia permanente para un trabajo que se hace una vez por fotografía. Los derivados se generan fuera del proyecto y entran ya listos.
+## 3. Derivados de la marca
 
-El procedimiento usado fue rasterizar en un navegador: descargar el original con CORS, recortarlo centrado al encuadre de la tabla, dibujarlo en un lienzo a cada ancho con `imageSmoothingQuality` en `high`, y exportarlo con `toBlob` en `image/webp` a la calidad indicada. Cualquier herramienta equivalente sirve mientras respete los encuadres, los anchos y los pesos de arriba.
+`frontend/scripts/marca.mjs` genera todos los archivos de `frontend/public/brand/`, los íconos
+(`favicon.ico` de 16, 32 y 48 px, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png` e
+`icon-512.png`) y el logo de los correos (`public/email/logo-claro.png`, 128 px). Todos salen de
+la misma geometría que usa la aplicación, así que el símbolo es idéntico en todas partes.
 
-**Solo WebP, sin AVIF.** La especificación lo explica en 7.5. El motivo práctico es que el navegador no codifica AVIF y, peor, no lo dice: al pedirle `image/avif` devuelve un PNG con el nombre cambiado. Se habrían publicado archivos `.avif` que eran PNG, más pesados que el original, sin que nada fallara.
+`frontend/scripts/imagenes-sociales.mjs` genera las imágenes para compartir en redes
+(1200 × 630). Sus textos se convierten a trazados antes de rasterizar, así el resultado no
+depende de las fuentes instaladas en el equipo.
 
-## 4. Derivados de la marca
+Los íconos de 16 y 32 px usan una variante reducida del símbolo para que el contorno y el iris
+no se fundan. Cada rasterización se revisa a simple vista antes de publicarla. Tras cambiar el
+favicon se sube la versión de los enlaces en `index.html` (`?v=4`) para que los navegadores lo
+vuelvan a pedir.
 
-Las cuatro imágenes de mapa de bits de la marca salen de maestros vectoriales que viven en esta misma carpeta. Se rasterizan igual, dibujando el SVG en un lienzo.
+## 4. Tipografías de los PDF
 
-| Maestro | Destino | Tamaño |
-| --- | --- | --- |
-| `favicon-32.svg` | `frontend/public/favicon.png` | 32 × 32 |
-| `apple-touch-icon-180.svg` | `frontend/public/apple-touch-icon.png` | 180 × 180 |
-| `og-image.svg` | `frontend/public/og-image.png` | 1200 × 630 |
-| `logo-correo-128.svg` | `frontend/public/email/logo-claro.png` | 128 × 128 |
+El comprobante de pago se dibuja con reportlab, que solo incrusta TrueType estático. El sitio
+publica Schibsted Grotesk, Bodoni Moda y Geist Mono como WOFF2 variables, así que
+`backend/scripts/fuentes_pdf.py` toma esos mismos archivos de `frontend/node_modules`, fija el
+peso y el tamaño óptico de cada estilo y guarda los TTF en `backend/app/assets/fonts/`, junto a
+sus licencias OFL. Se corre solo cuando cambia la versión de las fuentes.
 
-**La imagen social tiene una trampa.** Sus titulares van en Fraunces, pero un SVG dibujado dentro de una etiqueta de imagen se renderiza aislado y no hereda las tipografías de la página: saldría con la fuente de respaldo sin que nada avisara. Hay que incrustar la tipografía dentro del propio SVG, como una `@font-face` con la fuente en base64, antes de rasterizar.
+## 5. Formato
 
-La tipografía no necesita subconjunto propio: se usa la compilación por eje que publica Fontsource, explicado en la sección 7.2 de la especificación.
+**Solo WebP, sin AVIF.** El navegador no codifica AVIF y no lo avisa: al pedirle `image/avif`
+devuelve un PNG con el nombre cambiado. Se habrían publicado archivos `.avif` que eran PNG, más
+pesados que el original, sin que nada fallara.
+
+**Todo se aloja con el producto.** Ninguna imagen se pide a un tercero: eso ataría el sitio a la
+disponibilidad de otro servicio y le entregaría la dirección IP de cada visitante. Caddy sirve
+`/media/*` con una semana de caché, y la prueba de humo del despliegue lo comprueba con una
+captura del producto.

@@ -103,13 +103,24 @@ services:
       ALETHEIA_DATABASE_PASSWORD_PARAMETER: /aletheia/prod/postgres/app-password
       # Clave de firma de los enlaces de los correos; el trabajador la recibe por el ancla.
       ALETHEIA_TOKEN_SIGNING_KEY_PARAMETER: /aletheia/prod/app/token-signing-key
-      # Opcionales hasta crear el cliente en Google Cloud. Compose deja ambos vacíos y la
-      # configuración los ignora; cuando se activa, deben aparecer juntos.
-      ALETHEIA_GOOGLE_CLIENT_ID: ${ALETHEIA_GOOGLE_CLIENT_ID:-}
-      ALETHEIA_GOOGLE_CLIENT_SECRET_PARAMETER: ${ALETHEIA_GOOGLE_CLIENT_SECRET_PARAMETER:-}
+      # Obligatorios para producción. El ID público y el nombre del parámetro se leen de
+      # /etc/aletheia/entorno.env; el secreto nunca entra en ese archivo.
+      ALETHEIA_GOOGLE_CLIENT_ID: ${ALETHEIA_GOOGLE_CLIENT_ID}
+      ALETHEIA_GOOGLE_CLIENT_SECRET_PARAMETER: ${ALETHEIA_GOOGLE_CLIENT_SECRET_PARAMETER}
       # No es secreto: solo nombra el bucket, la clave sigue siendo el rol de la máquina.
       # El valor real vive en /etc/aletheia/entorno.env (ver la cabecera del archivo).
       ALETHEIA_EVIDENCE_BUCKET: ${ALETHEIA_EVIDENCE_BUCKET}
+      # Pasarela de pagos (Wompi). Opcionales: sin ellas el cobro queda apagado. La llave pública no
+      # es secreta; las otras tres llegan solo como nombre de parámetro y se leen de Parameter Store.
+      # Los valores viven en /etc/aletheia/entorno.env (ver docs/operacion/produccion.md).
+      ALETHEIA_WOMPI_PUBLIC_KEY: ${ALETHEIA_WOMPI_PUBLIC_KEY:-}
+      ALETHEIA_WOMPI_PRIVATE_KEY_PARAMETER: ${ALETHEIA_WOMPI_PRIVATE_KEY_PARAMETER:-}
+      ALETHEIA_WOMPI_INTEGRITY_SECRET_PARAMETER: ${ALETHEIA_WOMPI_INTEGRITY_SECRET_PARAMETER:-}
+      ALETHEIA_WOMPI_EVENTS_SECRET_PARAMETER: ${ALETHEIA_WOMPI_EVENTS_SECRET_PARAMETER:-}
+      # Renovación automática (ADR-058): apagada salvo que /etc/aletheia/entorno.env diga true.
+      ALETHEIA_RECURRING_PAYMENTS_ENABLED: ${ALETHEIA_RECURRING_PAYMENTS_ENABLED:-false}
+      # Tope de ingresos para la factura electrónica y valor de la UVT; el contador confirma el valor.
+      ALETHEIA_UVT_VALUE_COP: ${ALETHEIA_UVT_VALUE_COP:-52374}
     # Sin "ports": solo Caddy llega a la API, por la red frontal.
     networks:
       - frontal

@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.adapters.email import EmailDeliveryError
 from app.repositories import jobs as jobs_repository
 from app.repositories.jobs import ClaimedJob
-from app.services import rate_limit
+from app.services import audit, captcha, inbox, rate_limit, trial_emails, web_vitals
 from app.services.jobs import (
     LEASE,
     MAX_ATTEMPTS,
@@ -115,10 +115,36 @@ class Worker:
             with Session(self._engine) as session, session.begin():
                 limits = rate_limit.purge_expired(session)
                 jobs = purge_finished(session, datetime.datetime.now(datetime.UTC))
+                vitals = web_vitals.purge_expired(session)
+                anonymized = audit.anonymize_expired_network(session)
+                challenges = captcha.purge_expired(session)
+                notices = inbox.purge_old(session)
         except SQLAlchemyError as exc:
             logger.error("No se pudo hacer el mantenimiento: %s", type(exc).__name__)
             return
-        logger.info("Mantenimiento: %d intentos y %d tareas borrados", limits, jobs)
+        logger.info(
+            "Mantenimiento: %d intentos, %d tareas, %d medidas, %d retos y %d avisos borrados; "
+            "%d eventos anonimizados",
+            limits,
+            jobs,
+            vitals,
+            challenges,
+            notices,
+            anonymized,
+        )
+        self._send_trial_emails()
+
+    def _send_trial_emails(self) -> None:
+        """Encola los correos del ciclo de la prueba que ya tocan, en su propia transacción: si
+        falla, el resto del mantenimiento ya quedó hecho y la próxima vuelta lo reintenta."""
+        try:
+            with Session(self._engine) as session, session.begin():
+                queued = trial_emails.dispatch(session, datetime.datetime.now(datetime.UTC))
+        except SQLAlchemyError as exc:
+            logger.error("No se pudieron revisar los correos de la prueba: %s", type(exc).__name__)
+            return
+        if queued:
+            logger.info("Correos de la prueba encolados: %d", queued)
 
     def _execute(self, job: ClaimedJob) -> None:
         handler = self._handlers.get(job.kind)

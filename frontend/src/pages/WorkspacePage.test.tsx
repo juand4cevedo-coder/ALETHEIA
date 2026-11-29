@@ -24,6 +24,7 @@ function me(role: Role, overrides: Record<string, unknown> = {}) {
       id: "01890a5d-ac96-774b-bcce-b302099a8058",
       name: "Ruiz & Asociados",
       role,
+      kind: "individual",
     },
     subscription: {
       plan_name: "Esencial",
@@ -99,6 +100,25 @@ function caseItem(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const HEALTH = {
+  storage_used_bytes: 850 * 1024 * 1024,
+  storage_limit_bytes: 1024 * 1024 * 1024,
+  plan_name: "Profesional",
+  subscription_status: "trial",
+  subscription_ends_at: "2026-12-10T15:00:00Z",
+  members: 3,
+  seats_included: 3,
+  seats_used: 3,
+  window_days: 7,
+  security: {
+    logins: 12,
+    failed_logins: 2,
+    sessions_revoked: 0,
+    role_changes: 1,
+    invitations: 4,
+  },
+};
+
 function serve(role: Role, meOverrides: Record<string, unknown> = {}) {
   fetchMock.mockImplementation(async (input) => {
     const request = input as Request;
@@ -120,6 +140,9 @@ function serve(role: Role, meOverrides: Record<string, unknown> = {}) {
     if (url.pathname === "/api/v1/tasks") {
       return jsonResponse(TASK_INBOX);
     }
+    if (url.pathname === "/api/v1/organization/health") {
+      return jsonResponse(HEALTH);
+    }
     throw new Error(`Ruta inesperada: ${request.method} ${url.pathname}`);
   });
 }
@@ -134,7 +157,7 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     serve("owner");
     const { container } = await renderRoute("/app");
 
-    await screen.findByRole("heading", { level: 1, name: "Laura Gómez" });
+    await screen.findByRole("heading", { level: 1, name: /, Laura$/ });
     expect(
       screen.getByText("Ruiz & Asociados, Responsable del despacho"),
     ).toBeInTheDocument();
@@ -145,7 +168,7 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     expect(await within(overview).findByText("3")).toBeInTheDocument();
     expect(within(overview).getByText("2")).toBeInTheDocument();
     expect(
-      screen.getByText("Evidencias esperando su sello."),
+      screen.getByText("Pruebas que esperan su sello de tiempo."),
     ).toBeInTheDocument();
 
     expect(
@@ -175,7 +198,7 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     serve("assistant");
     await renderRoute("/app");
 
-    await screen.findByRole("heading", { level: 1, name: "Laura Gómez" });
+    await screen.findByRole("heading", { level: 1, name: /, Laura$/ });
     expect(
       screen.getByRole("link", { name: "Ver mis casos asignados" }),
     ).toBeInTheDocument();
@@ -198,23 +221,83 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     ).toBe(true);
   });
 
-  it("avisa cuando la prueba está por vencer y enlaza a Mi cuenta", async () => {
+  it("durante la prueba muestra los días que quedan y lleva a elegir un plan", async () => {
+    const inTenDays = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
     serve("owner", {
       subscription: {
-        plan_name: "Esencial",
+        plan_name: "Prueba",
         status: "trial",
         access_source: "trial",
-        ends_at: "2026-12-01T00:00:00Z",
+        ends_at: inTenDays.toISOString(),
       },
     });
     await renderRoute("/app");
 
-    const notice = await screen.findByText(/Su período de prueba está activo/);
+    const notice = await screen.findByRole("region", {
+      name: "Su prueba gratuita",
+    });
+    expect(notice).toHaveTextContent("Le quedan 10 días de prueba.");
     expect(
-      within(notice.closest("div")!).getByRole("link", {
-        name: "Revise el plan en Mi cuenta",
-      }),
-    ).toHaveAttribute("href", "/app/cuenta");
+      within(notice).getByRole("link", { name: "Elegir un plan" }),
+    ).toHaveAttribute("href", "/app/facturacion");
+  });
+
+  it("a quien no puede pagar le pide avisar a la persona responsable", async () => {
+    serve("lawyer", {
+      subscription: {
+        plan_name: "Prueba",
+        status: "trial",
+        access_source: "trial",
+        ends_at: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+      },
+    });
+    await renderRoute("/app");
+
+    const notice = await screen.findByRole("region", {
+      name: "Su prueba gratuita",
+    });
+    expect(notice).toHaveTextContent(
+      "Avise a la persona responsable del despacho",
+    );
+    expect(within(notice).queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("con la prueba vencida lo dice y lleva a elegir un plan", async () => {
+    serve("owner", {
+      subscription: {
+        plan_name: "Esencial",
+        status: "expired",
+        access_source: "trial",
+        ends_at: "2026-11-01T00:00:00Z",
+      },
+    });
+    await renderRoute("/app");
+
+    const notice = await screen.findByRole("region", {
+      name: "Su prueba venció",
+    });
+    expect(notice).toHaveTextContent("Su período de prueba venció.");
+    expect(
+      within(notice).getByRole("link", { name: "Elegir un plan" }),
+    ).toHaveAttribute("href", "/app/facturacion");
+  });
+
+  it("con un plan pagado vencido dice que venció el plan, no la prueba", async () => {
+    serve("owner", {
+      subscription: {
+        plan_name: "Profesional",
+        status: "expired",
+        access_source: "payment",
+        ends_at: "2026-11-01T00:00:00Z",
+      },
+    });
+    await renderRoute("/app");
+
+    const notice = await screen.findByRole("region", {
+      name: "Su plan venció",
+    });
+    expect(notice).toHaveTextContent("Su plan venció.");
+    expect(screen.queryByText(/período de prueba/)).not.toBeInTheDocument();
   });
 
   it("cuando no hay casos todavía, invita a abrir el primero", async () => {
@@ -243,6 +326,40 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     ).toHaveAttribute("href", "/app/casos/nuevo");
   });
 
+  it("al dueño de una firma sin casos lo invita a armar su equipo", async () => {
+    const firm = me("owner");
+    firm.organization = { ...firm.organization, kind: "firm" };
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL((input as Request).url);
+      if (url.pathname === "/api/v1/me") return jsonResponse(firm);
+      if (url.pathname === "/api/v1/cases") {
+        return jsonResponse({
+          items: [],
+          next_cursor: null,
+          totals: { ...TOTALS, open: 0, closed: 0, pending_stamps: 0 },
+        });
+      }
+      if (url.pathname === "/api/v1/tasks") {
+        return jsonResponse({ ...TASK_INBOX, items: [] });
+      }
+      if (url.pathname === "/api/v1/notifications") {
+        return jsonResponse({ items: [], unread: 0 });
+      }
+      throw new Error("ruta inesperada");
+    });
+    await renderRoute("/app");
+
+    const empty = (await screen.findByText("Arme su equipo")).closest(
+      "section",
+    )!;
+    expect(
+      within(empty).getByRole("link", { name: /Invitar a su equipo/ }),
+    ).toHaveAttribute("href", "/app/miembros");
+    expect(
+      screen.queryByRole("link", { name: /Abrir un caso/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("no se cae si el resumen de casos llega con otra forma", async () => {
     fetchMock.mockImplementation(async (input) => {
       const url = new URL((input as Request).url);
@@ -255,7 +372,71 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     await renderRoute("/app");
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Laura Gómez" }),
+      await screen.findByRole("heading", { level: 1, name: /, Laura$/ }),
     ).toBeInTheDocument();
   });
+});
+
+it("muestra la salud del despacho al propietario, con avisos de límite", async () => {
+  serve("owner");
+  await renderRoute("/app");
+  expect(
+    await screen.findByRole("heading", { name: "Salud del despacho" }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/Plan Profesional, en prueba/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/Se acerca al límite de su plan/),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(/No cabe nadie más sin cambiar de plan/),
+  ).toBeInTheDocument();
+  expect(screen.getByText("Ingresos fallidos")).toBeInTheDocument();
+});
+
+it("no muestra la salud del despacho a un abogado", async () => {
+  serve("lawyer");
+  await renderRoute("/app");
+  await screen.findByText(/Ver mis casos/);
+  expect(screen.queryByText("Salud del despacho")).toBeNull();
+});
+
+it("agrupa las tareas por plazo: vencidas, esta semana y más adelante", async () => {
+  const day = 24 * 60 * 60 * 1000;
+  const task = (id: string, title: string, offsetDays: number) => ({
+    ...TASK_INBOX.items[0]!,
+    id,
+    title,
+    due_at: new Date(Date.now() + offsetDays * day).toISOString(),
+  });
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL((input as Request).url);
+    if (url.pathname === "/api/v1/me") return jsonResponse(me("lawyer"));
+    if (url.pathname === "/api/v1/tasks") {
+      return jsonResponse({
+        ...TASK_INBOX,
+        items: [
+          task("01890a5d-ac96-774b-bcce-b302099a8101", "Contestar demanda", -2),
+          task("01890a5d-ac96-774b-bcce-b302099a8102", "Revisar pruebas", 3),
+          task("01890a5d-ac96-774b-bcce-b302099a8103", "Archivar caso", 30),
+        ],
+      });
+    }
+    if (url.pathname === "/api/v1/cases") {
+      return jsonResponse({ items: [], next_cursor: null, totals: TOTALS });
+    }
+    throw new Error(`Ruta inesperada: ${url.pathname}`);
+  });
+  await renderRoute("/app");
+  const overdue = await screen.findByRole("region", { name: "Vencidas" });
+  expect(within(overdue).getByText("Contestar demanda")).toBeInTheDocument();
+  expect(
+    within(screen.getByRole("region", { name: "Esta semana" })).getByText(
+      "Revisar pruebas",
+    ),
+  ).toBeInTheDocument();
+  expect(
+    within(screen.getByRole("region", { name: "Más adelante" })).getByText(
+      "Archivar caso",
+    ),
+  ).toBeInTheDocument();
 });

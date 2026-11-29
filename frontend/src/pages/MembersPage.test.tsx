@@ -96,7 +96,7 @@ beforeEach(() => {
 });
 
 describe("Menú del espacio de trabajo (CMP-UI-011)", () => {
-  it("el propietario ve Miembros y llega a la sección", async () => {
+  it("el propietario ve Equipo y llega a la sección", async () => {
     serve("owner");
     const user = userEvent.setup();
     const { router } = await renderRoute("/app");
@@ -104,20 +104,25 @@ describe("Menú del espacio de trabajo (CMP-UI-011)", () => {
     const nav = await screen.findByRole("navigation", {
       name: "Espacio de trabajo",
     });
-    await user.click(within(nav).getByRole("link", { name: "Miembros" }));
+    await user.click(within(nav).getByRole("link", { name: "Equipo" }));
 
     await waitFor(() =>
       expect(router.state.location.pathname).toBe("/app/miembros"),
     );
-    await screen.findByRole("heading", { level: 1, name: "Miembros" });
-    expect(within(nav).getByRole("link", { name: "Miembros" })).toHaveAttribute(
+    // Equipo se descarga aparte al abrirla: en el navegador simulado puede tardar más de 1 s.
+    await screen.findByRole(
+      "heading",
+      { level: 1, name: "Equipo" },
+      { timeout: 4000 },
+    );
+    expect(within(nav).getByRole("link", { name: "Equipo" })).toHaveAttribute(
       "aria-current",
       "page",
     );
   });
 
   it.each(["lawyer", "assistant"] as const)(
-    "un %s no ve Miembros en el menú",
+    "un %s no ve Equipo en el menú",
     async (role) => {
       serve(role);
       await renderRoute("/app");
@@ -126,7 +131,7 @@ describe("Menú del espacio de trabajo (CMP-UI-011)", () => {
         name: "Espacio de trabajo",
       });
       expect(
-        within(nav).queryByRole("link", { name: "Miembros" }),
+        within(nav).queryByRole("link", { name: "Equipo" }),
       ).not.toBeInTheDocument();
       expect(
         within(nav).getByRole("link", { name: "Mi cuenta" }),
@@ -208,7 +213,7 @@ describe("Miembros e invitaciones (UI-021, HU-011)", () => {
     );
     await user.selectOptions(within(dialog).getByLabelText("Rol"), "admin");
     expect(
-      within(dialog).getByText(/Gestiona el equipo y trabaja en los casos/),
+      within(dialog).getByText(/Lleva la parte administrativa/),
     ).toBeInTheDocument();
     await user.click(
       within(dialog).getByRole("button", { name: "Enviar la invitación" }),
@@ -286,13 +291,40 @@ describe("Miembros e invitaciones (UI-021, HU-011)", () => {
     await renderRoute("/app/miembros");
 
     expect(
-      await screen.findByText(/Su plan ya no tiene cupo/),
+      await screen.findByText(
+        /Su plan incluye 2 usuarios y todas están en uso/,
+      ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "cambie de plan" }),
-    ).toHaveAttribute("href", "/precios");
+      screen.getByRole("link", {
+        name: "cambie de plan en Plan y facturación",
+      }),
+    ).toHaveAttribute("href", "/app/facturacion");
     expect(
       screen.queryByRole("button", { name: "Invitar a una persona" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a quien administra pero no es el responsable le dice a quién pedir el cambio de plan", async () => {
+    serve("admin", {
+      "GET /api/v1/organization/members": () =>
+        jsonResponse({
+          ...MEMBERS,
+          seats: {
+            used: 1,
+            included: 1,
+            extra_user_price_cop: null,
+            full: true,
+          },
+        }),
+    });
+    await renderRoute("/app/miembros");
+
+    expect(
+      await screen.findByText(/pida a la persona responsable del despacho/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /cambie de plan/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -406,6 +438,57 @@ describe("Cambiar el rol y retirar (UI-021, HU-013)", () => {
       screen.getByRole("button", { name: "Cambiar el rol de Carlos Gómez" }),
     ).toBeInTheDocument();
     expect(await seriousAxeViolations(container)).toEqual([]);
+  });
+
+  it("el propietario entrega el despacho con su contraseña y el administrador no ve el botón", async () => {
+    let sent: Record<string, unknown> | null = null;
+    serve("owner", {
+      "POST /api/v1/organization/ownership-transfer": async (request) => {
+        sent = (await request.clone().json()) as Record<string, unknown>;
+        return jsonResponse({ ...CARLOS, role: "owner" });
+      },
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/miembros");
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Dejar el despacho a cargo de Carlos Gómez",
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Entregar el despacho" }),
+    );
+    expect(
+      await screen.findByText("Escriba su contraseña para confirmar."),
+    ).toBeInTheDocument();
+    expect(sent).toBeNull();
+
+    await user.type(
+      screen.getByLabelText("Confirme su contraseña actual"),
+      "Contrasena-segura-1",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Entregar el despacho" }),
+    );
+
+    await waitFor(() =>
+      expect(sent).toEqual({
+        user_id: CARLOS.user_id,
+        previous_owner_role: "lawyer",
+        password: "Contrasena-segura-1",
+      }),
+    );
+  });
+
+  it("quien administra pero no es el propietario no puede entregar el despacho", async () => {
+    serve("admin", {});
+    await renderRoute("/app/miembros");
+
+    await screen.findByText("Carlos Gómez");
+    expect(
+      screen.queryByRole("button", { name: /^Dejar el despacho a cargo de / }),
+    ).not.toBeInTheDocument();
   });
 
   it("cambia el rol con lo que permite cada uno y refresca la lista", async () => {

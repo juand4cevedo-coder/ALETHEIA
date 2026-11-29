@@ -2,6 +2,7 @@ import { createBrowserRouter, type RouteObject } from "react-router";
 
 import { ROUTES } from "../config/routes.ts";
 import { CaseAccessGuard } from "./CaseAccessGuard.tsx";
+import { LegacySignUpRedirect } from "./LegacySignUpRedirect.tsx";
 import type { AuthSwitch } from "../layouts/AuthLayout.tsx";
 import { PublicLayout } from "../layouts/PublicLayout.tsx";
 import { HomePage } from "../pages/HomePage.tsx";
@@ -10,9 +11,13 @@ import {
   loadAcceptInvitationPage,
   loadAccountPage,
   loadAppShell,
+  loadCalendarPage,
+  loadTaskTemplatesPage,
   loadAuthLayout,
   loadCasePage,
   loadEvidenceDetailPage,
+  loadArchivePage,
+  loadBillingPage,
   loadCasesPage,
   loadForgotPasswordPage,
   loadLegalPage,
@@ -20,18 +25,18 @@ import {
   loadOrganizationAuditPage,
   loadOrganizationPage,
   loadNewCasePage,
-  loadPlatformPage,
-  loadPlatformBillingPage,
-  loadPlatformSupportPage,
-  loadPlatformAuditPage,
+  loadClientPortalPage,
+  loadRecoverTwoFactorPage,
   loadSupportPage,
   loadPricingPage,
   loadQueryRoot,
   loadResetPasswordPage,
   loadSignInPage,
   loadSignUpPage,
+  loadSignUpWithEmailPage,
   loadVerifyEmailPage,
   loadWorkspacePage,
+  loadPlatformConsole,
 } from "./lazyRoutes.ts";
 
 // Mientras llega el archivo de una pantalla que se abre directamente, la página queda con su
@@ -55,6 +60,15 @@ export const routes: RouteObject[] = [
           Component: () =>
             import("../pages/ExportDownloadPage.tsx").then(
               (module) => module.ExportDownloadPage,
+            ),
+        },
+      },
+      {
+        path: ROUTES.sharedEvidence.slice(1),
+        lazy: {
+          Component: () =>
+            import("../pages/SharedEvidencePage.tsx").then(
+              (module) => module.SharedEvidencePage,
             ),
         },
       },
@@ -150,7 +164,24 @@ export const routes: RouteObject[] = [
             },
           },
           {
+            // El registro empieza por correo y contraseña; Google es la segunda opción.
             path: ROUTES.signUp.slice(1),
+            lazy: { Component: loadSignUpWithEmailPage },
+            handle: {
+              redirectSignedIn: true,
+              authSwitch: {
+                question: "¿Ya tiene cuenta?",
+                label: "Ingresar",
+                to: ROUTES.signIn,
+              } satisfies AuthSwitch,
+            },
+          },
+          {
+            path: ROUTES.signUpEmail.slice(1),
+            element: <LegacySignUpRedirect />,
+          },
+          {
+            path: ROUTES.signUpGoogle.slice(1),
             lazy: { Component: loadSignUpPage },
             handle: {
               redirectSignedIn: true,
@@ -174,6 +205,17 @@ export const routes: RouteObject[] = [
             },
           },
           {
+            path: ROUTES.recoverTwoFactor.slice(1),
+            lazy: { Component: loadRecoverTwoFactorPage },
+            handle: {
+              authSwitch: {
+                question: "¿Encontró su teléfono?",
+                label: "Volver a ingresar",
+                to: ROUTES.signIn,
+              } satisfies AuthSwitch,
+            },
+          },
+          {
             path: ROUTES.resetPassword.slice(1),
             lazy: { Component: loadResetPasswordPage },
             handle: {
@@ -188,6 +230,11 @@ export const routes: RouteObject[] = [
             // Se abre desde el correo de invitación: nunca redirige, haya o no sesión.
             path: ROUTES.acceptInvitation.slice(1),
             lazy: { Component: loadAcceptInvitationPage },
+          },
+          {
+            // Se abre desde el correo del despacho al cliente: sin sesión y sin redirección.
+            path: ROUTES.clientPortal.slice(1),
+            lazy: { Component: loadClientPortalPage },
           },
           {
             path: ROUTES.verifyEmail.slice(1),
@@ -215,20 +262,9 @@ export const routes: RouteObject[] = [
             lazy: { Component: loadAccountPage },
           },
           {
-            path: ROUTES.platform.slice(ROUTES.app.length + 1),
-            lazy: { Component: loadPlatformPage },
-          },
-          {
-            path: ROUTES.platformBilling.slice(ROUTES.app.length + 1),
-            lazy: { Component: loadPlatformBillingPage },
-          },
-          {
-            path: ROUTES.platformSupport.slice(ROUTES.app.length + 1),
-            lazy: { Component: loadPlatformSupportPage },
-          },
-          {
-            path: ROUTES.platformAudit.slice(ROUTES.app.length + 1),
-            lazy: { Component: loadPlatformAuditPage },
+            // La consola de la plataforma resuelve sus pantallas por dentro (PlatformConsole).
+            path: `${ROUTES.platform.slice(ROUTES.app.length + 1)}/*`,
+            lazy: { Component: loadPlatformConsole },
           },
           {
             path: ROUTES.support.slice(ROUTES.app.length + 1),
@@ -239,12 +275,29 @@ export const routes: RouteObject[] = [
             lazy: { Component: loadMembersPage },
           },
           {
+            path: ROUTES.billing.slice(ROUTES.app.length + 1),
+            lazy: { Component: loadBillingPage },
+          },
+          {
             path: ROUTES.organization.slice(ROUTES.app.length + 1),
             lazy: { Component: loadOrganizationPage },
           },
           {
+            path: ROUTES.calendar.slice(ROUTES.app.length + 1),
+            lazy: { Component: loadCalendarPage },
+          },
+          {
+            path: ROUTES.taskTemplates.slice(ROUTES.app.length + 1),
+            lazy: { Component: loadTaskTemplatesPage },
+          },
+          {
             path: ROUTES.organizationAudit.slice(ROUTES.app.length + 1),
             lazy: { Component: loadOrganizationAuditPage },
+          },
+          {
+            path: ROUTES.archive.slice(ROUTES.app.length + 1),
+            Component: CaseAccessGuard,
+            children: [{ index: true, lazy: { Component: loadArchivePage } }],
           },
           {
             path: ROUTES.cases.slice(ROUTES.app.length + 1),

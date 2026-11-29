@@ -3,6 +3,9 @@
    con una línea. */
 .screen {
   display: grid;
+  /* La columna no crece al ancho mínimo del contenido: en el celular la página del caso mide lo
+     que la pantalla, y lo largo (pestañas, huellas) se desplaza o se parte dentro. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
 }
 
@@ -39,16 +42,19 @@
 }
 
 .case {
-  overflow: hidden;
-  border-radius: var(--radius-lg);
+  /* clip recorta las esquinas sin crear un contenedor de desplazamiento: los datos procesales
+     pueden quedar fijos mientras se recorre la cadena. */
+  overflow: clip;
+  border-radius: 28px;
   background: var(--paper-raised);
   border: 1px solid transparent;
   box-shadow: var(--brass-hairline), var(--shadow-card);
 }
 
 .hero {
-  padding: var(--space-8) var(--space-8) 0;
+  padding: 40px 40px 0;
   border-bottom: 1px solid var(--ink-hairline);
+  background: var(--tint-1);
 }
 
 .reference {
@@ -69,10 +75,10 @@
 .title {
   margin: var(--space-2) 0 var(--space-3);
   color: var(--text);
-  font-size: var(--font-size-title);
-  font-weight: 600;
-  letter-spacing: var(--tracking-title);
-  line-height: var(--line-height-title);
+  font-size: clamp(34px, 4vw, 50px);
+  font-weight: 440;
+  letter-spacing: -0.018em;
+  line-height: 1.04;
   overflow-wrap: anywhere;
 }
 
@@ -131,19 +137,31 @@
 
 .lifecycleMessage {
   flex-basis: 100%;
-  color: var(--success-text);
+  color: var(--ok);
 }
 
 /* El desplazamiento horizontal recorta lo que sale de la caja: el relleno deja sitio al anillo de
    foco (2px de borde a 2px de distancia) y el margen negativo conserva la posición de las
    pestañas. */
+/* Pestañas de expediente: texto con una barra de tinta debajo de la activa, sobre un filete. */
 .tabs {
   display: flex;
-  gap: var(--space-6);
-  margin: calc(var(--space-6) - var(--space-1)) calc(-1 * var(--space-1))
-    calc(-1 * var(--space-1));
-  padding: var(--space-1);
+  gap: var(--space-1);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  border-bottom: 1px solid var(--ink-hairline);
   overflow-x: auto;
+  scrollbar-width: none;
+  /* En pantallas angostas las pestañas se desplazan de lado: el borde derecho se desvanece para
+     que se note que hay más y ninguna quede cortada en seco. */
+  mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  scroll-padding-inline: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .tabs {
+    mask: none;
+  }
 }
 
 .tab {
@@ -152,7 +170,7 @@
   align-items: center;
   gap: var(--space-2);
   min-height: var(--touch-target);
-  padding: var(--space-1) 0 var(--space-3);
+  padding: 0 var(--space-4);
   border: 0;
   background: none;
   color: var(--text-2);
@@ -160,7 +178,10 @@
   font-size: var(--font-size-ui);
   line-height: var(--line-height-ui);
   cursor: pointer;
-  box-shadow: inset 0 -2px 0 transparent;
+  position: relative;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  font-weight: 500;
+  box-shadow: none;
   transition:
     color var(--motion-fast) var(--ease-standard),
     box-shadow var(--motion-base) var(--ease-standard);
@@ -168,11 +189,28 @@
 
 .tab:hover {
   color: var(--text);
+  background: var(--tint-1);
 }
 
 .tab[aria-selected="true"] {
-  color: var(--text);
-  box-shadow: inset 0 -2px 0 var(--brass-600);
+  color: var(--brand-text);
+}
+
+.tab::after {
+  content: "";
+  position: absolute;
+  right: var(--space-3);
+  bottom: -1px;
+  left: var(--space-3);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand-text);
+  transform: scaleX(0);
+  transition: transform 240ms var(--ease-out);
+}
+
+.tab[aria-selected="true"]::after {
+  transform: scaleX(1);
 }
 
 .count {
@@ -181,8 +219,13 @@
   background: var(--paper-sunken);
   color: var(--text-2);
   font-size: var(--font-size-label);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
   line-height: var(--line-height-label);
+}
+
+.tab[aria-selected="true"] .count {
+  background: var(--tint-2);
+  color: var(--brand-text);
 }
 
 .tabPanel {
@@ -209,7 +252,10 @@
   }
 
   /* Al lado de la cadena, los datos se separan con una línea vertical, no con otro recuadro. */
+  /* Acompañan la lectura de una cadena larga: quedan a la vista mientras se baja por ella. */
   .facts {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-6));
     padding-left: var(--space-8);
     border-left: 1px solid var(--ink-hairline);
   }

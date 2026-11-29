@@ -26,6 +26,12 @@ export type AcceptInvitationRequest = {
    */
   password: string;
   /**
+   * Two Factor Code
+   *
+   * Código de autenticación o de respaldo, si la cuenta tiene segundo factor.
+   */
+  two_factor_code?: string | null;
+  /**
    * Full Name
    *
    * Nombre de la persona. Solo para una cuenta nueva.
@@ -46,6 +52,261 @@ export type AcceptInvitationRequest = {
 };
 
 /**
+ * AccountDeletionRequest
+ *
+ * Confirmación de una eliminación definitiva: el correo exacto de la cuenta.
+ */
+export type AccountDeletionRequest = {
+  /**
+   * Confirmation
+   *
+   * El correo de la cuenta, escrito tal cual, para confirmar.
+   */
+  confirmation: string;
+};
+
+/**
+ * AppliedTaskTemplate
+ */
+export type AppliedTaskTemplate = {
+  /**
+   * Tasks
+   */
+  tasks: Array<CaseTaskOut>;
+};
+
+/**
+ * ApplyTaskTemplate
+ */
+export type ApplyTaskTemplate = {
+  /**
+   * Template Id
+   */
+  template_id: string;
+  /**
+   * Assigned To
+   *
+   * Responsable de todas las tareas creadas.
+   */
+  assigned_to: string;
+};
+
+/**
+ * ArchiveAreaOut
+ */
+export type ArchiveAreaOut = {
+  /**
+   * Practice Area
+   *
+   * Especialidad, o null si no se indicó.
+   */
+  practice_area:
+    | "civil"
+    | "commercial"
+    | "family"
+    | "labor"
+    | "criminal"
+    | "administrative"
+    | "constitutional"
+    | "other"
+    | null;
+  /**
+   * Cases
+   *
+   * Casos de esa especialidad.
+   */
+  cases: number;
+};
+
+/**
+ * ArchiveBasisOut
+ */
+export type ArchiveBasisOut = {
+  /**
+   * Retention Basis
+   *
+   * Fundamento de conservación, o null si no se indicó.
+   */
+  retention_basis:
+    | "organization_policy"
+    | "legal_or_contractual_duty"
+    | "litigation_hold"
+    | null;
+  /**
+   * Cases
+   *
+   * Casos con ese fundamento.
+   */
+  cases: number;
+};
+
+/**
+ * ArchiveSummaryOut
+ *
+ * Cifras del banco de datos: los casos cerrados donde la persona es miembro.
+ */
+export type ArchiveSummaryOut = {
+  /**
+   * Cases
+   *
+   * Casos cerrados.
+   */
+  cases: number;
+  /**
+   * Evidences
+   *
+   * Evidencias conservadas en ellos.
+   */
+  evidences: number;
+  /**
+   * Stored Bytes
+   *
+   * Tamaño total de esas evidencias, en bytes.
+   */
+  stored_bytes: number;
+  /**
+   * Legal Hold
+   *
+   * Casos con bloqueo por litigio.
+   */
+  legal_hold: number;
+  /**
+   * Review Due
+   *
+   * Casos cuyo plazo de conservación ya venció.
+   */
+  review_due: number;
+  /**
+   * Review Upcoming
+   *
+   * Casos cuyo plazo de conservación sigue vigente.
+   */
+  review_upcoming: number;
+  /**
+   * By Year
+   *
+   * Casos por año de cierre, del más reciente.
+   */
+  by_year: Array<ArchiveYearOut>;
+  /**
+   * By Retention Basis
+   *
+   * Casos por fundamento.
+   */
+  by_retention_basis: Array<ArchiveBasisOut>;
+  /**
+   * By Practice Area
+   *
+   * Casos por especialidad.
+   */
+  by_practice_area: Array<ArchiveAreaOut>;
+};
+
+/**
+ * ArchiveYearOut
+ */
+export type ArchiveYearOut = {
+  /**
+   * Year
+   *
+   * Año de cierre, en hora de Colombia.
+   */
+  year: number;
+  /**
+   * Cases
+   *
+   * Casos cerrados ese año.
+   */
+  cases: number;
+};
+
+/**
+ * BillingQuoteOption
+ *
+ * Lo que costaría un plan en un ciclo para el equipo de hoy.
+ */
+export type BillingQuoteOption = {
+  /**
+   * Plan Code
+   */
+  plan_code: string;
+  /**
+   * Plan Name
+   */
+  plan_name: string;
+  /**
+   * Billing Cycle
+   */
+  billing_cycle: "monthly" | "annual";
+  /**
+   * Included Users
+   *
+   * Usuarios que incluye el precio del plan.
+   */
+  included_users: number;
+  /**
+   * Max Users
+   *
+   * Cuántas personas admite el plan como máximo, con sus adicionales; null si no tiene límite.
+   */
+  max_users: number | null;
+  /**
+   * Fits
+   *
+   * Si el equipo cabe en el plan. Si no cabe, no se puede pagar ese plan.
+   */
+  fits: boolean;
+  /**
+   * Plan Cop
+   *
+   * Precio del plan en este ciclo.
+   */
+  plan_cop: number;
+  /**
+   * Extra Users
+   *
+   * Personas por encima de las incluidas.
+   */
+  extra_users: number;
+  /**
+   * Extra User Unit Cop
+   *
+   * Lo que vale cada usuario adicional en este ciclo, o null si no se admiten.
+   */
+  extra_user_unit_cop: number | null;
+  /**
+   * Extra Users Cop
+   *
+   * Lo que suman los usuarios adicionales.
+   */
+  extra_users_cop: number;
+  /**
+   * Total Cop
+   *
+   * Lo que se cobraría: el plan más los adicionales.
+   */
+  total_cop: number;
+};
+
+/**
+ * BillingQuoteOut
+ *
+ * El desglose de cada plan antes de pagar, con las personas que cuentan hoy.
+ */
+export type BillingQuoteOut = {
+  /**
+   * Users
+   *
+   * Miembros del despacho más invitaciones abiertas.
+   */
+  users: number;
+  /**
+   * Options
+   */
+  options: Array<BillingQuoteOption>;
+};
+
+/**
  * Body_download_export
  */
 export type BodyDownloadExport = {
@@ -53,6 +314,66 @@ export type BodyDownloadExport = {
    * Token
    */
   token: string;
+};
+
+/**
+ * Body_download_portal_document
+ */
+export type BodyDownloadPortalDocument = {
+  /**
+   * Token
+   */
+  token: string;
+  /**
+   * Document Id
+   */
+  document_id: string;
+};
+
+/**
+ * Body_download_shared_evidence
+ */
+export type BodyDownloadSharedEvidence = {
+  /**
+   * Token
+   */
+  token: string;
+};
+
+/**
+ * CaptchaChallenge
+ */
+export type CaptchaChallenge = {
+  /**
+   * Algorithm
+   *
+   * Siempre SHA-256.
+   */
+  algorithm: string;
+  /**
+   * Challenge
+   *
+   * SHA-256 en hexadecimal de la sal seguida del número.
+   */
+  challenge: string;
+  /**
+   * Maxnumber
+   *
+   * El número buscado está entre 0 y este valor.
+   */
+  maxnumber: number;
+  /**
+   * Salt
+   *
+   * Sal del reto; incluye su vencimiento.
+   */
+  salt: string;
+  /**
+   * Signature
+   *
+   * Firma HMAC del reto; se devuelve tal cual.
+   */
+  signature: string;
 };
 
 /**
@@ -124,6 +445,30 @@ export type CaseCreate = {
    * Referencia con que la oficina identifica el caso.
    */
   internal_reference?: string | null;
+};
+
+/**
+ * CaseDeletionAccepted
+ */
+export type CaseDeletionAccepted = {
+  /**
+   * Detail
+   */
+  detail: string;
+};
+
+/**
+ * CaseDeletionRequest
+ *
+ * Confirmación de una eliminación definitiva: el título exacto del caso.
+ */
+export type CaseDeletionRequest = {
+  /**
+   * Confirmation
+   *
+   * El título del caso, escrito tal cual, para confirmar que se quiere eliminar.
+   */
+  confirmation: string;
 };
 
 /**
@@ -291,6 +636,62 @@ export type CaseMemberOut = {
    * Cuándo se asignó al caso.
    */
   added_at: string;
+};
+
+/**
+ * CaseNoteCreate
+ */
+export type CaseNoteCreate = {
+  /**
+   * Body
+   *
+   * Texto de la nota.
+   */
+  body: string;
+};
+
+/**
+ * CaseNoteOut
+ */
+export type CaseNoteOut = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Case Id
+   */
+  case_id: string;
+  /**
+   * Author Id
+   */
+  author_id: string;
+  /**
+   * Author Name
+   */
+  author_name: string;
+  /**
+   * Body
+   */
+  body: string;
+  /**
+   * Created At
+   */
+  created_at: string;
+};
+
+/**
+ * CaseNotePage
+ */
+export type CaseNotePage = {
+  /**
+   * Items
+   */
+  items: Array<CaseNoteOut>;
+  /**
+   * Next Cursor
+   */
+  next_cursor: string | null;
 };
 
 /**
@@ -791,6 +1192,42 @@ export type CheckoutOut = {
 };
 
 /**
+ * CheckoutWebCreate
+ */
+export type CheckoutWebCreate = {
+  /**
+   * Plan Code
+   */
+  plan_code: string;
+  /**
+   * Billing Cycle
+   */
+  billing_cycle: "monthly" | "annual";
+};
+
+/**
+ * CheckoutWebOut
+ */
+export type CheckoutWebOut = {
+  /**
+   * Checkout Url
+   *
+   * Página de Wompi donde la persona paga con tarjeta, PSE, Nequi u otros medios.
+   */
+  checkout_url: string;
+};
+
+/**
+ * CheckoutWebResult
+ */
+export type CheckoutWebResult = {
+  /**
+   * Status
+   */
+  status: "PENDING" | "APPROVED" | "DECLINED" | "VOIDED" | "ERROR";
+};
+
+/**
  * CloseAccountRequest
  *
  * Confirmación reforzada para cerrar y anonimizar la cuenta.
@@ -815,9 +1252,9 @@ export type CourtesyGrant = {
    */
   organization_id: string;
   /**
-   * Owner Email
+   * Account Email
    */
-  owner_email: string;
+  account_email: string;
   /**
    * Plan Code
    */
@@ -841,9 +1278,9 @@ export type CourtesyRevoke = {
    */
   organization_id: string;
   /**
-   * Owner Email
+   * Account Email
    */
-  owner_email: string;
+  account_email: string;
   /**
    * Reason
    */
@@ -863,13 +1300,13 @@ export type CourtesyTarget = {
    */
   organization_name: string;
   /**
-   * Owner Email
+   * Account Email
    */
-  owner_email: string;
+  account_email: string;
   /**
-   * Owner Name
+   * Account Name
    */
-  owner_name: string;
+  account_name: string;
   /**
    * Plan Code
    */
@@ -923,6 +1360,66 @@ export type CustodyAnchorOut = {
 };
 
 /**
+ * CustodyEventDetailOut
+ *
+ * Un evento de la cadena con lo necesario para cotejarlo: la huella del anterior, la
+ * evidencia a la que se refiere y los datos que el evento registró (solo los de una lista
+ * cerrada, nunca contenido).
+ */
+export type CustodyEventDetailOut = {
+  /**
+   * Seq
+   *
+   * Posición del evento en la cadena, desde 1.
+   */
+  seq: number;
+  /**
+   * Action
+   *
+   * Qué ocurrió, por ejemplo case_created.
+   */
+  action: string;
+  /**
+   * Actor Name
+   *
+   * Quién lo hizo, o null si fue el sistema.
+   */
+  actor_name: string | null;
+  /**
+   * Occurred At
+   *
+   * Cuándo ocurrió.
+   */
+  occurred_at: string;
+  /**
+   * Event Hash
+   *
+   * Huella SHA-256 del evento, en hexadecimal.
+   */
+  event_hash: string;
+  /**
+   * Prev Hash
+   *
+   * Huella SHA-256 del evento anterior, en hexadecimal.
+   */
+  prev_hash: string;
+  /**
+   * Evidence Id
+   *
+   * La evidencia del evento, si tiene una.
+   */
+  evidence_id: string | null;
+  /**
+   * Details
+   *
+   * Datos del evento: huella, tamaño, fechas, motivo.
+   */
+  details: {
+    [key: string]: string | number | null;
+  };
+};
+
+/**
  * CustodyEventOut
  *
  * Un evento de la cadena de custodia del caso.
@@ -969,7 +1466,7 @@ export type CustodyPage = {
   /**
    * Items
    */
-  items: Array<CustodyEventOut>;
+  items: Array<CustodyEventDetailOut>;
   /**
    * Next Cursor
    *
@@ -1059,6 +1556,12 @@ export type EvidenceDetailOut = {
    */
   tsa_time: string | null;
   /**
+   * Tsa Authority
+   *
+   * Autoridad que firmó el sello, si ya está sellada.
+   */
+  tsa_authority?: string | null;
+  /**
    * Events
    */
   events: Array<CustodyEventOut>;
@@ -1080,6 +1583,16 @@ export type EvidencePage = {
    * Next Cursor
    */
   next_cursor: string | null;
+};
+
+/**
+ * EvidenceStampRetryOut
+ */
+export type EvidenceStampRetryOut = {
+  /**
+   * Detail
+   */
+  detail: string;
 };
 
 /**
@@ -1171,6 +1684,52 @@ export type ExportInspectResponse = {
 };
 
 /**
+ * ExportList
+ */
+export type ExportList = {
+  /**
+   * Items
+   */
+  items: Array<ExportListItemOut>;
+};
+
+/**
+ * ExportListItemOut
+ */
+export type ExportListItemOut = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Status
+   */
+  status: string;
+  /**
+   * Created At
+   */
+  created_at: string;
+  /**
+   * Expires At
+   */
+  expires_at: string | null;
+  /**
+   * Download Url
+   */
+  download_url: string | null;
+  /**
+   * Requested By Name
+   */
+  requested_by_name: string;
+  /**
+   * Manifest Sha256
+   *
+   * Huella SHA-256 del manifiesto del paquete, si ya está listo.
+   */
+  manifest_sha256: string | null;
+};
+
+/**
  * ExportResponse
  */
 export type ExportResponse = {
@@ -1223,6 +1782,30 @@ export type GoogleAuthStatus = {
 };
 
 /**
+ * GoogleRegisterRequest
+ *
+ * Datos elegidos antes de crear una cuenta mediante una identidad de Google.
+ */
+export type GoogleRegisterRequest = {
+  /**
+   * Account Type
+   */
+  account_type: "individual" | "firm";
+  /**
+   * Organization Name
+   */
+  organization_name?: string | null;
+  /**
+   * Legal Version
+   */
+  legal_version: string;
+  /**
+   * Accepts Legal Terms
+   */
+  accepts_legal_terms: boolean;
+};
+
+/**
  * HealthStatus
  *
  * Estado del servicio y de la base de datos cuando ambos responden.
@@ -1236,6 +1819,24 @@ export type HealthStatus = {
    * Database
    */
   database: "ok";
+};
+
+/**
+ * InboxOut
+ *
+ * Los avisos más recientes de la persona y cuántos tiene sin leer.
+ */
+export type InboxOut = {
+  /**
+   * Items
+   */
+  items: Array<NotificationOut>;
+  /**
+   * Unread
+   *
+   * Avisos sin leer, para el número de la campana.
+   */
+  unread: number;
 };
 
 /**
@@ -1473,6 +2074,18 @@ export type LegalStatus = {
 };
 
 /**
+ * LoginChallenge
+ *
+ * El ingreso necesita el segundo paso: llega la cookie del desafío.
+ */
+export type LoginChallenge = {
+  /**
+   * Two Factor Required
+   */
+  two_factor_required?: true;
+};
+
+/**
  * LoginRequest
  *
  * Correo y contraseña para ingresar (API-005).
@@ -1552,8 +2165,10 @@ export type Me = {
     | "cases.manage_retention"
     | "cases.manage_tasks"
     | "cases.complete_assigned_tasks"
+    | "cases.write_notes"
     | "cases.upload_evidence"
     | "cases.download_evidence"
+    | "cases.manage_client_portal"
   >;
   /**
    * Su organización, o null si ya no pertenece a ninguna.
@@ -1564,6 +2179,12 @@ export type Me = {
    * Su aceptación de los textos legales.
    */
   legal: LegalStatus;
+  /**
+   * Two Factor Setup Required
+   *
+   * Su despacho exige el segundo factor y todavía no lo tiene: solo puede activarlo.
+   */
+  two_factor_setup_required?: boolean;
 };
 
 /**
@@ -1651,6 +2272,53 @@ export type MySubscription = {
 };
 
 /**
+ * NotificationOut
+ *
+ * Un aviso de la campana.
+ */
+export type NotificationOut = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Kind
+   *
+   * Qué lo originó.
+   */
+  kind:
+    "task_assigned" | "case_member_added" | "client_message" | "member_joined";
+  /**
+   * Title
+   *
+   * Qué pasó, en una línea.
+   */
+  title: string;
+  /**
+   * Body
+   *
+   * Un detalle corto, o null.
+   */
+  body: string | null;
+  /**
+   * Link
+   *
+   * Ruta del espacio de trabajo donde se atiende el aviso.
+   */
+  link: string;
+  /**
+   * Read
+   *
+   * Si la persona ya lo vio.
+   */
+  read: boolean;
+  /**
+   * Created At
+   */
+  created_at: string;
+};
+
+/**
  * OrganizationAuditAction
  *
  * Acciones de seguridad que un gestor puede consultar explícitamente.
@@ -1669,7 +2337,18 @@ export type OrganizationAuditAction =
   | "invitation_revoked"
   | "invitation_accepted"
   | "role_changed"
+  | "ownership_transferred"
+  | "archive_exported"
   | "member_removed"
+  | "organization_policy_changed"
+  | "task_template_created"
+  | "task_template_updated"
+  | "task_template_deleted"
+  | "two_factor_enabled"
+  | "two_factor_disabled"
+  | "two_factor_failed"
+  | "two_factor_recovery_used"
+  | "two_factor_codes_regenerated"
   | "plan_changed"
   | "subscription_canceled"
   | "subscription_expired"
@@ -1733,6 +2412,71 @@ export type OrganizationAuditPage = {
 };
 
 /**
+ * OrganizationDeletionRequest
+ *
+ * Confirmación del cierre de un despacho: su nombre exacto.
+ */
+export type OrganizationDeletionRequest = {
+  /**
+   * Confirmation
+   *
+   * El nombre del despacho, escrito tal cual, para confirmar.
+   */
+  confirmation: string;
+};
+
+/**
+ * OrganizationHealth
+ *
+ * Salud del despacho para quien lo gestiona (HU de métricas).
+ */
+export type OrganizationHealth = {
+  /**
+   * Storage Used Bytes
+   */
+  storage_used_bytes: number;
+  /**
+   * Storage Limit Bytes
+   *
+   * Null si la organización no tiene plan.
+   */
+  storage_limit_bytes: number | null;
+  /**
+   * Plan Name
+   */
+  plan_name: string | null;
+  /**
+   * Subscription Status
+   */
+  subscription_status: string | null;
+  /**
+   * Subscription Ends At
+   *
+   * Fin de la prueba, del periodo vigente o de la lectura posterior a cancelar.
+   */
+  subscription_ends_at: string | null;
+  /**
+   * Members
+   */
+  members: number;
+  /**
+   * Seats Included
+   */
+  seats_included: number;
+  /**
+   * Seats Used
+   *
+   * Miembros más invitaciones abiertas.
+   */
+  seats_used: number;
+  /**
+   * Window Days
+   */
+  window_days: number;
+  security: SecurityIndicators;
+};
+
+/**
  * OrganizationMembership
  *
  * La organización de la persona y su rol en ella.
@@ -1756,6 +2500,12 @@ export type OrganizationMembership = {
    * Rol de la persona en la organización.
    */
   role: "owner" | "admin" | "lawyer" | "assistant";
+  /**
+   * Kind
+   *
+   * Cuenta independiente o firma. En una firma el responsable dirige el despacho y no abre casos (ADR-062).
+   */
+  kind: "individual" | "firm";
 };
 
 /**
@@ -1785,6 +2535,52 @@ export type OrganizationOut = {
 };
 
 /**
+ * OrganizationPolicies
+ *
+ * Políticas vigentes del despacho, con el plazo de conservación, que es fijo.
+ */
+export type OrganizationPolicies = {
+  /**
+   * Session Days
+   *
+   * Días que dura una sesión. Solo afecta a los ingresos nuevos.
+   */
+  session_days: number;
+  /**
+   * Require Two Factor
+   *
+   * Exige el segundo factor a todo el equipo. Quien no lo tenga solo puede activarlo.
+   */
+  require_two_factor?: boolean;
+  /**
+   * Default Retention Years
+   *
+   * Años que se conserva un caso archivado desde su cierre. Es el mismo para todos los despachos y no se cambia desde la aplicación.
+   */
+  default_retention_years: number;
+};
+
+/**
+ * OrganizationPoliciesRequest
+ *
+ * Políticas del despacho que el propietario puede cambiar.
+ */
+export type OrganizationPoliciesRequest = {
+  /**
+   * Session Days
+   *
+   * Días que dura una sesión. Solo afecta a los ingresos nuevos.
+   */
+  session_days: number;
+  /**
+   * Require Two Factor
+   *
+   * Exige el segundo factor a todo el equipo. Quien no lo tenga solo puede activarlo.
+   */
+  require_two_factor?: boolean;
+};
+
+/**
  * OrganizationRenameRequest
  *
  * Nombre nuevo del despacho (API-022). Solo el propietario lo cambia.
@@ -1799,6 +2595,32 @@ export type OrganizationRenameRequest = {
 };
 
 /**
+ * OwnershipTransferRequest
+ *
+ * Dejar el despacho a cargo de otro miembro. Pide la contraseña de quien lo entrega.
+ */
+export type OwnershipTransferRequest = {
+  /**
+   * User Id
+   *
+   * El miembro que pasa a ser responsable del despacho.
+   */
+  user_id: string;
+  /**
+   * Previous Owner Role
+   *
+   * El rol con el que sigue quien entrega: administrador o abogado.
+   */
+  previous_owner_role: "admin" | "lawyer";
+  /**
+   * Password
+   *
+   * La contraseña de quien entrega el despacho.
+   */
+  password: string;
+};
+
+/**
  * PasswordResetRequested
  *
  * La misma respuesta exista o no una cuenta con ese correo (CA-HU-010-02).
@@ -1810,6 +2632,131 @@ export type PasswordResetRequested = {
    * Qué sigue.
    */
   detail: string;
+};
+
+/**
+ * PaymentSourceConfirm
+ */
+export type PaymentSourceConfirm = {
+  /**
+   * Acceptance Token
+   */
+  acceptance_token: string;
+  /**
+   * Accept Personal Auth
+   */
+  accept_personal_auth: string;
+};
+
+/**
+ * PaymentSourceOut
+ *
+ * La renovación automática del despacho: si está disponible y qué fuente tiene.
+ */
+export type PaymentSourceOut = {
+  /**
+   * Enabled
+   *
+   * Si la renovación automática está encendida.
+   */
+  enabled: boolean;
+  /**
+   * Consent Version
+   */
+  consent_version: string;
+  /**
+   * Consent Text
+   *
+   * El texto exacto que la persona acepta al vincular.
+   */
+  consent_text: string;
+  source: PaymentSourceStatusOut | null;
+};
+
+/**
+ * PaymentSourceStart
+ */
+export type PaymentSourceStart = {
+  /**
+   * Phone Number
+   *
+   * Celular Nequi de 10 dígitos.
+   */
+  phone_number: string;
+  /**
+   * Consent Version
+   *
+   * Versión del texto que se aceptó.
+   */
+  consent_version: string;
+  /**
+   * Accept Consent
+   *
+   * La casilla del consentimiento marcada.
+   */
+  accept_consent: true;
+};
+
+/**
+ * PaymentSourceStatusOut
+ */
+export type PaymentSourceStatusOut = {
+  /**
+   * Status
+   */
+  status: "pending" | "active" | "declined" | "canceled";
+  /**
+   * Phone Last4
+   */
+  phone_last4: string | null;
+  /**
+   * Linked At
+   */
+  linked_at: string | null;
+};
+
+/**
+ * PlanUpdate
+ *
+ * Los campos que la plataforma edita de un plan. Los que no se envían no cambian.
+ */
+export type PlanUpdate = {
+  /**
+   * Monthly Price Cop
+   */
+  monthly_price_cop?: number | null;
+  /**
+   * Annual Price Cop
+   */
+  annual_price_cop?: number | null;
+  /**
+   * Included Users
+   */
+  included_users?: number | null;
+  /**
+   * Extra User Price Cop
+   */
+  extra_user_price_cop?: number | null;
+  /**
+   * Is Public
+   */
+  is_public?: boolean | null;
+  /**
+   * Max Extra Users
+   */
+  max_extra_users?: number | null;
+  /**
+   * Clear Extra User Price
+   *
+   * Quita el usuario adicional: el plan ya no lo admite.
+   */
+  clear_extra_user_price?: boolean;
+  /**
+   * Clear Max Extra Users
+   *
+   * Quita el tope de adicionales: el plan admite los que pidan.
+   */
+  clear_max_extra_users?: boolean;
 };
 
 /**
@@ -1896,6 +2843,312 @@ export type PlatformBilling = {
    * Payment Events Pending
    */
   payment_events_pending: number;
+  /**
+   * Collected Year
+   */
+  collected_year: number;
+  /**
+   * Receipts Year
+   */
+  receipts_year: number;
+  /**
+   * Collected Year Cop
+   */
+  collected_year_cop: number;
+  /**
+   * Invoicing Threshold Uvt
+   */
+  invoicing_threshold_uvt: number;
+  /**
+   * Uvt Value Cop
+   */
+  uvt_value_cop: number;
+  /**
+   * Invoicing Threshold Cop
+   */
+  invoicing_threshold_cop: number;
+};
+
+/**
+ * PlatformExpiring
+ */
+export type PlatformExpiring = {
+  /**
+   * Organization Id
+   */
+  organization_id: string;
+  /**
+   * Organization Name
+   */
+  organization_name: string;
+  /**
+   * Plan Name
+   */
+  plan_name: string;
+  /**
+   * Access Source
+   */
+  access_source: string;
+  /**
+   * Ends At
+   */
+  ends_at: string;
+};
+
+/**
+ * PlatformFailedJob
+ */
+export type PlatformFailedJob = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Kind
+   */
+  kind: string;
+  /**
+   * Attempts
+   */
+  attempts: number;
+  /**
+   * Failed At
+   */
+  failed_at: string;
+  /**
+   * Error
+   *
+   * Solo el tipo de error, nunca su mensaje.
+   */
+  error: string | null;
+};
+
+/**
+ * PlatformJobKind
+ */
+export type PlatformJobKind = {
+  /**
+   * Kind
+   */
+  kind: string;
+  /**
+   * Queued
+   */
+  queued: number;
+  /**
+   * Running
+   */
+  running: number;
+  /**
+   * Failed
+   */
+  failed: number;
+  /**
+   * Done 24 Hours
+   */
+  done_24_hours: number;
+  /**
+   * Oldest Waiting At
+   */
+  oldest_waiting_at: string | null;
+};
+
+/**
+ * PlatformOperations
+ */
+export type PlatformOperations = {
+  /**
+   * Kinds
+   */
+  kinds: Array<PlatformJobKind>;
+  /**
+   * Failed
+   */
+  failed: Array<PlatformFailedJob>;
+  /**
+   * Payment Events Pending
+   */
+  payment_events_pending: number;
+  /**
+   * Oldest Payment Event At
+   */
+  oldest_payment_event_at: string | null;
+};
+
+/**
+ * PlatformOrganization
+ */
+export type PlatformOrganization = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Kind
+   */
+  kind: "individual" | "firm";
+  /**
+   * Status
+   */
+  status: string;
+  /**
+   * Owner Name
+   */
+  owner_name: string | null;
+  /**
+   * Owner Email
+   */
+  owner_email: string | null;
+  /**
+   * Members
+   */
+  members: number;
+  /**
+   * Plan Name
+   */
+  plan_name: string | null;
+  /**
+   * Subscription Status
+   */
+  subscription_status: string | null;
+  /**
+   * Access Source
+   */
+  access_source: string | null;
+  /**
+   * Billing Cycle
+   */
+  billing_cycle: string | null;
+  /**
+   * Ends At
+   */
+  ends_at: string | null;
+  /**
+   * Storage Used Bytes
+   */
+  storage_used_bytes: number;
+  /**
+   * Storage Limit Bytes
+   */
+  storage_limit_bytes: number | null;
+  /**
+   * Created At
+   */
+  created_at: string;
+};
+
+/**
+ * PlatformOrganizationPage
+ */
+export type PlatformOrganizationPage = {
+  /**
+   * Items
+   */
+  items: Array<PlatformOrganization>;
+  /**
+   * Total
+   */
+  total: number;
+  /**
+   * Next Cursor
+   */
+  next_cursor: string | null;
+};
+
+/**
+ * PlatformOverview
+ */
+export type PlatformOverview = {
+  /**
+   * Accounts Total
+   */
+  accounts_total: number;
+  /**
+   * Accounts New 7 Days
+   */
+  accounts_new_7_days: number;
+  /**
+   * Accounts New 30 Days
+   */
+  accounts_new_30_days: number;
+  /**
+   * Accounts Blocked
+   */
+  accounts_blocked: number;
+  /**
+   * Organizations Total
+   */
+  organizations_total: number;
+  /**
+   * Organizations Read Only
+   */
+  organizations_read_only: number;
+  /**
+   * Subscriptions
+   *
+   * Suscripciones por estado.
+   */
+  subscriptions: {
+    [key: string]: number;
+  };
+  /**
+   * Collected 30 Days Cop
+   */
+  collected_30_days_cop: number;
+  /**
+   * Receipts 30 Days
+   */
+  receipts_30_days: number;
+  /**
+   * Tickets Open
+   */
+  tickets_open: number;
+  /**
+   * Tickets Overdue
+   *
+   * Solicitudes abiertas con el plazo vencido.
+   */
+  tickets_overdue: number;
+  /**
+   * Tickets Due Soon
+   *
+   * Abiertas que vencen en los próximos 7 días.
+   */
+  tickets_due_soon: number;
+  /**
+   * Jobs Failed
+   */
+  jobs_failed: number;
+  /**
+   * Jobs Waiting
+   */
+  jobs_waiting: number;
+  /**
+   * Payment Events Pending
+   */
+  payment_events_pending: number;
+  /**
+   * Storage Used Bytes
+   */
+  storage_used_bytes: number;
+  /**
+   * Expiring
+   */
+  expiring: Array<PlatformExpiring>;
+  /**
+   * Recent Accounts
+   */
+  recent_accounts: Array<PlatformRecentAccount>;
+  /**
+   * Signups
+   *
+   * Cuentas nuevas en los últimos 30 días.
+   */
+  signups: Array<PlatformSignupDay>;
 };
 
 /**
@@ -1923,9 +3176,53 @@ export type PlatformPlan = {
    */
   included_users: number;
   /**
+   * Extra User Price Cop
+   */
+  extra_user_price_cop: number | null;
+  /**
+   * Max Extra Users
+   */
+  max_extra_users: number | null;
+  /**
    * Is Public
    */
   is_public: boolean;
+};
+
+/**
+ * PlatformRecentAccount
+ */
+export type PlatformRecentAccount = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Full Name
+   */
+  full_name: string;
+  /**
+   * Email
+   */
+  email: string;
+  /**
+   * Created At
+   */
+  created_at: string;
+};
+
+/**
+ * PlatformSignupDay
+ */
+export type PlatformSignupDay = {
+  /**
+   * Day
+   */
+  day: string;
+  /**
+   * Accounts
+   */
+  accounts: number;
 };
 
 /**
@@ -1980,6 +3277,334 @@ export type PlatformUserPage = {
    * Cuentas que coinciden con los filtros, sin limitar por página.
    */
   total: number;
+};
+
+/**
+ * PortalAccessList
+ */
+export type PortalAccessList = {
+  /**
+   * Items
+   */
+  items: Array<PortalAccessOut>;
+};
+
+/**
+ * PortalAccessOut
+ */
+export type PortalAccessOut = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Client Name
+   */
+  client_name: string;
+  /**
+   * Client Email
+   */
+  client_email: string;
+  /**
+   * Status
+   */
+  status: "active" | "expired" | "revoked";
+  /**
+   * Created By Name
+   */
+  created_by_name: string;
+  /**
+   * Created At
+   */
+  created_at: string;
+  /**
+   * Expires At
+   */
+  expires_at: string;
+  /**
+   * Notice Accepted At
+   */
+  notice_accepted_at: string | null;
+  /**
+   * Last Visit At
+   */
+  last_visit_at: string | null;
+};
+
+/**
+ * PortalDocumentAdminOut
+ *
+ * El mismo documento, como lo ve el despacho.
+ */
+export type PortalDocumentAdminOut = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Filename
+   */
+  filename: string;
+  /**
+   * Size Bytes
+   */
+  size_bytes: number;
+  /**
+   * Created At
+   */
+  created_at: string;
+  /**
+   * Uploaded By Name
+   */
+  uploaded_by_name: string;
+  /**
+   * Sha256
+   *
+   * Huella SHA-256 en hexadecimal.
+   */
+  sha256: string;
+};
+
+/**
+ * PortalDocumentList
+ */
+export type PortalDocumentList = {
+  /**
+   * Items
+   */
+  items: Array<PortalDocumentAdminOut>;
+};
+
+/**
+ * PortalDocumentOut
+ *
+ * Un documento que el despacho le dejó al cliente.
+ */
+export type PortalDocumentOut = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Filename
+   */
+  filename: string;
+  /**
+   * Size Bytes
+   */
+  size_bytes: number;
+  /**
+   * Created At
+   */
+  created_at: string;
+};
+
+/**
+ * PortalInbox
+ */
+export type PortalInbox = {
+  /**
+   * Items
+   */
+  items: Array<PortalInboxMessage>;
+  /**
+   * Unread Count
+   */
+  unread_count: number;
+};
+
+/**
+ * PortalInboxMessage
+ *
+ * Un mensaje de un cliente, como lo ve el despacho.
+ */
+export type PortalInboxMessage = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Client Name
+   */
+  client_name: string;
+  /**
+   * Body
+   */
+  body: string;
+  /**
+   * Created At
+   */
+  created_at: string;
+  /**
+   * Read At
+   */
+  read_at: string | null;
+};
+
+/**
+ * PortalInvite
+ */
+export type PortalInvite = {
+  /**
+   * Client Name
+   *
+   * Nombre del cliente, como lo verá en el correo.
+   */
+  client_name: string;
+  /**
+   * Client Email
+   *
+   * Correo al que llega el enlace del portal.
+   */
+  client_email: string;
+};
+
+/**
+ * PortalMessageCreate
+ */
+export type PortalMessageCreate = {
+  /**
+   * Token
+   *
+   * Token del enlace.
+   */
+  token: string;
+  /**
+   * Body
+   *
+   * Mensaje para el despacho.
+   */
+  body: string;
+};
+
+/**
+ * PortalMessageOut
+ */
+export type PortalMessageOut = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Body
+   */
+  body: string;
+  /**
+   * Created At
+   */
+  created_at: string;
+};
+
+/**
+ * PortalRenewed
+ *
+ * La misma respuesta haya o no un acceso que renovar.
+ */
+export type PortalRenewed = {
+  /**
+   * Detail
+   */
+  detail: string;
+};
+
+/**
+ * PortalTokenRequest
+ */
+export type PortalTokenRequest = {
+  /**
+   * Token
+   *
+   * Token del enlace.
+   */
+  token: string;
+};
+
+/**
+ * PortalUpdateCreate
+ */
+export type PortalUpdateCreate = {
+  /**
+   * Body
+   *
+   * Aviso para el cliente. Es lo único del caso que el portal le muestra.
+   */
+  body: string;
+};
+
+/**
+ * PortalUpdateList
+ */
+export type PortalUpdateList = {
+  /**
+   * Items
+   */
+  items: Array<PortalUpdateOut>;
+};
+
+/**
+ * PortalUpdateOut
+ */
+export type PortalUpdateOut = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Author Name
+   */
+  author_name: string;
+  /**
+   * Body
+   */
+  body: string;
+  /**
+   * Created At
+   */
+  created_at: string;
+};
+
+/**
+ * PortalView
+ *
+ * Lo que ve el cliente. Hasta que acepte el aviso de datos no recibe el caso.
+ */
+export type PortalView = {
+  /**
+   * Organization Name
+   */
+  organization_name: string;
+  /**
+   * Client Name
+   */
+  client_name: string;
+  /**
+   * Notice Accepted
+   */
+  notice_accepted: boolean;
+  /**
+   * Case Title
+   */
+  case_title: string | null;
+  /**
+   * Case Status
+   */
+  case_status: "open" | "closed" | null;
+  /**
+   * Updates
+   */
+  updates: Array<PortalUpdateOut>;
+  /**
+   * Messages
+   */
+  messages: Array<PortalMessageOut>;
+  /**
+   * Documents
+   */
+  documents: Array<PortalDocumentOut>;
+  /**
+   * Expires At
+   */
+  expires_at: string;
 };
 
 /**
@@ -2069,6 +3694,12 @@ export type PublicPlan = {
    */
   extra_user_price_cop: number | null;
   /**
+   * Max Extra Users
+   *
+   * Cuántos usuarios adicionales admite sobre los incluidos; nulo si no tiene tope o si el plan no admite adicionales.
+   */
+  max_extra_users: number | null;
+  /**
    * Storage Limit Bytes
    *
    * Almacenamiento total del plan, en bytes.
@@ -2086,6 +3717,168 @@ export type PublicPlan = {
    * Días de duración si el plan es la prueba gratuita; nulo en los demás.
    */
   trial_days: number | null;
+};
+
+/**
+ * ReceiptOut
+ *
+ * Un comprobante de pago de ALETHEIA.
+ */
+export type ReceiptOut = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Number
+   *
+   * Número del comprobante, por ejemplo CP-2026-000001.
+   */
+  number: string;
+  /**
+   * Issued At
+   */
+  issued_at: string;
+  /**
+   * Plan Name
+   */
+  plan_name: string;
+  /**
+   * Billing Cycle
+   */
+  billing_cycle: "monthly" | "annual";
+  /**
+   * Amount Cop
+   *
+   * Total pagado: el plan más los usuarios adicionales.
+   */
+  amount_cop: number;
+  /**
+   * Extra Users
+   *
+   * Usuarios adicionales cobrados en este pago.
+   */
+  extra_users: number;
+  /**
+   * Extra Users Cop
+   *
+   * Lo que sumaron los usuarios adicionales.
+   */
+  extra_users_cop: number;
+  /**
+   * Payment Method
+   *
+   * Medio con que se pagó, como lo informó Wompi.
+   */
+  payment_method: string | null;
+  /**
+   * Period Start
+   */
+  period_start: string;
+  /**
+   * Period End
+   */
+  period_end: string;
+  /**
+   * Transaction Id
+   *
+   * Identificador de la transacción en Wompi.
+   */
+  transaction_id: string;
+};
+
+/**
+ * RecoveryCancel
+ *
+ * Token del enlace de cancelación que llega por correo (API-053).
+ */
+export type RecoveryCancel = {
+  /**
+   * Token
+   *
+   * Token del enlace.
+   */
+  token: string;
+};
+
+/**
+ * RecoveryComplete
+ *
+ * Correo y contraseña de quien termina la recuperación pasada la espera (API-054).
+ */
+export type RecoveryComplete = {
+  /**
+   * Email
+   *
+   * Correo de la cuenta.
+   */
+  email: string;
+  /**
+   * Password
+   *
+   * Contraseña de la cuenta.
+   */
+  password: string;
+};
+
+/**
+ * RecoveryConfirm
+ *
+ * Token del enlace del correo y contraseña de la cuenta (API-052).
+ */
+export type RecoveryConfirm = {
+  /**
+   * Token
+   *
+   * Token del enlace.
+   */
+  token: string;
+  /**
+   * Password
+   *
+   * Contraseña de la cuenta.
+   */
+  password: string;
+};
+
+/**
+ * RecoveryRequest
+ *
+ * Correo de la cuenta que perdió el teléfono y los códigos de respaldo (API-051).
+ */
+export type RecoveryRequest = {
+  /**
+   * Email
+   *
+   * Correo de la cuenta.
+   */
+  email: string;
+};
+
+/**
+ * RecoveryRequested
+ *
+ * La misma respuesta exista o no la cuenta, tenga o no segundo factor.
+ */
+export type RecoveryRequested = {
+  /**
+   * Detail
+   *
+   * Qué sigue.
+   */
+  detail: string;
+};
+
+/**
+ * RecoveryStarted
+ */
+export type RecoveryStarted = {
+  /**
+   * Available At
+   *
+   * Primer momento en que se puede terminar la recuperación.
+   */
+  available_at: string;
 };
 
 /**
@@ -2202,6 +3995,58 @@ export type RoleChangeRequest = {
 };
 
 /**
+ * SalesInquiryAccepted
+ */
+export type SalesInquiryAccepted = {
+  /**
+   * Filing Number
+   *
+   * Radicado de la solicitud.
+   */
+  filing_number: string;
+  /**
+   * Detail
+   */
+  detail: string;
+};
+
+/**
+ * SalesInquiryCreate
+ */
+export type SalesInquiryCreate = {
+  /**
+   * Name
+   *
+   * Nombre de quien escribe.
+   */
+  name: string;
+  /**
+   * Organization
+   *
+   * Firma, oficina o entidad.
+   */
+  organization: string;
+  /**
+   * Email
+   *
+   * Correo al que se responde la cotización.
+   */
+  email: string;
+  /**
+   * Users
+   *
+   * Número aproximado de usuarios.
+   */
+  users: number;
+  /**
+   * Message
+   *
+   * Cómo trabaja el despacho, si quiere contarlo.
+   */
+  message?: string | null;
+};
+
+/**
  * SeatsOut
  *
  * Cupo de usuarios del plan (RN-012).
@@ -2210,7 +4055,7 @@ export type SeatsOut = {
   /**
    * Used
    *
-   * Miembros más invitaciones abiertas.
+   * Miembros que ocupan cupo más invitaciones abiertas. En una firma el responsable no ocupa cupo.
    */
   used: number;
   /**
@@ -2226,6 +4071,12 @@ export type SeatsOut = {
    */
   extra_user_price_cop: number | null;
   /**
+   * Limit
+   *
+   * Cuántas personas caben como máximo, con los adicionales que admite el plan; null si no hay límite.
+   */
+  limit: number | null;
+  /**
    * Full
    *
    * Si ya no cabe nadie más sin cambiar de plan.
@@ -2240,9 +4091,160 @@ export type SeatsOut = {
 };
 
 /**
+ * SecurityIndicators
+ *
+ * Conteos de eventos de seguridad de la ventana de la respuesta.
+ */
+export type SecurityIndicators = {
+  /**
+   * Logins
+   */
+  logins: number;
+  /**
+   * Failed Logins
+   */
+  failed_logins: number;
+  /**
+   * Sessions Revoked
+   */
+  sessions_revoked: number;
+  /**
+   * Role Changes
+   */
+  role_changes: number;
+  /**
+   * Invitations
+   */
+  invitations: number;
+};
+
+/**
+ * ShareLinkCreate
+ */
+export type ShareLinkCreate = {
+  /**
+   * Expires In Hours
+   *
+   * Horas de vigencia del enlace, hasta 30 días.
+   */
+  expires_in_hours?: number;
+  /**
+   * Label
+   *
+   * Nota para quien administra, por ejemplo a quién se le envió.
+   */
+  label?: string | null;
+};
+
+/**
+ * ShareLinkCreated
+ */
+export type ShareLinkCreated = {
+  link: ShareLinkOut;
+  /**
+   * Url
+   *
+   * El enlace completo. Se muestra una sola vez.
+   */
+  url: string;
+};
+
+/**
+ * ShareLinkList
+ */
+export type ShareLinkList = {
+  /**
+   * Items
+   */
+  items: Array<ShareLinkOut>;
+};
+
+/**
+ * ShareLinkOut
+ */
+export type ShareLinkOut = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Label
+   */
+  label: string | null;
+  /**
+   * Created By Name
+   */
+  created_by_name: string;
+  /**
+   * Created At
+   */
+  created_at: string;
+  /**
+   * Expires At
+   */
+  expires_at: string;
+  /**
+   * Revoked At
+   */
+  revoked_at: string | null;
+  /**
+   * Status
+   */
+  status: "active" | "expired" | "revoked";
+  /**
+   * Download Count
+   */
+  download_count: number;
+  /**
+   * Last Downloaded At
+   */
+  last_downloaded_at: string | null;
+};
+
+/**
+ * SharedEvidenceInfo
+ */
+export type SharedEvidenceInfo = {
+  /**
+   * Filename
+   */
+  filename: string;
+  /**
+   * Size Bytes
+   */
+  size_bytes: number;
+  /**
+   * Sha256
+   *
+   * Huella SHA-256 en hexadecimal, para comprobar el archivo.
+   */
+  sha256: string;
+  /**
+   * Expires At
+   */
+  expires_at: string;
+};
+
+/**
+ * SharedEvidenceRequest
+ */
+export type SharedEvidenceRequest = {
+  /**
+   * Token
+   */
+  token: string;
+};
+
+/**
  * SupportTicketCreate
  */
 export type SupportTicketCreate = {
+  /**
+   * Category
+   *
+   * support: ayuda con el servicio; data_query: consulta sobre datos personales; data_claim: corregir, actualizar o suprimir datos; consumer: petición, queja o reclamo de consumidor; refund: devolución de un pago. Las cotizaciones (sales) llegan por POST /sales-inquiries.
+   */
+  category?: "support" | "data_query" | "data_claim" | "consumer" | "refund";
   /**
    * Subject
    */
@@ -2262,6 +4264,17 @@ export type SupportTicketOut = {
    */
   id: string;
   /**
+   * Filing Number
+   *
+   * Radicado con el que se consulta la solicitud.
+   */
+  filing_number: string;
+  /**
+   * Category
+   */
+  category:
+    "support" | "data_query" | "data_claim" | "consumer" | "refund" | "sales";
+  /**
    * Subject
    */
   subject: string;
@@ -2273,6 +4286,12 @@ export type SupportTicketOut = {
    * Status
    */
   status: "open" | "closed";
+  /**
+   * Due On
+   *
+   * Último día para responder, hora de Colombia.
+   */
+  due_on: string;
   /**
    * Created At
    */
@@ -2286,9 +4305,21 @@ export type SupportTicketOut = {
    */
   closed_at: string | null;
   /**
+   * Deletable On
+   *
+   * Desde qué día la plataforma puede eliminarla: al resolverse si es de soporte o comercial; tres años después de cerrada si es de datos personales, consumidor o reembolso.
+   */
+  deletable_on?: string | null;
+  /**
    * User Email
    */
   user_email?: string | null;
+  /**
+   * Contact Name
+   *
+   * Nombre de quien pidió la cotización, si no tiene cuenta.
+   */
+  contact_name?: string | null;
 };
 
 /**
@@ -2313,6 +4344,20 @@ export type SupportTicketStatusChange = {
    * Status
    */
   status: "open" | "closed";
+};
+
+/**
+ * TaskCalendarOut
+ */
+export type TaskCalendarOut = {
+  /**
+   * Items
+   */
+  items: Array<TaskInboxItem>;
+  /**
+   * Truncated
+   */
+  truncated: boolean;
 };
 
 /**
@@ -2401,6 +4446,158 @@ export type TaskInboxOut = {
    * Due Soon
    */
   due_soon: number;
+};
+
+/**
+ * TaskTemplateCreate
+ */
+export type TaskTemplateCreate = {
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Items
+   */
+  items: Array<TaskTemplateItemIn>;
+};
+
+/**
+ * TaskTemplateItemIn
+ */
+export type TaskTemplateItemIn = {
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Description
+   */
+  description?: string | null;
+  /**
+   * Priority
+   */
+  priority?: "low" | "normal" | "high" | "urgent";
+  /**
+   * Due Days
+   *
+   * Días de plazo desde que se aplica la plantilla; null si no lleva plazo.
+   */
+  due_days?: number | null;
+};
+
+/**
+ * TaskTemplateItemOut
+ */
+export type TaskTemplateItemOut = {
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Description
+   */
+  description: string | null;
+  /**
+   * Priority
+   */
+  priority: "low" | "normal" | "high" | "urgent";
+  /**
+   * Due Days
+   */
+  due_days: number | null;
+};
+
+/**
+ * TaskTemplateList
+ */
+export type TaskTemplateList = {
+  /**
+   * Items
+   */
+  items: Array<TaskTemplateOut>;
+};
+
+/**
+ * TaskTemplateOut
+ */
+export type TaskTemplateOut = {
+  /**
+   * Id
+   */
+  id: string;
+  /**
+   * Name
+   */
+  name: string;
+  /**
+   * Created At
+   */
+  created_at: string;
+  /**
+   * Items
+   */
+  items: Array<TaskTemplateItemOut>;
+};
+
+/**
+ * TwoFactorCode
+ */
+export type TwoFactorCode = {
+  /**
+   * Code
+   *
+   * Código de 6 dígitos de la aplicación o un código de respaldo.
+   */
+  code: string;
+};
+
+/**
+ * TwoFactorEnabled
+ */
+export type TwoFactorEnabled = {
+  /**
+   * Recovery Codes
+   *
+   * Códigos de respaldo de un solo uso. Se muestran esta única vez.
+   */
+  recovery_codes: Array<string>;
+};
+
+/**
+ * TwoFactorSetup
+ *
+ * Lo que necesita la aplicación de autenticación: el secreto y el enlace otpauth.
+ */
+export type TwoFactorSetup = {
+  /**
+   * Secret
+   *
+   * Secreto en base32, para escribirlo a mano.
+   */
+  secret: string;
+  /**
+   * Uri
+   *
+   * Enlace otpauth:// que una aplicación de autenticación abre.
+   */
+  uri: string;
+};
+
+/**
+ * TwoFactorStatus
+ */
+export type TwoFactorStatus = {
+  /**
+   * Enabled
+   */
+  enabled: boolean;
+  /**
+   * Recovery Codes Remaining
+   *
+   * Códigos de respaldo que todavía no se han usado.
+   */
+  recovery_codes_remaining: number;
 };
 
 /**
@@ -2520,6 +4717,121 @@ export type VerifyEmailRequest = {
 };
 
 /**
+ * VitalSummaryRow
+ */
+export type VitalSummaryRow = {
+  /**
+   * Version
+   */
+  version: string;
+  /**
+   * Device
+   */
+  device: "movil" | "escritorio";
+  /**
+   * Metric
+   */
+  metric: "LCP" | "INP" | "CLS" | "FCP" | "TTFB";
+  /**
+   * Samples
+   *
+   * Cuántas medidas entraron en el cálculo.
+   */
+  samples: number;
+  /**
+   * P75
+   *
+   * Percentil 75: lo que Google usa para valorar cada métrica.
+   */
+  p75: number;
+  /**
+   * Good Share
+   *
+   * Parte de las medidas dentro del umbral bueno, de 0 a 1.
+   */
+  good_share: number;
+  /**
+   * Rating
+   *
+   * Valoración del p75 contra los umbrales de Core Web Vitals.
+   */
+  rating: "good" | "needs-improvement" | "poor";
+};
+
+/**
+ * VitalValue
+ */
+export type VitalValue = {
+  /**
+   * Name
+   */
+  name: "LCP" | "INP" | "CLS" | "FCP" | "TTFB";
+  /**
+   * Value
+   *
+   * Milisegundos; en CLS, el puntaje sin unidad.
+   */
+  value: number;
+};
+
+/**
+ * VitalsReport
+ *
+ * Lo que entrega una visita al terminar. Nada de esto identifica a una persona.
+ */
+export type VitalsReport = {
+  /**
+   * Page
+   *
+   * Grupo de la página medida, nunca su dirección.
+   */
+  page:
+    | "inicio"
+    | "precios"
+    | "ingreso"
+    | "documentacion"
+    | "legal"
+    | "espacio"
+    | "otra";
+  /**
+   * Device
+   *
+   * Según el ancho de la pantalla.
+   */
+  device: "movil" | "escritorio";
+  /**
+   * Connection
+   *
+   * Tipo efectivo de conexión, si el navegador lo informa.
+   */
+  connection?: "slow-2g" | "2g" | "3g" | "4g" | null;
+  /**
+   * Metrics
+   *
+   * Una medida por métrica, como máximo.
+   */
+  metrics: Array<VitalValue>;
+};
+
+/**
+ * VitalsSummary
+ */
+export type VitalsSummary = {
+  /**
+   * Days
+   */
+  days: number;
+  /**
+   * Total Samples
+   */
+  total_samples: number;
+  /**
+   * Rows
+   */
+  rows: Array<VitalSummaryRow>;
+};
+
+/**
  * WompiTermsOut
  *
  * Los dos contratos que Wompi exige aceptar; el cliente debe mostrarlos y solo mandar
@@ -2604,6 +4916,23 @@ export type ListPlansResponses = {
 
 export type ListPlansResponse = ListPlansResponses[keyof ListPlansResponses];
 
+export type CaptchaChallengeData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/captcha";
+};
+
+export type CaptchaChallengeResponses = {
+  /**
+   * Successful Response
+   */
+  200: CaptchaChallenge;
+};
+
+export type CaptchaChallengeResponse =
+  CaptchaChallengeResponses[keyof CaptchaChallengeResponses];
+
 export type GoogleStatusData = {
   body?: never;
   path?: never;
@@ -2628,7 +4957,45 @@ export type GoogleLoginStartData = {
   url: "/api/v1/auth/google/login";
 };
 
+export type GoogleLoginStartErrors = {
+  /**
+   * El acceso con Google no está configurado en este despliegue.
+   */
+  503: Problem;
+};
+
+export type GoogleLoginStartError =
+  GoogleLoginStartErrors[keyof GoogleLoginStartErrors];
+
 export type GoogleLoginStartResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type GoogleRegisterStartData = {
+  body: GoogleRegisterRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/google/register";
+};
+
+export type GoogleRegisterStartErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * El acceso con Google no está configurado en este despliegue.
+   */
+  503: Problem;
+};
+
+export type GoogleRegisterStartError =
+  GoogleRegisterStartErrors[keyof GoogleRegisterStartErrors];
+
+export type GoogleRegisterStartResponses = {
   /**
    * Successful Response
    */
@@ -2641,6 +5008,16 @@ export type GoogleLinkStartData = {
   query?: never;
   url: "/api/v1/auth/google/link";
 };
+
+export type GoogleLinkStartErrors = {
+  /**
+   * El acceso con Google no está configurado en este despliegue.
+   */
+  503: Problem;
+};
+
+export type GoogleLinkStartError =
+  GoogleLinkStartErrors[keyof GoogleLinkStartErrors];
 
 export type GoogleLinkStartResponses = {
   /**
@@ -2674,6 +5051,10 @@ export type GoogleCallbackErrors = {
    * La solicitud tiene datos inválidos.
    */
   422: ValidationProblem;
+  /**
+   * El acceso con Google no está configurado en este despliegue.
+   */
+  503: Problem;
 };
 
 export type GoogleCallbackError =
@@ -2688,6 +5069,14 @@ export type GoogleCallbackResponses = {
 
 export type RegisterAccountData = {
   body: RegisterRequest;
+  headers?: {
+    /**
+     * X-Aletheia-Captcha
+     *
+     * Solución del reto de GET /auth/captcha, en JSON y Base64.
+     */
+    "X-Aletheia-Captcha"?: string | null;
+  };
   path?: never;
   query?: never;
   url: "/api/v1/auth/register";
@@ -2723,6 +5112,14 @@ export type RegisterAccountResponse =
 
 export type ResendVerificationData = {
   body: ResendVerificationRequest;
+  headers?: {
+    /**
+     * X-Aletheia-Captcha
+     *
+     * Solución del reto de GET /auth/captcha, en JSON y Base64.
+     */
+    "X-Aletheia-Captcha"?: string | null;
+  };
   path?: never;
   query?: never;
   url: "/api/v1/auth/verify-email/resend";
@@ -2788,6 +5185,14 @@ export type VerifyEmailResponse =
 
 export type SignInData = {
   body: LoginRequest;
+  headers?: {
+    /**
+     * X-Aletheia-Captcha
+     *
+     * Solución del reto de GET /auth/captcha, en JSON y Base64.
+     */
+    "X-Aletheia-Captcha"?: string | null;
+  };
   path?: never;
   query?: never;
   url: "/api/v1/auth/login";
@@ -2816,12 +5221,51 @@ export type SignInError = SignInErrors[keyof SignInErrors];
 
 export type SignInResponses = {
   /**
+   * La contraseña es correcta y la cuenta exige un segundo paso: llega la cookie del desafío y falta el código.
+   */
+  202: LoginChallenge;
+  /**
    * Sesión abierta: llegan las cookies de acceso y de renovación.
    */
   204: void;
 };
 
 export type SignInResponse = SignInResponses[keyof SignInResponses];
+
+export type SignInSecondFactorData = {
+  body: TwoFactorCode;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/login/two-factor";
+};
+
+export type SignInSecondFactorErrors = {
+  /**
+   * El desafío venció o el código no coincide.
+   */
+  401: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiados códigos errados.
+   */
+  429: Problem;
+};
+
+export type SignInSecondFactorError =
+  SignInSecondFactorErrors[keyof SignInSecondFactorErrors];
+
+export type SignInSecondFactorResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type SignInSecondFactorResponse =
+  SignInSecondFactorResponses[keyof SignInSecondFactorResponses];
 
 export type RefreshSessionData = {
   body?: never;
@@ -2916,6 +5360,14 @@ export type SignOutEverywhereResponse =
 
 export type ForgotPasswordData = {
   body: ForgotPasswordRequest;
+  headers?: {
+    /**
+     * X-Aletheia-Captcha
+     *
+     * Solución del reto de GET /auth/captcha, en JSON y Base64.
+     */
+    "X-Aletheia-Captcha"?: string | null;
+  };
   path?: never;
   query?: never;
   url: "/api/v1/auth/password/forgot";
@@ -3281,6 +5733,45 @@ export type ChangeMemberRoleResponses = {
 export type ChangeMemberRoleResponse =
   ChangeMemberRoleResponses[keyof ChangeMemberRoleResponses];
 
+export type TransferOwnershipData = {
+  body: OwnershipTransferRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/organization/ownership-transfer";
+};
+
+export type TransferOwnershipErrors = {
+  /**
+   * La contraseña no coincide.
+   */
+  400: Problem;
+  /**
+   * No hay una sesión válida.
+   */
+  401: Problem;
+  /**
+   * Esa persona no es miembro.
+   */
+  404: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type TransferOwnershipError =
+  TransferOwnershipErrors[keyof TransferOwnershipErrors];
+
+export type TransferOwnershipResponses = {
+  /**
+   * Successful Response
+   */
+  200: MemberOut;
+};
+
+export type TransferOwnershipResponse =
+  TransferOwnershipResponses[keyof TransferOwnershipResponses];
+
 export type ListInvitationsData = {
   body?: never;
   path?: never;
@@ -3416,6 +5907,66 @@ export type RevokeInvitationResponses = {
 export type RevokeInvitationResponse =
   RevokeInvitationResponses[keyof RevokeInvitationResponses];
 
+export type OrganizationAuditExportData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Action
+     *
+     * Acción de seguridad exacta.
+     */
+    action?: OrganizationAuditAction | null;
+    /**
+     * Actor
+     *
+     * Persona que originó el evento.
+     */
+    actor?: string | null;
+    /**
+     * Created From
+     *
+     * Inicio inclusivo del periodo, con zona horaria.
+     */
+    created_from?: string | null;
+    /**
+     * Created To
+     *
+     * Fin exclusivo del periodo, con zona horaria.
+     */
+    created_to?: string | null;
+  };
+  url: "/api/v1/organization/audit/export";
+};
+
+export type OrganizationAuditExportErrors = {
+  /**
+   * No hay una sesión válida.
+   */
+  401: Problem;
+  /**
+   * No es propietario ni administrador.
+   */
+  403: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type OrganizationAuditExportError =
+  OrganizationAuditExportErrors[keyof OrganizationAuditExportErrors];
+
+export type OrganizationAuditExportResponses = {
+  /**
+   * CSV.
+   */
+  200: string;
+};
+
+export type OrganizationAuditExportResponse =
+  OrganizationAuditExportResponses[keyof OrganizationAuditExportResponses];
+
 export type OrganizationAuditPageData = {
   body?: never;
   path?: never;
@@ -3486,6 +6037,101 @@ export type OrganizationAuditPageResponses = {
 export type OrganizationAuditPageResponse =
   OrganizationAuditPageResponses[keyof OrganizationAuditPageResponses];
 
+export type OrganizationHealthData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/organization/health";
+};
+
+export type OrganizationHealthErrors = {
+  /**
+   * No hay una sesión válida.
+   */
+  401: Problem;
+  /**
+   * No es propietario ni administrador.
+   */
+  403: Problem;
+};
+
+export type OrganizationHealthError =
+  OrganizationHealthErrors[keyof OrganizationHealthErrors];
+
+export type OrganizationHealthResponses = {
+  /**
+   * Successful Response
+   */
+  200: OrganizationHealth;
+};
+
+export type OrganizationHealthResponse =
+  OrganizationHealthResponses[keyof OrganizationHealthResponses];
+
+export type GetPoliciesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/organization/policies";
+};
+
+export type GetPoliciesErrors = {
+  /**
+   * No hay una sesión válida.
+   */
+  401: Problem;
+  /**
+   * No es propietario ni administrador.
+   */
+  403: Problem;
+};
+
+export type GetPoliciesError = GetPoliciesErrors[keyof GetPoliciesErrors];
+
+export type GetPoliciesResponses = {
+  /**
+   * Successful Response
+   */
+  200: OrganizationPolicies;
+};
+
+export type GetPoliciesResponse =
+  GetPoliciesResponses[keyof GetPoliciesResponses];
+
+export type PutPoliciesData = {
+  body: OrganizationPoliciesRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/organization/policies";
+};
+
+export type PutPoliciesErrors = {
+  /**
+   * No hay una sesión válida.
+   */
+  401: Problem;
+  /**
+   * No es propietario ni administrador.
+   */
+  403: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type PutPoliciesError = PutPoliciesErrors[keyof PutPoliciesErrors];
+
+export type PutPoliciesResponses = {
+  /**
+   * Successful Response
+   */
+  200: OrganizationPolicies;
+};
+
+export type PutPoliciesResponse =
+  PutPoliciesResponses[keyof PutPoliciesResponses];
+
 export type PreviewInvitationData = {
   body: InvitationTokenRequest;
   path?: never;
@@ -3537,6 +6183,10 @@ export type AcceptInvitationErrors = {
    * La cuenta existe y la contraseña no coincide.
    */
   401: Problem;
+  /**
+   * Falta el segundo factor o el código no es válido.
+   */
+  403: Problem;
   /**
    * El correo ya pertenece a una organización, la organización está en solo lectura o los textos legales cambiaron.
    */
@@ -3811,6 +6461,102 @@ export type ReadEvidenceResponses = {
 export type ReadEvidenceResponse =
   ReadEvidenceResponses[keyof ReadEvidenceResponses];
 
+export type DownloadEvidenceTimestampData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+    /**
+     * Evidence Id
+     */
+    evidence_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/evidences/{evidence_id}/timestamp";
+};
+
+export type DownloadEvidenceTimestampErrors = {
+  /**
+   * No hay una sesión válida.
+   */
+  401: Problem;
+  /**
+   * La evidencia no existe, no es del caso o no tiene sello todavía.
+   */
+  404: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type DownloadEvidenceTimestampError =
+  DownloadEvidenceTimestampErrors[keyof DownloadEvidenceTimestampErrors];
+
+export type DownloadEvidenceTimestampResponses = {
+  /**
+   * Respuesta RFC 3161 de la autoridad de sellado (.tsr).
+   */
+  200: Blob | File;
+};
+
+export type DownloadEvidenceTimestampResponse =
+  DownloadEvidenceTimestampResponses[keyof DownloadEvidenceTimestampResponses];
+
+export type RetryEvidenceTimestampData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+    /**
+     * Evidence Id
+     */
+    evidence_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/evidences/{evidence_id}/timestamp/retry";
+};
+
+export type RetryEvidenceTimestampErrors = {
+  /**
+   * No hay una sesión válida.
+   */
+  401: Problem;
+  /**
+   * El rol no puede subir evidencia.
+   */
+  403: Problem;
+  /**
+   * La evidencia no existe o no es del caso.
+   */
+  404: Problem;
+  /**
+   * El sello no falló: está pendiente o ya se obtuvo.
+   */
+  409: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type RetryEvidenceTimestampError =
+  RetryEvidenceTimestampErrors[keyof RetryEvidenceTimestampErrors];
+
+export type RetryEvidenceTimestampResponses = {
+  /**
+   * Successful Response
+   */
+  202: EvidenceStampRetryOut;
+};
+
+export type RetryEvidenceTimestampResponse =
+  RetryEvidenceTimestampResponses[keyof RetryEvidenceTimestampResponses];
+
 export type ListCasesData = {
   body?: never;
   path?: never;
@@ -3836,7 +6582,7 @@ export type ListCasesData = {
     /**
      * Search
      *
-     * Título, radicado, referencia interna o despacho.
+     * Título, radicado, referencia interna, despacho, nombre de un archivo o el comienzo de su huella SHA-256.
      */
     search?: string | null;
     /**
@@ -3873,6 +6619,21 @@ export type ListCasesData = {
      * Conservación vencida para revisión o todavía vigente.
      */
     retention_review?: "due" | "upcoming" | null;
+    /**
+     * Practice Area
+     *
+     * Especialidad del caso.
+     */
+    practice_area?:
+      | "civil"
+      | "commercial"
+      | "family"
+      | "labor"
+      | "criminal"
+      | "administrative"
+      | "constitutional"
+      | "other"
+      | null;
   };
   url: "/api/v1/cases";
 };
@@ -4023,6 +6784,54 @@ export type CloseCaseResponses = {
 };
 
 export type CloseCaseResponse = CloseCaseResponses[keyof CloseCaseResponses];
+
+export type RequestCaseDeletionData = {
+  body: CaseDeletionRequest;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/deletion";
+};
+
+export type RequestCaseDeletionErrors = {
+  /**
+   * No hay una sesión válida.
+   */
+  401: Problem;
+  /**
+   * Solo dueños y administradores eliminan casos.
+   */
+  403: Problem;
+  /**
+   * El caso no existe o la persona no pertenece a él.
+   */
+  404: Problem;
+  /**
+   * El caso no está cerrado, tiene un bloqueo jurídico o su conservación no terminó.
+   */
+  409: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type RequestCaseDeletionError =
+  RequestCaseDeletionErrors[keyof RequestCaseDeletionErrors];
+
+export type RequestCaseDeletionResponses = {
+  /**
+   * Successful Response
+   */
+  202: CaseDeletionAccepted;
+};
+
+export type RequestCaseDeletionResponse =
+  RequestCaseDeletionResponses[keyof RequestCaseDeletionResponses];
 
 export type ReopenCaseData = {
   body?: never;
@@ -4308,6 +7117,168 @@ export type DownloadEvidenceResponses = {
   200: unknown;
 };
 
+export type ArchiveSummaryData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Search
+     *
+     * Título, radicado, referencia interna, despacho, nombre de un archivo o el comienzo de su huella SHA-256.
+     */
+    search?: string | null;
+    /**
+     * Closed From
+     *
+     * Fecha inicial de cierre en Colombia.
+     */
+    closed_from?: string | null;
+    /**
+     * Closed To
+     *
+     * Fecha final de cierre en Colombia.
+     */
+    closed_to?: string | null;
+    /**
+     * Retention Basis
+     *
+     * Fundamento de conservación.
+     */
+    retention_basis?:
+      | "organization_policy"
+      | "legal_or_contractual_duty"
+      | "litigation_hold"
+      | null;
+    /**
+     * Legal Hold
+     *
+     * Si el caso tiene bloqueo jurídico.
+     */
+    legal_hold?: boolean | null;
+    /**
+     * Retention Review
+     *
+     * Conservación vencida para revisión o todavía vigente.
+     */
+    retention_review?: "due" | "upcoming" | null;
+    /**
+     * Practice Area
+     *
+     * Especialidad del caso.
+     */
+    practice_area?:
+      | "civil"
+      | "commercial"
+      | "family"
+      | "labor"
+      | "criminal"
+      | "administrative"
+      | "constitutional"
+      | "other"
+      | null;
+  };
+  url: "/api/v1/archive/summary";
+};
+
+export type ArchiveSummaryErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ArchiveSummaryError =
+  ArchiveSummaryErrors[keyof ArchiveSummaryErrors];
+
+export type ArchiveSummaryResponses = {
+  /**
+   * Successful Response
+   */
+  200: ArchiveSummaryOut;
+};
+
+export type ArchiveSummaryResponse =
+  ArchiveSummaryResponses[keyof ArchiveSummaryResponses];
+
+export type ArchiveExportData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Search
+     *
+     * Título, radicado, referencia interna, despacho, nombre de un archivo o el comienzo de su huella SHA-256.
+     */
+    search?: string | null;
+    /**
+     * Closed From
+     *
+     * Fecha inicial de cierre en Colombia.
+     */
+    closed_from?: string | null;
+    /**
+     * Closed To
+     *
+     * Fecha final de cierre en Colombia.
+     */
+    closed_to?: string | null;
+    /**
+     * Retention Basis
+     *
+     * Fundamento de conservación.
+     */
+    retention_basis?:
+      | "organization_policy"
+      | "legal_or_contractual_duty"
+      | "litigation_hold"
+      | null;
+    /**
+     * Legal Hold
+     *
+     * Si el caso tiene bloqueo jurídico.
+     */
+    legal_hold?: boolean | null;
+    /**
+     * Retention Review
+     *
+     * Conservación vencida para revisión o todavía vigente.
+     */
+    retention_review?: "due" | "upcoming" | null;
+    /**
+     * Practice Area
+     *
+     * Especialidad del caso.
+     */
+    practice_area?:
+      | "civil"
+      | "commercial"
+      | "family"
+      | "labor"
+      | "criminal"
+      | "administrative"
+      | "constitutional"
+      | "other"
+      | null;
+  };
+  url: "/api/v1/archive/export";
+};
+
+export type ArchiveExportErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ArchiveExportError = ArchiveExportErrors[keyof ArchiveExportErrors];
+
+export type ArchiveExportResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
 export type ListCaseTasksData = {
   body?: never;
   path: {
@@ -4428,6 +7399,659 @@ export type UpdateCaseTaskStatusResponses = {
 export type UpdateCaseTaskStatusResponse =
   UpdateCaseTaskStatusResponses[keyof UpdateCaseTaskStatusResponses];
 
+export type ListCaseNotesData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: {
+    /**
+     * Cursor
+     */
+    cursor?: string | null;
+    /**
+     * Limit
+     */
+    limit?: number;
+  };
+  url: "/api/v1/cases/{case_id}/notes";
+};
+
+export type ListCaseNotesErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ListCaseNotesError = ListCaseNotesErrors[keyof ListCaseNotesErrors];
+
+export type ListCaseNotesResponses = {
+  /**
+   * Successful Response
+   */
+  200: CaseNotePage;
+};
+
+export type ListCaseNotesResponse =
+  ListCaseNotesResponses[keyof ListCaseNotesResponses];
+
+export type CreateCaseNoteData = {
+  body: CaseNoteCreate;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/notes";
+};
+
+export type CreateCaseNoteErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type CreateCaseNoteError =
+  CreateCaseNoteErrors[keyof CreateCaseNoteErrors];
+
+export type CreateCaseNoteResponses = {
+  /**
+   * Successful Response
+   */
+  201: CaseNoteOut;
+};
+
+export type CreateCaseNoteResponse =
+  CreateCaseNoteResponses[keyof CreateCaseNoteResponses];
+
+export type ListTaskTemplatesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/task-templates";
+};
+
+export type ListTaskTemplatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: TaskTemplateList;
+};
+
+export type ListTaskTemplatesResponse =
+  ListTaskTemplatesResponses[keyof ListTaskTemplatesResponses];
+
+export type CreateTaskTemplateData = {
+  body: TaskTemplateCreate;
+  path?: never;
+  query?: never;
+  url: "/api/v1/task-templates";
+};
+
+export type CreateTaskTemplateErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type CreateTaskTemplateError =
+  CreateTaskTemplateErrors[keyof CreateTaskTemplateErrors];
+
+export type CreateTaskTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  201: TaskTemplateOut;
+};
+
+export type CreateTaskTemplateResponse =
+  CreateTaskTemplateResponses[keyof CreateTaskTemplateResponses];
+
+export type DeleteTaskTemplateData = {
+  body?: never;
+  path: {
+    /**
+     * Template Id
+     */
+    template_id: string;
+  };
+  query?: never;
+  url: "/api/v1/task-templates/{template_id}";
+};
+
+export type DeleteTaskTemplateErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type DeleteTaskTemplateError =
+  DeleteTaskTemplateErrors[keyof DeleteTaskTemplateErrors];
+
+export type DeleteTaskTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DeleteTaskTemplateResponse =
+  DeleteTaskTemplateResponses[keyof DeleteTaskTemplateResponses];
+
+export type UpdateTaskTemplateData = {
+  body: TaskTemplateCreate;
+  path: {
+    /**
+     * Template Id
+     */
+    template_id: string;
+  };
+  query?: never;
+  url: "/api/v1/task-templates/{template_id}";
+};
+
+export type UpdateTaskTemplateErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type UpdateTaskTemplateError =
+  UpdateTaskTemplateErrors[keyof UpdateTaskTemplateErrors];
+
+export type UpdateTaskTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  200: TaskTemplateOut;
+};
+
+export type UpdateTaskTemplateResponse =
+  UpdateTaskTemplateResponses[keyof UpdateTaskTemplateResponses];
+
+export type ApplyTaskTemplateData = {
+  body: ApplyTaskTemplate;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/tasks/from-template";
+};
+
+export type ApplyTaskTemplateErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ApplyTaskTemplateError =
+  ApplyTaskTemplateErrors[keyof ApplyTaskTemplateErrors];
+
+export type ApplyTaskTemplateResponses = {
+  /**
+   * Successful Response
+   */
+  201: AppliedTaskTemplate;
+};
+
+export type ApplyTaskTemplateResponse =
+  ApplyTaskTemplateResponses[keyof ApplyTaskTemplateResponses];
+
+export type TwoFactorStatusData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/account/two-factor";
+};
+
+export type TwoFactorStatusResponses = {
+  /**
+   * Successful Response
+   */
+  200: TwoFactorStatus;
+};
+
+export type TwoFactorStatusResponse =
+  TwoFactorStatusResponses[keyof TwoFactorStatusResponses];
+
+export type TwoFactorSetupData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/account/two-factor/setup";
+};
+
+export type TwoFactorSetupResponses = {
+  /**
+   * Successful Response
+   */
+  200: TwoFactorSetup;
+};
+
+export type TwoFactorSetupResponse =
+  TwoFactorSetupResponses[keyof TwoFactorSetupResponses];
+
+export type TwoFactorEnableData = {
+  body: TwoFactorCode;
+  path?: never;
+  query?: never;
+  url: "/api/v1/account/two-factor/enable";
+};
+
+export type TwoFactorEnableErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type TwoFactorEnableError =
+  TwoFactorEnableErrors[keyof TwoFactorEnableErrors];
+
+export type TwoFactorEnableResponses = {
+  /**
+   * Successful Response
+   */
+  200: TwoFactorEnabled;
+};
+
+export type TwoFactorEnableResponse =
+  TwoFactorEnableResponses[keyof TwoFactorEnableResponses];
+
+export type TwoFactorDisableData = {
+  body: TwoFactorCode;
+  path?: never;
+  query?: never;
+  url: "/api/v1/account/two-factor/disable";
+};
+
+export type TwoFactorDisableErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type TwoFactorDisableError =
+  TwoFactorDisableErrors[keyof TwoFactorDisableErrors];
+
+export type TwoFactorDisableResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type TwoFactorDisableResponse =
+  TwoFactorDisableResponses[keyof TwoFactorDisableResponses];
+
+export type TwoFactorRecoveryCodesData = {
+  body: TwoFactorCode;
+  path?: never;
+  query?: never;
+  url: "/api/v1/account/two-factor/recovery-codes";
+};
+
+export type TwoFactorRecoveryCodesErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type TwoFactorRecoveryCodesError =
+  TwoFactorRecoveryCodesErrors[keyof TwoFactorRecoveryCodesErrors];
+
+export type TwoFactorRecoveryCodesResponses = {
+  /**
+   * Successful Response
+   */
+  200: TwoFactorEnabled;
+};
+
+export type TwoFactorRecoveryCodesResponse =
+  TwoFactorRecoveryCodesResponses[keyof TwoFactorRecoveryCodesResponses];
+
+export type RequestRecoveryData = {
+  body: RecoveryRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/two-factor-recovery";
+};
+
+export type RequestRecoveryErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiadas solicitudes.
+   */
+  429: Problem;
+};
+
+export type RequestRecoveryError =
+  RequestRecoveryErrors[keyof RequestRecoveryErrors];
+
+export type RequestRecoveryResponses = {
+  /**
+   * Successful Response
+   */
+  202: RecoveryRequested;
+};
+
+export type RequestRecoveryResponse =
+  RequestRecoveryResponses[keyof RequestRecoveryResponses];
+
+export type ConfirmRecoveryData = {
+  body: RecoveryConfirm;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/two-factor-recovery/confirm";
+};
+
+export type ConfirmRecoveryErrors = {
+  /**
+   * El enlace no es válido o ya venció.
+   */
+  400: Problem;
+  /**
+   * La contraseña no coincide.
+   */
+  401: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiados intentos.
+   */
+  429: Problem;
+};
+
+export type ConfirmRecoveryError =
+  ConfirmRecoveryErrors[keyof ConfirmRecoveryErrors];
+
+export type ConfirmRecoveryResponses = {
+  /**
+   * Successful Response
+   */
+  200: RecoveryStarted;
+};
+
+export type ConfirmRecoveryResponse =
+  ConfirmRecoveryResponses[keyof ConfirmRecoveryResponses];
+
+export type CancelRecoveryData = {
+  body: RecoveryCancel;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/two-factor-recovery/cancel";
+};
+
+export type CancelRecoveryErrors = {
+  /**
+   * El enlace no es válido o ya no sirve.
+   */
+  400: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiados intentos.
+   */
+  429: Problem;
+};
+
+export type CancelRecoveryError =
+  CancelRecoveryErrors[keyof CancelRecoveryErrors];
+
+export type CancelRecoveryResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type CancelRecoveryResponse =
+  CancelRecoveryResponses[keyof CancelRecoveryResponses];
+
+export type CompleteRecoveryData = {
+  body: RecoveryComplete;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/two-factor-recovery/complete";
+};
+
+export type CompleteRecoveryErrors = {
+  /**
+   * Correo o contraseña incorrectos.
+   */
+  401: Problem;
+  /**
+   * No hay una recuperación abierta.
+   */
+  404: Problem;
+  /**
+   * La espera de seguridad no ha terminado.
+   */
+  409: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiados intentos.
+   */
+  429: Problem;
+};
+
+export type CompleteRecoveryError =
+  CompleteRecoveryErrors[keyof CompleteRecoveryErrors];
+
+export type CompleteRecoveryResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type CompleteRecoveryResponse =
+  CompleteRecoveryResponses[keyof CompleteRecoveryResponses];
+
+export type ListShareLinksData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+    /**
+     * Evidence Id
+     */
+    evidence_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/evidences/{evidence_id}/share-links";
+};
+
+export type ListShareLinksErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ListShareLinksError =
+  ListShareLinksErrors[keyof ListShareLinksErrors];
+
+export type ListShareLinksResponses = {
+  /**
+   * Successful Response
+   */
+  200: ShareLinkList;
+};
+
+export type ListShareLinksResponse =
+  ListShareLinksResponses[keyof ListShareLinksResponses];
+
+export type CreateShareLinkData = {
+  body: ShareLinkCreate;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+    /**
+     * Evidence Id
+     */
+    evidence_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/evidences/{evidence_id}/share-links";
+};
+
+export type CreateShareLinkErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type CreateShareLinkError =
+  CreateShareLinkErrors[keyof CreateShareLinkErrors];
+
+export type CreateShareLinkResponses = {
+  /**
+   * Successful Response
+   */
+  201: ShareLinkCreated;
+};
+
+export type CreateShareLinkResponse =
+  CreateShareLinkResponses[keyof CreateShareLinkResponses];
+
+export type RevokeShareLinkData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+    /**
+     * Evidence Id
+     */
+    evidence_id: string;
+    /**
+     * Link Id
+     */
+    link_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/evidences/{evidence_id}/share-links/{link_id}";
+};
+
+export type RevokeShareLinkErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type RevokeShareLinkError =
+  RevokeShareLinkErrors[keyof RevokeShareLinkErrors];
+
+export type RevokeShareLinkResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type RevokeShareLinkResponse =
+  RevokeShareLinkResponses[keyof RevokeShareLinkResponses];
+
+export type InspectSharedEvidenceData = {
+  body: SharedEvidenceRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/shared-evidence/inspect";
+};
+
+export type InspectSharedEvidenceErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type InspectSharedEvidenceError =
+  InspectSharedEvidenceErrors[keyof InspectSharedEvidenceErrors];
+
+export type InspectSharedEvidenceResponses = {
+  /**
+   * Successful Response
+   */
+  200: SharedEvidenceInfo;
+};
+
+export type InspectSharedEvidenceResponse =
+  InspectSharedEvidenceResponses[keyof InspectSharedEvidenceResponses];
+
+export type DownloadSharedEvidenceData = {
+  body: BodyDownloadSharedEvidence;
+  path?: never;
+  query?: never;
+  url: "/api/v1/shared-evidence/download";
+};
+
+export type DownloadSharedEvidenceErrors = {
+  /**
+   * El enlace no existe o ya no está vigente.
+   */
+  404: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiados intentos de descarga.
+   */
+  429: Problem;
+  /**
+   * No se pudo verificar o leer el archivo conservado.
+   */
+  503: Problem;
+};
+
+export type DownloadSharedEvidenceError =
+  DownloadSharedEvidenceErrors[keyof DownloadSharedEvidenceErrors];
+
+export type DownloadSharedEvidenceResponses = {
+  /**
+   * Archivo original verificado; queda en la cadena de custodia.
+   */
+  200: Blob | File;
+};
+
+export type DownloadSharedEvidenceResponse =
+  DownloadSharedEvidenceResponses[keyof DownloadSharedEvidenceResponses];
+
 export type TaskInboxData = {
   body?: never;
   path?: never;
@@ -4473,6 +8097,45 @@ export type TaskInboxResponses = {
 };
 
 export type TaskInboxResponse = TaskInboxResponses[keyof TaskInboxResponses];
+
+export type TaskCalendarData = {
+  body?: never;
+  path?: never;
+  query: {
+    /**
+     * From
+     *
+     * Inicio inclusivo del periodo, con zona horaria.
+     */
+    from: string;
+    /**
+     * To
+     *
+     * Fin exclusivo del periodo, con zona horaria.
+     */
+    to: string;
+  };
+  url: "/api/v1/tasks/calendar";
+};
+
+export type TaskCalendarErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type TaskCalendarError = TaskCalendarErrors[keyof TaskCalendarErrors];
+
+export type TaskCalendarResponses = {
+  /**
+   * Successful Response
+   */
+  200: TaskCalendarOut;
+};
+
+export type TaskCalendarResponse =
+  TaskCalendarResponses[keyof TaskCalendarResponses];
 
 export type InspectExportData = {
   body: ExportInspectRequest;
@@ -4538,6 +8201,38 @@ export type DownloadExportResponses = {
 
 export type DownloadExportResponse =
   DownloadExportResponses[keyof DownloadExportResponses];
+
+export type ListCaseExportsData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/exports";
+};
+
+export type ListCaseExportsErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ListCaseExportsError =
+  ListCaseExportsErrors[keyof ListCaseExportsErrors];
+
+export type ListCaseExportsResponses = {
+  /**
+   * Successful Response
+   */
+  200: ExportList;
+};
+
+export type ListCaseExportsResponse =
+  ListCaseExportsResponses[keyof ListCaseExportsResponses];
 
 export type CreateCaseExportData = {
   body?: never;
@@ -4612,9 +8307,9 @@ export type LookupCourtesyData = {
   path?: never;
   query: {
     /**
-     * Owner Email
+     * Account Email
      */
-    owner_email: string;
+    account_email: string;
   };
   url: "/api/v1/platform/courtesy";
 };
@@ -4780,6 +8475,120 @@ export type ChangePlatformUserStatusResponses = {
 export type ChangePlatformUserStatusResponse =
   ChangePlatformUserStatusResponses[keyof ChangePlatformUserStatusResponses];
 
+export type DeletePlatformUserData = {
+  body: AccountDeletionRequest;
+  path: {
+    /**
+     * User Id
+     */
+    user_id: string;
+  };
+  query?: never;
+  url: "/api/v1/platform/users/{user_id}/deletion";
+};
+
+export type DeletePlatformUserErrors = {
+  /**
+   * La cuenta no existe o ya está eliminada.
+   */
+  404: Problem;
+  /**
+   * Es una cuenta de plataforma, o es la responsable de un despacho con más personas.
+   */
+  409: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type DeletePlatformUserError =
+  DeletePlatformUserErrors[keyof DeletePlatformUserErrors];
+
+export type DeletePlatformUserResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DeletePlatformUserResponse =
+  DeletePlatformUserResponses[keyof DeletePlatformUserResponses];
+
+export type DeletePlatformOrganizationData = {
+  body: OrganizationDeletionRequest;
+  path: {
+    /**
+     * Organization Id
+     */
+    organization_id: string;
+  };
+  query?: never;
+  url: "/api/v1/platform/organizations/{organization_id}/deletion";
+};
+
+export type DeletePlatformOrganizationErrors = {
+  /**
+   * El despacho no existe o ya está cerrado.
+   */
+  404: Problem;
+  /**
+   * El despacho incluye una cuenta de plataforma.
+   */
+  409: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type DeletePlatformOrganizationError =
+  DeletePlatformOrganizationErrors[keyof DeletePlatformOrganizationErrors];
+
+export type DeletePlatformOrganizationResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DeletePlatformOrganizationResponse =
+  DeletePlatformOrganizationResponses[keyof DeletePlatformOrganizationResponses];
+
+export type UpdatePlanData = {
+  body: PlanUpdate;
+  path: {
+    /**
+     * Code
+     */
+    code: string;
+  };
+  query?: never;
+  url: "/api/v1/platform/plans/{code}";
+};
+
+export type UpdatePlanErrors = {
+  /**
+   * No hay un plan con ese código.
+   */
+  404: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type UpdatePlanError = UpdatePlanErrors[keyof UpdatePlanErrors];
+
+export type UpdatePlanResponses = {
+  /**
+   * Successful Response
+   */
+  200: PlatformPlan;
+};
+
+export type UpdatePlanResponse = UpdatePlanResponses[keyof UpdatePlanResponses];
+
 export type PlatformBillingData = {
   body?: never;
   path?: never;
@@ -4849,6 +8658,165 @@ export type PlatformAuditResponses = {
 
 export type PlatformAuditResponse =
   PlatformAuditResponses[keyof PlatformAuditResponses];
+
+export type PlatformWebVitalsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Days
+     *
+     * Días hacia atrás que entran.
+     */
+    days?: number;
+  };
+  url: "/api/v1/platform/web-vitals";
+};
+
+export type PlatformWebVitalsErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type PlatformWebVitalsError =
+  PlatformWebVitalsErrors[keyof PlatformWebVitalsErrors];
+
+export type PlatformWebVitalsResponses = {
+  /**
+   * Successful Response
+   */
+  200: VitalsSummary;
+};
+
+export type PlatformWebVitalsResponse =
+  PlatformWebVitalsResponses[keyof PlatformWebVitalsResponses];
+
+export type PlatformOverviewData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/platform/overview";
+};
+
+export type PlatformOverviewResponses = {
+  /**
+   * Successful Response
+   */
+  200: PlatformOverview;
+};
+
+export type PlatformOverviewResponse =
+  PlatformOverviewResponses[keyof PlatformOverviewResponses];
+
+export type PlatformOrganizationsData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Cursor
+     */
+    cursor?: string | null;
+    /**
+     * Search
+     *
+     * Nombre del despacho, o nombre o correo de su responsable.
+     */
+    search?: string | null;
+    /**
+     * Subscription Status
+     *
+     * Estado de la suscripción.
+     */
+    subscription_status?:
+      "trial" | "active" | "past_due" | "canceled" | "expired" | null;
+    /**
+     * Kind
+     *
+     * Cuenta independiente o firma.
+     */
+    kind?: "individual" | "firm" | null;
+  };
+  url: "/api/v1/platform/organizations";
+};
+
+export type PlatformOrganizationsErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type PlatformOrganizationsError =
+  PlatformOrganizationsErrors[keyof PlatformOrganizationsErrors];
+
+export type PlatformOrganizationsResponses = {
+  /**
+   * Successful Response
+   */
+  200: PlatformOrganizationPage;
+};
+
+export type PlatformOrganizationsResponse =
+  PlatformOrganizationsResponses[keyof PlatformOrganizationsResponses];
+
+export type PlatformOperationsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/platform/operations";
+};
+
+export type PlatformOperationsResponses = {
+  /**
+   * Successful Response
+   */
+  200: PlatformOperations;
+};
+
+export type PlatformOperationsResponse =
+  PlatformOperationsResponses[keyof PlatformOperationsResponses];
+
+export type RetryPlatformJobData = {
+  body?: never;
+  path: {
+    /**
+     * Job Id
+     */
+    job_id: string;
+  };
+  query?: never;
+  url: "/api/v1/platform/jobs/{job_id}/retry";
+};
+
+export type RetryPlatformJobErrors = {
+  /**
+   * La tarea no existe.
+   */
+  404: Problem;
+  /**
+   * La tarea no está fallida.
+   */
+  409: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type RetryPlatformJobError =
+  RetryPlatformJobErrors[keyof RetryPlatformJobErrors];
+
+export type RetryPlatformJobResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type RetryPlatformJobResponse =
+  RetryPlatformJobResponses[keyof RetryPlatformJobResponses];
 
 export type OwnSupportTicketsData = {
   body?: never;
@@ -4921,6 +8889,10 @@ export type PlatformSupportTicketsData = {
      * Cursor
      */
     cursor?: string | null;
+    /**
+     * Status
+     */
+    status?: "open" | "closed" | null;
   };
   url: "/api/v1/platform/support/tickets";
 };
@@ -4977,6 +8949,72 @@ export type ChangeSupportTicketStatusResponses = {
 export type ChangeSupportTicketStatusResponse =
   ChangeSupportTicketStatusResponses[keyof ChangeSupportTicketStatusResponses];
 
+export type DeleteSupportTicketData = {
+  body?: never;
+  path: {
+    /**
+     * Ticket Id
+     */
+    ticket_id: string;
+  };
+  query?: never;
+  url: "/api/v1/platform/support/tickets/{ticket_id}";
+};
+
+export type DeleteSupportTicketErrors = {
+  /**
+   * La solicitud no existe.
+   */
+  404: Problem;
+  /**
+   * Sigue abierta o todavía debe conservarse.
+   */
+  409: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type DeleteSupportTicketError =
+  DeleteSupportTicketErrors[keyof DeleteSupportTicketErrors];
+
+export type DeleteSupportTicketResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type DeleteSupportTicketResponse =
+  DeleteSupportTicketResponses[keyof DeleteSupportTicketResponses];
+
+export type BillingQuoteData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/billing/quote";
+};
+
+export type BillingQuoteErrors = {
+  /**
+   * El rol no administra la facturación.
+   */
+  403: Problem;
+};
+
+export type BillingQuoteError = BillingQuoteErrors[keyof BillingQuoteErrors];
+
+export type BillingQuoteResponses = {
+  /**
+   * Successful Response
+   */
+  200: BillingQuoteOut;
+};
+
+export type BillingQuoteResponse =
+  BillingQuoteResponses[keyof BillingQuoteResponses];
+
 export type WompiTermsData = {
   body?: never;
   path?: never;
@@ -5015,6 +9053,10 @@ export type CreateCheckoutErrors = {
    */
   403: Problem;
   /**
+   * El equipo tiene más personas de las que admite.
+   */
+  409: Problem;
+  /**
    * La solicitud tiene datos inválidos.
    */
   422: ValidationProblem;
@@ -5036,3 +9078,921 @@ export type CreateCheckoutResponses = {
 
 export type CreateCheckoutResponse =
   CreateCheckoutResponses[keyof CreateCheckoutResponses];
+
+export type CreateCheckoutWebData = {
+  body: CheckoutWebCreate;
+  path?: never;
+  query?: never;
+  url: "/api/v1/billing/checkout-web";
+};
+
+export type CreateCheckoutWebErrors = {
+  /**
+   * El rol no administra la facturación.
+   */
+  403: Problem;
+  /**
+   * El equipo tiene más personas de las que admite.
+   */
+  409: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * La pasarela no está disponible.
+   */
+  503: Problem;
+};
+
+export type CreateCheckoutWebError =
+  CreateCheckoutWebErrors[keyof CreateCheckoutWebErrors];
+
+export type CreateCheckoutWebResponses = {
+  /**
+   * Successful Response
+   */
+  200: CheckoutWebOut;
+};
+
+export type CreateCheckoutWebResponse =
+  CreateCheckoutWebResponses[keyof CreateCheckoutWebResponses];
+
+export type ConfirmCheckoutWebData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/billing/checkout-web/confirm";
+};
+
+export type ConfirmCheckoutWebErrors = {
+  /**
+   * El rol no administra la facturación.
+   */
+  403: Problem;
+  /**
+   * No hay un pago en curso para este despacho.
+   */
+  404: Problem;
+  /**
+   * Wompi no respondió.
+   */
+  503: Problem;
+};
+
+export type ConfirmCheckoutWebError =
+  ConfirmCheckoutWebErrors[keyof ConfirmCheckoutWebErrors];
+
+export type ConfirmCheckoutWebResponses = {
+  /**
+   * Successful Response
+   */
+  200: CheckoutWebResult;
+};
+
+export type ConfirmCheckoutWebResponse =
+  ConfirmCheckoutWebResponses[keyof ConfirmCheckoutWebResponses];
+
+export type ListReceiptsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/billing/receipts";
+};
+
+export type ListReceiptsErrors = {
+  /**
+   * El rol no administra la facturación.
+   */
+  403: Problem;
+};
+
+export type ListReceiptsError = ListReceiptsErrors[keyof ListReceiptsErrors];
+
+export type ListReceiptsResponses = {
+  /**
+   * Response List Receipts
+   *
+   * Successful Response
+   */
+  200: Array<ReceiptOut>;
+};
+
+export type ListReceiptsResponse =
+  ListReceiptsResponses[keyof ListReceiptsResponses];
+
+export type DownloadReceiptData = {
+  body?: never;
+  path: {
+    /**
+     * Receipt Id
+     */
+    receipt_id: string;
+  };
+  query?: never;
+  url: "/api/v1/billing/receipts/{receipt_id}/pdf";
+};
+
+export type DownloadReceiptErrors = {
+  /**
+   * El rol no administra la facturación.
+   */
+  403: Problem;
+  /**
+   * No hay un comprobante así en este despacho.
+   */
+  404: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type DownloadReceiptError =
+  DownloadReceiptErrors[keyof DownloadReceiptErrors];
+
+export type DownloadReceiptResponses = {
+  /**
+   * Successful Response
+   */
+  200: Blob | File;
+};
+
+export type DownloadReceiptResponse =
+  DownloadReceiptResponses[keyof DownloadReceiptResponses];
+
+export type CancelPaymentSourceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/billing/payment-source";
+};
+
+export type CancelPaymentSourceErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type CancelPaymentSourceError =
+  CancelPaymentSourceErrors[keyof CancelPaymentSourceErrors];
+
+export type CancelPaymentSourceResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type CancelPaymentSourceResponse =
+  CancelPaymentSourceResponses[keyof CancelPaymentSourceResponses];
+
+export type ReadPaymentSourceData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/billing/payment-source";
+};
+
+export type ReadPaymentSourceErrors = {
+  /**
+   * El rol no administra la facturación.
+   */
+  403: Problem;
+};
+
+export type ReadPaymentSourceError =
+  ReadPaymentSourceErrors[keyof ReadPaymentSourceErrors];
+
+export type ReadPaymentSourceResponses = {
+  /**
+   * Successful Response
+   */
+  200: PaymentSourceOut;
+};
+
+export type ReadPaymentSourceResponse =
+  ReadPaymentSourceResponses[keyof ReadPaymentSourceResponses];
+
+export type StartPaymentSourceData = {
+  body: PaymentSourceStart;
+  path?: never;
+  query?: never;
+  url: "/api/v1/billing/payment-source";
+};
+
+export type StartPaymentSourceErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type StartPaymentSourceError =
+  StartPaymentSourceErrors[keyof StartPaymentSourceErrors];
+
+export type StartPaymentSourceResponses = {
+  /**
+   * Successful Response
+   */
+  202: PaymentSourceStatusOut;
+};
+
+export type StartPaymentSourceResponse =
+  StartPaymentSourceResponses[keyof StartPaymentSourceResponses];
+
+export type ConfirmPaymentSourceData = {
+  body: PaymentSourceConfirm;
+  path?: never;
+  query?: never;
+  url: "/api/v1/billing/payment-source/confirm";
+};
+
+export type ConfirmPaymentSourceErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ConfirmPaymentSourceError =
+  ConfirmPaymentSourceErrors[keyof ConfirmPaymentSourceErrors];
+
+export type ConfirmPaymentSourceResponses = {
+  /**
+   * Successful Response
+   */
+  200: PaymentSourceStatusOut;
+};
+
+export type ConfirmPaymentSourceResponse =
+  ConfirmPaymentSourceResponses[keyof ConfirmPaymentSourceResponses];
+
+export type ListPortalAccessesData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/portal/accesses";
+};
+
+export type ListPortalAccessesErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ListPortalAccessesError =
+  ListPortalAccessesErrors[keyof ListPortalAccessesErrors];
+
+export type ListPortalAccessesResponses = {
+  /**
+   * Successful Response
+   */
+  200: PortalAccessList;
+};
+
+export type ListPortalAccessesResponse =
+  ListPortalAccessesResponses[keyof ListPortalAccessesResponses];
+
+export type InviteClientData = {
+  body: PortalInvite;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/portal/accesses";
+};
+
+export type InviteClientErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type InviteClientError = InviteClientErrors[keyof InviteClientErrors];
+
+export type InviteClientResponses = {
+  /**
+   * Successful Response
+   */
+  201: PortalAccessOut;
+};
+
+export type InviteClientResponse =
+  InviteClientResponses[keyof InviteClientResponses];
+
+export type RevokeClientAccessData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+    /**
+     * Access Id
+     */
+    access_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/portal/accesses/{access_id}";
+};
+
+export type RevokeClientAccessErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type RevokeClientAccessError =
+  RevokeClientAccessErrors[keyof RevokeClientAccessErrors];
+
+export type RevokeClientAccessResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type RevokeClientAccessResponse =
+  RevokeClientAccessResponses[keyof RevokeClientAccessResponses];
+
+export type ListPortalUpdatesData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/portal/updates";
+};
+
+export type ListPortalUpdatesErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ListPortalUpdatesError =
+  ListPortalUpdatesErrors[keyof ListPortalUpdatesErrors];
+
+export type ListPortalUpdatesResponses = {
+  /**
+   * Successful Response
+   */
+  200: PortalUpdateList;
+};
+
+export type ListPortalUpdatesResponse =
+  ListPortalUpdatesResponses[keyof ListPortalUpdatesResponses];
+
+export type PublishPortalUpdateData = {
+  body: PortalUpdateCreate;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/portal/updates";
+};
+
+export type PublishPortalUpdateErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type PublishPortalUpdateError =
+  PublishPortalUpdateErrors[keyof PublishPortalUpdateErrors];
+
+export type PublishPortalUpdateResponses = {
+  /**
+   * Successful Response
+   */
+  201: PortalUpdateOut;
+};
+
+export type PublishPortalUpdateResponse =
+  PublishPortalUpdateResponses[keyof PublishPortalUpdateResponses];
+
+export type ListPortalMessagesData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/portal/messages";
+};
+
+export type ListPortalMessagesErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ListPortalMessagesError =
+  ListPortalMessagesErrors[keyof ListPortalMessagesErrors];
+
+export type ListPortalMessagesResponses = {
+  /**
+   * Successful Response
+   */
+  200: PortalInbox;
+};
+
+export type ListPortalMessagesResponse =
+  ListPortalMessagesResponses[keyof ListPortalMessagesResponses];
+
+export type MarkPortalMessagesReadData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/portal/messages/read";
+};
+
+export type MarkPortalMessagesReadErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type MarkPortalMessagesReadError =
+  MarkPortalMessagesReadErrors[keyof MarkPortalMessagesReadErrors];
+
+export type MarkPortalMessagesReadResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type MarkPortalMessagesReadResponse =
+  MarkPortalMessagesReadResponses[keyof MarkPortalMessagesReadResponses];
+
+export type ListPortalDocumentsData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/portal/documents";
+};
+
+export type ListPortalDocumentsErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ListPortalDocumentsError =
+  ListPortalDocumentsErrors[keyof ListPortalDocumentsErrors];
+
+export type ListPortalDocumentsResponses = {
+  /**
+   * Successful Response
+   */
+  200: PortalDocumentList;
+};
+
+export type ListPortalDocumentsResponse =
+  ListPortalDocumentsResponses[keyof ListPortalDocumentsResponses];
+
+export type UploadPortalDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/portal/documents";
+};
+
+export type UploadPortalDocumentErrors = {
+  /**
+   * El caso o el despacho no admiten documentos nuevos.
+   */
+  409: Problem;
+  /**
+   * El archivo supera el límite de 25 MB o el espacio del plan.
+   */
+  413: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiadas subidas.
+   */
+  429: Problem;
+  /**
+   * No se pudo acceder a la llave de cifrado del caso.
+   */
+  503: Problem;
+};
+
+export type UploadPortalDocumentError =
+  UploadPortalDocumentErrors[keyof UploadPortalDocumentErrors];
+
+export type UploadPortalDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  201: PortalDocumentOut;
+};
+
+export type UploadPortalDocumentResponse =
+  UploadPortalDocumentResponses[keyof UploadPortalDocumentResponses];
+
+export type RemovePortalDocumentData = {
+  body?: never;
+  path: {
+    /**
+     * Case Id
+     */
+    case_id: string;
+    /**
+     * Document Id
+     */
+    document_id: string;
+  };
+  query?: never;
+  url: "/api/v1/cases/{case_id}/portal/documents/{document_id}";
+};
+
+export type RemovePortalDocumentErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type RemovePortalDocumentError =
+  RemovePortalDocumentErrors[keyof RemovePortalDocumentErrors];
+
+export type RemovePortalDocumentResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type RemovePortalDocumentResponse =
+  RemovePortalDocumentResponses[keyof RemovePortalDocumentResponses];
+
+export type ViewPortalData = {
+  body: PortalTokenRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/client-portal/view";
+};
+
+export type ViewPortalErrors = {
+  /**
+   * El enlace no existe o ya no está vigente.
+   */
+  404: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiados intentos.
+   */
+  429: Problem;
+};
+
+export type ViewPortalError = ViewPortalErrors[keyof ViewPortalErrors];
+
+export type ViewPortalResponses = {
+  /**
+   * Successful Response
+   */
+  200: PortalView;
+};
+
+export type ViewPortalResponse = ViewPortalResponses[keyof ViewPortalResponses];
+
+export type DownloadPortalDocumentData = {
+  body: BodyDownloadPortalDocument;
+  path?: never;
+  query?: never;
+  url: "/api/v1/client-portal/documents/download";
+};
+
+export type DownloadPortalDocumentErrors = {
+  /**
+   * El enlace o el documento no existen o ya no están vigentes.
+   */
+  404: Problem;
+  /**
+   * Falta aceptar el aviso de datos.
+   */
+  409: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiados intentos.
+   */
+  429: Problem;
+  /**
+   * No se pudo verificar o leer el archivo conservado.
+   */
+  503: Problem;
+};
+
+export type DownloadPortalDocumentError =
+  DownloadPortalDocumentErrors[keyof DownloadPortalDocumentErrors];
+
+export type DownloadPortalDocumentResponses = {
+  /**
+   * Archivo verificado contra su huella.
+   */
+  200: Blob | File;
+};
+
+export type DownloadPortalDocumentResponse =
+  DownloadPortalDocumentResponses[keyof DownloadPortalDocumentResponses];
+
+export type SendPortalMessageData = {
+  body: PortalMessageCreate;
+  path?: never;
+  query?: never;
+  url: "/api/v1/client-portal/messages";
+};
+
+export type SendPortalMessageErrors = {
+  /**
+   * El enlace no existe o ya no está vigente.
+   */
+  404: Problem;
+  /**
+   * El caso está archivado o falta aceptar el aviso de datos.
+   */
+  409: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiados mensajes.
+   */
+  429: Problem;
+};
+
+export type SendPortalMessageError =
+  SendPortalMessageErrors[keyof SendPortalMessageErrors];
+
+export type SendPortalMessageResponses = {
+  /**
+   * Successful Response
+   */
+  201: PortalMessageOut;
+};
+
+export type SendPortalMessageResponse =
+  SendPortalMessageResponses[keyof SendPortalMessageResponses];
+
+export type RenewPortalLinkData = {
+  body: PortalTokenRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/client-portal/renew";
+};
+
+export type RenewPortalLinkErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiados intentos.
+   */
+  429: Problem;
+};
+
+export type RenewPortalLinkError =
+  RenewPortalLinkErrors[keyof RenewPortalLinkErrors];
+
+export type RenewPortalLinkResponses = {
+  /**
+   * Successful Response
+   */
+  202: PortalRenewed;
+};
+
+export type RenewPortalLinkResponse =
+  RenewPortalLinkResponses[keyof RenewPortalLinkResponses];
+
+export type AcceptPortalNoticeData = {
+  body: PortalTokenRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/client-portal/accept-notice";
+};
+
+export type AcceptPortalNoticeErrors = {
+  /**
+   * El enlace no existe o ya no está vigente.
+   */
+  404: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiados intentos.
+   */
+  429: Problem;
+};
+
+export type AcceptPortalNoticeError =
+  AcceptPortalNoticeErrors[keyof AcceptPortalNoticeErrors];
+
+export type AcceptPortalNoticeResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type AcceptPortalNoticeResponse =
+  AcceptPortalNoticeResponses[keyof AcceptPortalNoticeResponses];
+
+export type SubmitWebVitalsData = {
+  body: VitalsReport;
+  path?: never;
+  query?: never;
+  url: "/api/v1/web-vitals";
+};
+
+export type SubmitWebVitalsErrors = {
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiadas entregas.
+   */
+  429: Problem;
+};
+
+export type SubmitWebVitalsError =
+  SubmitWebVitalsErrors[keyof SubmitWebVitalsErrors];
+
+export type SubmitWebVitalsResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type SubmitWebVitalsResponse =
+  SubmitWebVitalsResponses[keyof SubmitWebVitalsResponses];
+
+export type CreateSalesInquiryData = {
+  body: SalesInquiryCreate;
+  headers?: {
+    /**
+     * X-Aletheia-Captcha
+     *
+     * Solución del reto de GET /auth/captcha, en JSON y Base64.
+     */
+    "X-Aletheia-Captcha"?: string | null;
+  };
+  path?: never;
+  query?: never;
+  url: "/api/v1/sales-inquiries";
+};
+
+export type CreateSalesInquiryErrors = {
+  /**
+   * Falta la verificación de persona.
+   */
+  400: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+  /**
+   * Demasiadas solicitudes.
+   */
+  429: Problem;
+};
+
+export type CreateSalesInquiryError =
+  CreateSalesInquiryErrors[keyof CreateSalesInquiryErrors];
+
+export type CreateSalesInquiryResponses = {
+  /**
+   * Successful Response
+   */
+  201: SalesInquiryAccepted;
+};
+
+export type CreateSalesInquiryResponse =
+  CreateSalesInquiryResponses[keyof CreateSalesInquiryResponses];
+
+export type ListNotificationsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/notifications";
+};
+
+export type ListNotificationsResponses = {
+  /**
+   * Successful Response
+   */
+  200: InboxOut;
+};
+
+export type ListNotificationsResponse =
+  ListNotificationsResponses[keyof ListNotificationsResponses];
+
+export type ReadNotificationData = {
+  body?: never;
+  path: {
+    /**
+     * Notification Id
+     */
+    notification_id: string;
+  };
+  query?: never;
+  url: "/api/v1/notifications/{notification_id}/read";
+};
+
+export type ReadNotificationErrors = {
+  /**
+   * Ese aviso no existe o ya no está disponible.
+   */
+  404: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ReadNotificationError =
+  ReadNotificationErrors[keyof ReadNotificationErrors];
+
+export type ReadNotificationResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type ReadNotificationResponse =
+  ReadNotificationResponses[keyof ReadNotificationResponses];
+
+export type ReadAllNotificationsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/notifications/read-all";
+};
+
+export type ReadAllNotificationsResponses = {
+  /**
+   * Successful Response
+   */
+  204: void;
+};
+
+export type ReadAllNotificationsResponse =
+  ReadAllNotificationsResponses[keyof ReadAllNotificationsResponses];

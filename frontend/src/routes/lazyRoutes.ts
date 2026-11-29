@@ -13,6 +13,10 @@ export const loadSignInPage = () =>
   import("../pages/SignInPage.tsx").then((module) => module.SignInPage);
 export const loadSignUpPage = () =>
   import("../pages/SignUpPage.tsx").then((module) => module.SignUpPage);
+export const loadSignUpWithEmailPage = () =>
+  import("../pages/SignUpWithEmailPage.tsx").then(
+    (module) => module.SignUpWithEmailPage,
+  );
 export const loadVerifyEmailPage = () =>
   import("../pages/VerifyEmailPage.tsx").then(
     (module) => module.VerifyEmailPage,
@@ -25,26 +29,23 @@ export const loadResetPasswordPage = () =>
   import("../pages/ResetPasswordPage.tsx").then(
     (module) => module.ResetPasswordPage,
   );
+export const loadRecoverTwoFactorPage = () =>
+  import("../pages/RecoverTwoFactorPage.tsx").then(
+    (module) => module.RecoverTwoFactorPage,
+  );
+export const loadClientPortalPage = () =>
+  import("../pages/ClientPortalPage.tsx").then(
+    (module) => module.ClientPortalPage,
+  );
 export const loadAppShell = () =>
   import("../layouts/AppShell.tsx").then((module) => module.AppShell);
 export const loadWorkspacePage = () =>
   import("../pages/WorkspacePage.tsx").then((module) => module.WorkspacePage);
 export const loadAccountPage = () =>
   import("../pages/AccountPage.tsx").then((module) => module.AccountPage);
-export const loadPlatformPage = () =>
-  import("../pages/PlatformPage.tsx").then((module) => module.PlatformPage);
-export const loadPlatformBillingPage = () =>
-  import("../pages/PlatformModulesPage.tsx").then(
-    (module) => module.PlatformBillingPage,
-  );
-export const loadPlatformSupportPage = () =>
-  import("../pages/PlatformModulesPage.tsx").then(
-    (module) => module.PlatformSupportPage,
-  );
-export const loadPlatformAuditPage = () =>
-  import("../pages/PlatformModulesPage.tsx").then(
-    (module) => module.PlatformAuditPage,
-  );
+// Consola de la plataforma: un solo archivo de entrada que reparte sus pantallas.
+export const loadPlatformConsole = () =>
+  import("./PlatformConsole.tsx").then((module) => module.PlatformConsole);
 export const loadSupportPage = () =>
   import("../pages/SupportPage.tsx").then((module) => module.SupportPage);
 export const loadAcceptInvitationPage = () =>
@@ -57,12 +58,22 @@ export const loadOrganizationPage = () =>
   import("../pages/OrganizationPage.tsx").then(
     (module) => module.OrganizationPage,
   );
+export const loadCalendarPage = () =>
+  import("../pages/CalendarPage.tsx").then((module) => module.CalendarPage);
+export const loadTaskTemplatesPage = () =>
+  import("../pages/TaskTemplatesPage.tsx").then(
+    (module) => module.TaskTemplatesPage,
+  );
 export const loadOrganizationAuditPage = () =>
   import("../pages/OrganizationAuditPage.tsx").then(
     (module) => module.OrganizationAuditPage,
   );
 export const loadCasesPage = () =>
   import("../pages/CasesPage.tsx").then((module) => module.CasesPage);
+export const loadBillingPage = () =>
+  import("../pages/BillingPage.tsx").then((module) => module.BillingPage);
+export const loadArchivePage = () =>
+  import("../pages/ArchivePage.tsx").then((module) => module.ArchivePage);
 export const loadNewCasePage = () =>
   import("../pages/NewCasePage.tsx").then((module) => module.NewCasePage);
 export const loadCasePage = () =>
@@ -99,4 +110,21 @@ export function prefetchLikelyNext(): () => void {
   }
   const handle = window.setTimeout(run, 1500);
   return () => window.clearTimeout(handle);
+}
+
+/** Quien ya tiene sesión casi siempre va de la página pública a su espacio de trabajo. Con el
+ * navegador desocupado se descargan sus piezas más usadas, así el clic en «Ir a mis casos» no
+ * espera la red. No se ejecuta nada: solo se calienta la caché de módulos. */
+export function prefetchWorkspace(): void {
+  const warm = () => {
+    void loadQueryRoot();
+    void loadAppShell();
+    void loadWorkspacePage();
+    void loadCasesPage();
+  };
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(warm, { timeout: 4000 });
+  } else {
+    setTimeout(warm, 2000);
+  }
 }

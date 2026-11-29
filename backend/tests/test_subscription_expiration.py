@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.db.tenancy import TenantContext, set_tenant
 from app.models import AuditLog, Job, Organization, Subscription, User
-from app.services import subscription_expiration
+from app.services import platform_insights, subscription_expiration
 from tests.organizations import crear_oficina
 
 
@@ -125,3 +125,31 @@ def test_cortesia_con_fecha_vence_y_sin_fecha_sigue_activa(db: Session) -> None:
     assert subscription_expiration.expire(db, office.organization_id, now)
     assert subscription.status == "expired"
     assert db.get_one(Organization, office.organization_id).status == "read_only"
+
+
+def test_la_consola_no_muestra_vencimiento_para_el_despacho_del_dueno(owner_db: Session) -> None:
+
+    now = datetime.datetime.now(datetime.UTC)
+    propio = crear_oficina(owner_db)
+    cliente = crear_oficina(owner_db)
+    owner_db.execute(update(User).where(User.id == propio.owner.id).values(is_platform_admin=True))
+    for office in (propio, cliente):
+        subscription = _subscription(owner_db, office.organization_id)
+        subscription.status = "trial"
+        subscription.billing_cycle = "none"
+        subscription.access_source = "trial"
+        subscription.trial_ends_at = now + datetime.timedelta(days=3)
+    owner_db.flush()
+
+    filas = {
+        fila.id: fila
+        for fila in platform_insights.organizations(
+            owner_db, search=None, subscription_status=None, cursor=None
+        ).items
+    }
+    vencen = {item.organization_id for item in platform_insights._expiring(owner_db, now)}
+
+    assert filas[propio.organization_id].ends_at is None
+    assert filas[cliente.organization_id].ends_at is not None
+    assert propio.organization_id not in vencen
+    assert cliente.organization_id in vencen

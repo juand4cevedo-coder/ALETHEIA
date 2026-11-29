@@ -18,6 +18,7 @@ const ME = {
     id: "01890a5d-ac96-774b-bcce-b302099a8058",
     name: "Restrepo Abogados",
     role: "lawyer",
+    kind: "individual",
   },
   legal: {
     accepted_version: LEGAL_VERSION,
@@ -31,6 +32,40 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 
+describe("Segundo factor obligatorio", () => {
+  it("reemplaza el espacio de trabajo por la activación cuando el despacho lo exige", async () => {
+    fetchMock.mockImplementation(async (input) => {
+      const path = new URL((input as Request).url).pathname;
+      if (path === "/api/v1/me") {
+        return jsonResponse({ ...ME, two_factor_setup_required: true });
+      }
+      if (path === "/api/v1/account/two-factor") {
+        return jsonResponse({ enabled: false, recovery_codes_remaining: 0 });
+      }
+      throw new Error(`Ruta inesperada: ${path}`);
+    });
+    await renderRoute("/app");
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Active la verificación en dos pasos",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", {
+        name: "Activar la verificación en dos pasos",
+      }),
+    ).toBeInTheDocument();
+    // El menú del espacio de trabajo no aparece: solo puede activarlo o cerrar sesión.
+    expect(
+      screen.queryByRole("navigation", { name: "Espacio de trabajo" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: /Cerrar sesión/ }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("Espacio de trabajo protegido (API-014)", () => {
   it("mantiene la cuenta propietaria en la consola administrativa", async () => {
     fetchMock.mockImplementation(async (input) => {
@@ -40,7 +75,11 @@ describe("Espacio de trabajo protegido (API-014)", () => {
           ...ME,
           email_verified: true,
           platform_admin: true,
-          organization: { ...ME.organization, role: "owner" },
+          organization: {
+            ...ME.organization,
+            role: "owner",
+            kind: "individual",
+          },
         });
       if (path === "/api/v1/platform/users")
         return jsonResponse({ items: [], next_cursor: null });
@@ -52,10 +91,10 @@ describe("Espacio de trabajo protegido (API-014)", () => {
     );
     const nav = screen.getByRole("navigation", { name: "Espacio de trabajo" });
     expect(
-      within(nav).getByRole("link", { name: "Miembros" }),
+      within(nav).getByRole("link", { name: "Equipo" }),
     ).toBeInTheDocument();
     expect(
-      within(nav).getByRole("link", { name: "Solicitudes de usuarios" }),
+      within(nav).getByRole("link", { name: "Solicitudes y PQR" }),
     ).toBeInTheDocument();
     expect(
       within(nav).queryByRole("link", { name: "Casos" }),
@@ -99,9 +138,9 @@ describe("Espacio de trabajo protegido (API-014)", () => {
       expect(
         within(nav).getByRole("link", { name: "Pedir soporte" }),
       ).toBeInTheDocument();
-      expect(
-        Boolean(within(nav).queryByRole("link", { name: "Miembros" })),
-      ).toBe(managesMembers);
+      expect(Boolean(within(nav).queryByRole("link", { name: "Equipo" }))).toBe(
+        managesMembers,
+      );
       expect(
         within(nav).queryByRole("link", { name: "Solicitudes de usuarios" }),
       ).not.toBeInTheDocument();
@@ -134,7 +173,7 @@ describe("Espacio de trabajo protegido (API-014)", () => {
     const { container } = await renderRoute("/app");
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: "Ana Restrepo" }),
+      await screen.findByRole("heading", { level: 1, name: /, Ana$/ }),
     ).toBeInTheDocument();
     // La organización va en el botón; el rol, en su propia línea dentro del panel.
     expect(
@@ -218,7 +257,7 @@ describe("Sesión vencida (NAV-004, MSG-012)", () => {
     queryClient.setQueryData(["private-case"], {
       name: "Expediente de prueba",
     });
-    await screen.findByRole("heading", { level: 1, name: "Ana Restrepo" });
+    await screen.findByRole("heading", { level: 1, name: /, Ana$/ });
 
     alive = false;
     act(() => {

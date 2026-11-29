@@ -35,6 +35,10 @@ class EvidenceUploadOut(BaseModel):
     tsa_status: Literal["pending"]
 
 
+class EvidenceStampRetryOut(BaseModel):
+    detail: str
+
+
 class EvidenceSummaryOut(BaseModel):
     """Metadatos visibles para quienes pertenecen al caso; sin contenido del archivo."""
 
@@ -175,10 +179,22 @@ class CustodyEventOut(BaseModel):
     event_hash: str = Field(description="Huella SHA-256 del evento, en hexadecimal.")
 
 
+class CustodyEventDetailOut(CustodyEventOut):
+    """Un evento de la cadena con lo necesario para cotejarlo: la huella del anterior, la
+    evidencia a la que se refiere y los datos que el evento registró (solo los de una lista
+    cerrada, nunca contenido)."""
+
+    prev_hash: str = Field(description="Huella SHA-256 del evento anterior, en hexadecimal.")
+    evidence_id: uuid.UUID | None = Field(description="La evidencia del evento, si tiene una.")
+    details: dict[str, str | int | None] = Field(
+        description="Datos del evento: huella, tamaño, fechas, motivo."
+    )
+
+
 class CustodyPage(BaseModel):
     """Una página de eventos del caso, del más reciente al más antiguo."""
 
-    items: list[CustodyEventOut]
+    items: list[CustodyEventDetailOut]
     next_cursor: int | None = Field(description="Secuencia anterior a la última mostrada.")
 
 
@@ -207,6 +223,9 @@ class EvidenceDetailOut(EvidenceSummaryOut):
     """Metadatos y eventos de una evidencia asignada, sin contenido ni token del sello."""
 
     tsa_time: datetime.datetime | None
+    tsa_authority: str | None = Field(
+        default=None, description="Autoridad que firmó el sello, si ya está sellada."
+    )
     events: list[CustodyEventOut]
     next_event_seq: int | None
 
@@ -268,3 +287,50 @@ class CasePage(BaseModel):
     )
     next_cursor: str | None = Field(description="Cursor de la página siguiente, o null.")
     totals: CaseTotalsOut = Field(description="Totales de los casos de la persona.")
+
+
+class CaseDeletionRequest(BaseModel):
+    """Confirmación de una eliminación definitiva: el título exacto del caso."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    confirmation: str = Field(
+        min_length=1,
+        max_length=200,
+        description="El título del caso, escrito tal cual, para confirmar que se quiere eliminar.",
+    )
+
+
+class CaseDeletionAccepted(BaseModel):
+    detail: str
+
+
+class ArchiveYearOut(BaseModel):
+    year: int = Field(description="Año de cierre, en hora de Colombia.")
+    cases: int = Field(description="Casos cerrados ese año.")
+
+
+class ArchiveBasisOut(BaseModel):
+    retention_basis: (
+        Literal["organization_policy", "legal_or_contractual_duty", "litigation_hold"] | None
+    ) = Field(description="Fundamento de conservación, o null si no se indicó.")
+    cases: int = Field(description="Casos con ese fundamento.")
+
+
+class ArchiveAreaOut(BaseModel):
+    practice_area: PracticeArea | None = Field(description="Especialidad, o null si no se indicó.")
+    cases: int = Field(description="Casos de esa especialidad.")
+
+
+class ArchiveSummaryOut(BaseModel):
+    """Cifras del banco de datos: los casos cerrados donde la persona es miembro."""
+
+    cases: int = Field(description="Casos cerrados.")
+    evidences: int = Field(description="Evidencias conservadas en ellos.")
+    stored_bytes: int = Field(description="Tamaño total de esas evidencias, en bytes.")
+    legal_hold: int = Field(description="Casos con bloqueo por litigio.")
+    review_due: int = Field(description="Casos cuyo plazo de conservación ya venció.")
+    review_upcoming: int = Field(description="Casos cuyo plazo de conservación sigue vigente.")
+    by_year: list[ArchiveYearOut] = Field(description="Casos por año de cierre, del más reciente.")
+    by_retention_basis: list[ArchiveBasisOut] = Field(description="Casos por fundamento.")
+    by_practice_area: list[ArchiveAreaOut] = Field(description="Casos por especialidad.")

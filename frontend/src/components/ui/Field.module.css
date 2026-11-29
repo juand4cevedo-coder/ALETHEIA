@@ -8,32 +8,104 @@
 
 .label {
   color: var(--text);
-  font-size: var(--font-size-label);
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: var(--line-height-label);
-  text-transform: uppercase;
+  letter-spacing: -0.003em;
+  line-height: 18px;
+  text-transform: none;
+  transition: color var(--motion-base) var(--ease-standard);
+}
+
+/* El campo donde se escribe se reconoce también por su etiqueta, en el color de la marca. */
+.field:focus-within .label {
+  color: var(--brand-text);
 }
 
 .control {
   position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
+  min-width: 0;
   height: var(--control-height);
   border: 1px solid var(--line-control);
   border-radius: var(--radius-sm);
   background: var(--paper-raised);
+  /* Un hundimiento de un píxel arriba: el campo se lee como un hueco donde se escribe. */
+  box-shadow: inset 0 1px 2px rgb(12 32 25 / 6%);
   transition:
     border-color var(--motion-fast) var(--ease-standard),
-    box-shadow var(--motion-fast) var(--ease-standard);
+    background-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-out);
+}
+
+/* Línea de marca bajo el campo activo: se dibuja desde la izquierda al entrar y se recoge al
+   salir. Acompaña el anillo de foco, no lo reemplaza. */
+.control::after {
+  content: "";
+  position: absolute;
+  right: var(--space-3);
+  bottom: -1px;
+  left: var(--space-3);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand-text);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 420ms var(--ease-out);
+  pointer-events: none;
+}
+
+.control:focus-within::after {
+  transform: scaleX(1);
+}
+
+.control[data-invalid]::after {
+  background: var(--err);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control::after {
+    transition: none;
+  }
 }
 
 .control:hover {
-  border-color: var(--ink-900);
+  border-color: color-mix(in srgb, var(--ink-900) 55%, var(--line-control));
 }
 
 .control[data-invalid] {
   border-color: var(--err);
+  background: color-mix(in srgb, var(--err) 4%, var(--paper-raised));
+  animation: invalid-nudge 320ms var(--ease-out);
+}
+
+/* Una sola sacudida corta cuando el campo pasa a tener error: dice «aquí» sin alarmar. */
+@keyframes invalid-nudge {
+  20% {
+    transform: translateX(-3px);
+  }
+  45% {
+    transform: translateX(3px);
+  }
+  70% {
+    transform: translateX(-1px);
+  }
+}
+
+.control:has(:disabled) {
+  border-style: dashed;
+  background: var(--paper-sunken);
+  box-shadow: none;
+}
+
+.control:has(:disabled) .input {
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+
+.control:has(:is(input, textarea):read-only:not(:disabled)) {
+  background: var(--tint-1);
 }
 
 /* Un textarea crece con su contenido en vez de quedar atado al alto fijo del control. */
@@ -44,6 +116,7 @@
 
 .control:focus-within {
   border-color: var(--ink-900);
+  background: var(--paper-raised);
   box-shadow: var(--ring-focus);
 }
 
@@ -57,7 +130,7 @@
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: 0 var(--space-3);
+  padding: 0 14px;
   border: 0;
   border-radius: inherit;
   background: transparent;
@@ -71,12 +144,17 @@
 
 textarea.input {
   height: auto;
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3) 14px;
   resize: vertical;
 }
 
 /* El navegador pinta de claro los campos que autocompleta; el sombreado interno los devuelve a
    la superficie del campo. */
+.input::placeholder {
+  color: var(--text-3);
+  opacity: 1;
+}
+
 .input:-webkit-autofill {
   -webkit-text-fill-color: var(--text);
   box-shadow: inset 0 0 0 40px var(--paper-raised);
@@ -114,11 +192,31 @@ textarea.input {
 }
 
 .error {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
   color: var(--err);
+  font-weight: 500;
+  animation: message-in 220ms var(--ease-out);
+}
+
+.error svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .control {
+  .control,
+  .control[data-invalid],
+  .error {
     transition: none;
+    animation: none;
   }
 }

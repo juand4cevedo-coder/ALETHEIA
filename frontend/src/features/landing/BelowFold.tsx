@@ -2,14 +2,14 @@ import { Reveal } from "../../components/ui/Reveal.tsx";
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 
+import { PlanCatalogProvider } from "../billing/catalog.tsx";
+import { BenefitsSection } from "./BenefitsSection.tsx";
 import { ClosingSection } from "./ClosingSection.tsx";
 import { FaqSection } from "./FaqSection.tsx";
-import { HowItWorks } from "./HowItWorks.tsx";
 import { PlansSection } from "./PlansSection.tsx";
-import { ScopeSection } from "./ScopeSection.tsx";
-import { StandardsSection } from "./StandardsSection.tsx";
-import { VerifierSection } from "./VerifierSection.tsx";
 import { ProductTour } from "./ProductTour.tsx";
+import { StatsSection } from "./StatsSection.tsx";
+import { TeamSection } from "./TeamSection.tsx";
 
 // Secciones de la landing que quedan debajo del primer pantallazo. Llegan en un archivo aparte
 // que se pide mientras se pinta el inicio: el JavaScript que bloquea el primer pintado se queda
@@ -29,22 +29,21 @@ export function BelowFold() {
     if (id) document.getElementById(id)?.scrollIntoView();
   }, [hash]);
 
+  // Los planes y el cierre leen el mismo catálogo, pedido una sola vez. Empieza con la copia
+  // publicada, así el HTML prerenderizado ya trae los precios.
   return (
-    <>
+    <PlanCatalogProvider publicado>
+      <Reveal>
+        <BenefitsSection />
+      </Reveal>
+      <Reveal>
+        <StatsSection />
+      </Reveal>
       <Reveal>
         <ProductTour />
       </Reveal>
       <Reveal>
-        <HowItWorks />
-      </Reveal>
-      <Reveal>
-        <StandardsSection />
-      </Reveal>
-      <Reveal>
-        <ScopeSection />
-      </Reveal>
-      <Reveal>
-        <VerifierSection />
+        <TeamSection />
       </Reveal>
       <Reveal>
         <PlansSection />
@@ -55,6 +54,6 @@ export function BelowFold() {
       <Reveal>
         <ClosingSection />
       </Reveal>
-    </>
+    </PlanCatalogProvider>
   );
 }

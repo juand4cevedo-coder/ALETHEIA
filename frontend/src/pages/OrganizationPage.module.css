@@ -1,9 +1,14 @@
 /* Organización (API-022): un único formulario por ahora, el mismo patrón de los demás paneles
    de la cuenta. */
+.page {
+  display: grid;
+  gap: var(--space-6);
+}
+
 .form {
   display: grid;
-  gap: var(--space-4);
-  max-width: 420px;
+  gap: var(--space-6);
+  max-width: 560px;
 }
 
 .form > button {

@@ -40,6 +40,8 @@ from app.schemas.cases import (
     INVALID_FILING_NUMBER,
     CaseCandidate,
     CaseCreate,
+    CaseDeletionAccepted,
+    CaseDeletionRequest,
     CaseDetail,
     CaseMemberAdd,
     CaseMemberOut,
@@ -49,21 +51,28 @@ from app.schemas.cases import (
     CaseSummaryOut,
     CaseTotalsOut,
     CustodyAnchorOut,
+    CustodyEventDetailOut,
     CustodyEventOut,
     CustodyPage,
     CustodyVerificationOut,
     EvidenceDetailOut,
     EvidencePage,
+    EvidenceStampRetryOut,
     EvidenceSummaryOut,
     EvidenceUploadOut,
     LastEventOut,
+    PracticeArea,
 )
+from app.services import case_deletion as deletion_service
 from app.services import cases as cases_service
 from app.services import custody_verification, evidence_queries, rate_limit
 from app.services import evidence_download as evidence_download_service
+from app.services import evidence_timestamp as timestamp_service
 from app.services import evidence_upload as evidence_service
 from app.services.evidence_stream import FileTooLarge, InvalidUpload
+from app.services.evidence_timestamp import timestamp_authority
 from app.services.members import OrganizationNotActiveError
+from app.services.organization_emails import colombian_datetime
 from app.services.sessions import Principal
 
 logger = logging.getLogger(__name__)
@@ -169,12 +178,15 @@ def list_custody_events(
         raise HTTPException(404, detail=NOT_FOUND, headers=_NO_STORE) from None
     return CustodyPage(
         items=[
-            CustodyEventOut(
+            CustodyEventDetailOut(
                 seq=event.seq,
                 action=event.action,
                 actor_name=event.actor_name,
                 occurred_at=event.occurred_at,
                 event_hash=event.event_hash.hex(),
+                prev_hash=event.prev_hash.hex(),
+                evidence_id=event.evidence_id,
+                details=event.details,
             )
             for event in events
         ],
@@ -296,6 +308,7 @@ def read_evidence(
             "size_bytes": evidence.size_bytes,
             "tsa_status": evidence.tsa_status,
             "tsa_time": evidence.tsa_time,
+            "tsa_authority": timestamp_authority(evidence.tsa_token),
             "uploaded_at": evidence.uploaded_at,
             "events": [
                 CustodyEventOut(
@@ -310,6 +323,86 @@ def read_evidence(
             "next_event_seq": next_event_seq,
         }
     )
+
+
+@router.get(
+    "/{case_id}/evidences/{evidence_id}/timestamp",
+    response_class=Response,
+    summary="Descargar el sello de tiempo para verificarlo fuera de ALETHEIA",
+    responses=_UNAUTHORIZED
+    | {
+        200: {
+            "description": "Respuesta RFC 3161 de la autoridad de sellado (.tsr).",
+            "content": {
+                "application/timestamp-reply": {"schema": {"type": "string", "format": "binary"}}
+            },
+        },
+        404: {"description": "La evidencia no existe, no es del caso o no tiene sello todavía."},
+    },
+)
+def download_evidence_timestamp(
+    case_id: uuid.UUID,
+    evidence_id: uuid.UUID,
+    principal: Annotated[Principal, Depends(get_principal)],
+    session: Annotated[Session, Depends(get_session)],
+) -> Response:
+    try:
+        stamp = timestamp_service.download(session, principal, case_id, evidence_id)
+    except cases_service.CaseNotFoundError, timestamp_service.StampNotReadyError:
+        raise HTTPException(404, detail=NOT_FOUND, headers=_NO_STORE) from None
+    return Response(
+        content=stamp.token,
+        media_type="application/timestamp-reply",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": (
+                f"attachment; filename*=UTF-8''{quote(stamp.filename, safe='')}.tsr"
+            ),
+            "X-Content-SHA256": stamp.sha256,
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post(
+    "/{case_id}/evidences/{evidence_id}/timestamp/retry",
+    status_code=202,
+    summary="Pedir otra vez el sello de tiempo de una evidencia cuyo sello falló",
+    responses=_UNAUTHORIZED
+    | {
+        403: {"description": "El rol no puede subir evidencia."},
+        404: {"description": "La evidencia no existe o no es del caso."},
+        409: {"description": "El sello no falló: está pendiente o ya se obtuvo."},
+    },
+)
+def retry_evidence_timestamp(
+    case_id: uuid.UUID,
+    evidence_id: uuid.UUID,
+    response: Response,
+    principal: Annotated[Principal, Depends(get_principal)],
+    session: Annotated[Session, Depends(get_session)],
+    client_ip: Annotated[str, Depends(get_client_ip)],
+    user_agent: Annotated[str | None, Header(include_in_schema=False)] = None,
+) -> EvidenceStampRetryOut:
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        timestamp_service.retry(
+            session,
+            principal,
+            case_id,
+            evidence_id,
+            client_ip=client_ip,
+            user_agent=user_agent,
+        )
+    except cases_service.CaseNotFoundError:
+        raise HTTPException(404, detail=NOT_FOUND, headers=_NO_STORE) from None
+    except timestamp_service.DownloadForbidden:
+        raise HTTPException(403, detail=NOT_ALLOWED, headers=_NO_STORE) from None
+    except timestamp_service.NotRetryableError:
+        raise HTTPException(
+            409, detail="Solo se puede pedir de nuevo un sello que falló.", headers=_NO_STORE
+        ) from None
+    return EvidenceStampRetryOut(detail="Pedimos el sello otra vez. Llegará en unos minutos.")
 
 
 @download_router.get(
@@ -586,7 +679,10 @@ def list_cases(
         Query(
             min_length=1,
             max_length=120,
-            description="Título, radicado, referencia interna o despacho.",
+            description=(
+                "Título, radicado, referencia interna, despacho, nombre de un archivo o el "
+                "comienzo de su huella SHA-256."
+            ),
         ),
     ] = None,
     closed_from: Annotated[
@@ -606,9 +702,19 @@ def list_cases(
         Literal["due", "upcoming"] | None,
         Query(description="Conservación vencida para revisión o todavía vigente."),
     ] = None,
+    practice_area: Annotated[
+        PracticeArea | None, Query(description="Especialidad del caso.")
+    ] = None,
 ) -> CasePage:
     response.headers["Cache-Control"] = "no-store"
-    archive_filters = (closed_from, closed_to, retention_basis, legal_hold, retention_review)
+    archive_filters = (
+        closed_from,
+        closed_to,
+        retention_basis,
+        legal_hold,
+        retention_review,
+        practice_area,
+    )
     if any(value is not None for value in archive_filters) and case_status != "closed":
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -634,6 +740,7 @@ def list_cases(
             retention_basis=retention_basis,
             legal_hold=legal_hold,
             retention_review=retention_review,
+            practice_area=practice_area,
         )
     except cases_service.InvalidCursorError:
         raise HTTPException(
@@ -742,6 +849,76 @@ def close_case(
         raise HTTPException(409, detail="El caso ya está cerrado.", headers=_NO_STORE) from None
     except OrganizationNotActiveError:
         raise HTTPException(409, detail=ORGANIZATION_NOT_ACTIVE, headers=_NO_STORE) from None
+
+
+@router.post(
+    "/{case_id}/deletion",
+    status_code=202,
+    summary="Eliminar de forma definitiva un caso cerrado",
+    responses=_UNAUTHORIZED
+    | {
+        403: {"description": "Solo dueños y administradores eliminan casos."},
+        404: {"description": "El caso no existe o la persona no pertenece a él."},
+        409: {
+            "description": (
+                "El caso no está cerrado, tiene un bloqueo jurídico o su conservación no terminó."
+            )
+        },
+        422: {"description": "El texto escrito no coincide con el título del caso."},
+    },
+)
+def request_case_deletion(
+    case_id: uuid.UUID,
+    data: CaseDeletionRequest,
+    response: Response,
+    principal: Annotated[Principal, Depends(get_principal)],
+    session: Annotated[Session, Depends(get_session)],
+    client_ip: Annotated[str, Depends(get_client_ip)],
+    user_agent: Annotated[str | None, Header(include_in_schema=False)] = None,
+) -> CaseDeletionAccepted:
+    """Destruye la llave del caso en el acto y encola el borrado. No tiene vuelta atrás."""
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        deletion_service.request(
+            session,
+            principal,
+            case_id,
+            data.confirmation,
+            client_ip=client_ip,
+            user_agent=user_agent,
+        )
+    except deletion_service.CaseNotFoundError:
+        raise HTTPException(404, detail=NOT_FOUND, headers=_NO_STORE) from None
+    except deletion_service.DeletionNotAllowedError:
+        raise HTTPException(403, detail=NOT_ALLOWED, headers=_NO_STORE) from None
+    except deletion_service.ConfirmationMismatchError:
+        raise HTTPException(
+            422, detail="El texto no coincide con el título del caso.", headers=_NO_STORE
+        ) from None
+    except deletion_service.NotClosedError:
+        raise HTTPException(
+            409, detail="Solo se elimina un caso cerrado. Ciérrelo primero.", headers=_NO_STORE
+        ) from None
+    except deletion_service.LegalHoldError:
+        raise HTTPException(
+            409,
+            detail="El caso tiene un bloqueo jurídico vigente. Levántelo antes de eliminarlo.",
+            headers=_NO_STORE,
+        ) from None
+    except deletion_service.RetentionPendingError as exc:
+        raise HTTPException(
+            409,
+            detail=(
+                "El plazo de conservación del caso termina el "
+                f"{colombian_datetime(exc.until)} (hora de Colombia)."
+            ),
+            headers=_NO_STORE,
+        ) from None
+    except OrganizationNotActiveError:
+        raise HTTPException(409, detail=ORGANIZATION_NOT_ACTIVE, headers=_NO_STORE) from None
+    return CaseDeletionAccepted(
+        detail="Eliminación en curso. Recibirá la constancia por correo cuando termine."
+    )
 
 
 @router.post(

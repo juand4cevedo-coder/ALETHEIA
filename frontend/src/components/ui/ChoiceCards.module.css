@@ -1,0 +1,114 @@
+.group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.options {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.group[data-columns="2"] .options {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+
+.choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ink-hairline);
+  border-radius: 14px;
+  background: var(--paper-raised);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-out);
+}
+
+.choice:hover {
+  border-color: var(--line-control);
+}
+
+.choice:has(input:checked) {
+  border-color: var(--ink-900);
+  background: color-mix(in srgb, var(--ink-900) 5%, var(--paper-raised));
+  box-shadow: 0 0 0 1px var(--ink-900);
+}
+
+.choice:has(input:focus-visible) {
+  box-shadow: var(--ring-focus);
+}
+
+/* El control mide 24 px (WCAG 2.5.8) y dibuja dentro un círculo de 18 px con el borde: al
+   elegirlo, el borde engrosa hacia adentro. */
+.choice input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: -1px -3px 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--paper-raised) 0 7.5px,
+    var(--line-control) 7.75px 9px,
+    transparent 9.25px
+  );
+  appearance: none;
+  cursor: pointer;
+}
+
+.choice input:checked {
+  background: radial-gradient(
+    circle,
+    var(--paper-raised) 0 3.75px,
+    var(--ink-900) 4px 9px,
+    transparent 9.25px
+  );
+}
+
+.choice input:focus-visible {
+  outline: none;
+}
+
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.label {
+  color: var(--text);
+  font-size: var(--font-size-ui);
+  font-weight: 600;
+  line-height: var(--line-height-ui);
+}
+
+.description {
+  color: var(--text-2);
+  font-size: var(--font-size-support);
+  line-height: var(--line-height-support);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice,
+  .choice input {
+    transition: none;
+  }
+}

@@ -11,19 +11,9 @@ import { jsonResponse, renderRoute } from "../test/render.tsx";
 
 const fetchMock = vi.fn<typeof fetch>();
 
-// jsdom no implementa Worker: sin esto, el comprobador de la sección de verificación se cree sin
-// soporte y muestra su aviso de "navegador no compatible" en cada prueba de esta página.
-class FakeWorker {
-  onmessage: ((event: MessageEvent) => void) | null = null;
-  onerror: (() => void) | null = null;
-  postMessage(_value: unknown) {}
-  terminate() {}
-}
-
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
-  vi.stubGlobal("Worker", FakeWorker);
 });
 
 afterEach(() => {
@@ -38,28 +28,24 @@ describe("Página de inicio (HU-001)", () => {
     const main = screen.getByRole("main");
     expect(within(main).getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(
-      /Su trabajo\.\s*Con claridad\./,
+      "Sus pruebas digitales, listas para el juzgado.",
     );
     expect(
-      within(main).getByRole("heading", {
-        level: 2,
-        name: "Un poco de orden. Mucho más espacio para pensar.",
-      }),
+      within(main).getByText("Para abogados y despachos en Colombia"),
     ).toBeInTheDocument();
     expect(
-      within(main).getByRole("heading", {
-        level: 2,
-        name: "Una herramienta precisa. Un alcance claro.",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(main).getByText(
-        "No certifica pruebas ni decide sobre su validez.",
+      await within(main).findByText(
+        /No certifica pruebas ni decide sobre su validez/,
       ),
     ).toBeInTheDocument();
     expect(
-      within(main).getAllByRole("link", { name: "Crear una cuenta" })[0],
+      within(main).getAllByRole("link", { name: /Probar 14 días gratis/ })[0],
     ).toHaveAttribute("href", "/registro");
+    expect(
+      within(main).getAllByText(
+        "Sin tarjeta de crédito. Cancele cuando quiera.",
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   it("muestra los planes y los días de prueba desde el catálogo", async () => {
@@ -70,39 +56,29 @@ describe("Página de inicio (HU-001)", () => {
     expect(screen.getByText("Recomendado")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Pedir una cotización/ }),
-    ).toHaveAttribute("href", expect.stringContaining("mailto:"));
+    ).toHaveAttribute("href", "/empresa#cotizar");
+    expect(
+      screen.getByRole("link", { name: "Ver planes y precios" }),
+    ).toHaveAttribute("href", "/precios");
+    expect(
+      screen.getByText("Pagando el año, 2 meses le salen gratis."),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/La prueba dura 14 días y no pide tarjeta de crédito/),
     ).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("si el catálogo no responde, avisa y permite reintentar", async () => {
-    fetchMock
-      .mockResolvedValueOnce(
-        jsonResponse(
-          {
-            type: "about:blank",
-            title: "Service Unavailable",
-            status: 503,
-          },
-          503,
-        ),
-      )
-      .mockResolvedValueOnce(jsonResponse(CATALOG));
-    const user = userEvent.setup();
+  it("si el catálogo no responde, se queda con los precios publicados", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        { type: "about:blank", title: "Service Unavailable", status: 503 },
+        503,
+      ),
+    );
     await renderRoute("/");
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent(
-      "No pudimos cargar los precios en este momento.",
-    );
-    await user.click(
-      within(alert).getByRole("button", {
-        name: "Cargar los precios de nuevo",
-      }),
-    );
-
+    // La copia del catálogo que viaja con el sitio basta para mostrar los precios.
     expect(await screen.findByText(/^\$59\.900/)).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
@@ -127,51 +103,27 @@ describe("Página de inicio (HU-001)", () => {
     expect(await seriousAxeViolations(container)).toEqual([]);
   });
 
-  it("muestra la demostración técnica solo al solicitarla", async () => {
-    fetchMock.mockResolvedValue(jsonResponse(CATALOG));
-    const user = userEvent.setup();
-    await renderRoute("/");
-    const question = await screen.findByText(
-      "¿Cómo se detecta un cambio en un archivo?",
-    );
-    const field = screen.getByLabelText("Texto de ejemplo");
-    expect(field).not.toBeVisible();
-    await user.click(question);
-    expect(field).toBeVisible();
-    await user.click(question);
-    expect(field).not.toBeVisible();
-  });
-
-  it("los H2 presentan contexto, organización, integridad, alcance y condiciones", async () => {
+  it("los H2 siguen las preguntas del abogado, del beneficio al cierre", async () => {
     fetchMock.mockResolvedValue(jsonResponse(CATALOG));
     await renderRoute("/");
+    await screen.findByText(/^\$59\.900/);
 
     const headings = within(screen.getByRole("main")).getAllByRole("heading", {
       level: 2,
     });
     expect(headings.map((heading) => heading.textContent)).toEqual([
-      "Todo tiene su lugar.",
-      "Un poco de orden. Mucho más espacio para pensar.",
-      "Saber qué ocurre. Decidir quién participa.",
-      "Una herramienta precisa. Un alcance claro.",
-      "La confianza también se comprueba.",
-      "Un espacio a la medida de su práctica.",
+      "Menos tiempo defendiendo la prueba. Más tiempo defendiendo a su cliente.",
+      "Así se ve su espacio de trabajo",
+      "Su equipo, sus reglas.",
+      "Todos los planes traen las mismas funciones; cambian los usuarios y el almacenamiento",
       "Antes de empezar",
-      "Pruebe ALETHEIA con uno de sus casos",
+      "La próxima prueba que reciba, guárdela bien desde el principio.",
     ]);
   });
 
-  it("el comprobador funciona en la portada y el cierre tiene una sola acción", async () => {
+  it("el cierre tiene una sola acción", async () => {
     fetchMock.mockResolvedValue(jsonResponse(CATALOG));
     const { container } = await renderRoute("/");
-
-    // El menú lleva al verificador de manifiestos; la portada conserva su demostración local.
-    expect(container.querySelector("a[href='/verificador']")).not.toBeNull();
-    const verifier = container.querySelector("#verificador")!;
-    expect(within(verifier as HTMLElement).queryAllByRole("link")).toEqual([]);
-    expect(verifier).toHaveTextContent(
-      "El archivo permanece en su dispositivo.",
-    );
 
     const closing = container.querySelector(
       "[aria-labelledby='titulo-cierre']",
@@ -182,7 +134,7 @@ describe("Página de inicio (HU-001)", () => {
     expect(actions[0]).toHaveAttribute("href", "/registro");
     expect(
       await within(closing).findByText(
-        "Cree su cuenta y abra su primer caso. La prueba dura 14 días y no pide tarjeta de crédito.",
+        /La prueba dura 14 días y no pide tarjeta de crédito\./,
       ),
     ).toBeInTheDocument();
   });
@@ -243,6 +195,34 @@ describe("Página de inicio (HU-001)", () => {
         },
         { timeout: 5000 },
       ),
+    ).toBeInTheDocument();
+  });
+
+  it("muestra el detalle de un grupo del menú móvil, con su ícono, y permite volver", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(CATALOG));
+    const user = userEvent.setup();
+    await renderRoute("/");
+
+    await user.click(screen.getByRole("button", { name: "Menú" }));
+    const dialog = screen.getByRole("dialog", { name: "Menú" });
+    await user.click(within(dialog).getByRole("button", { name: /Producto/ }));
+
+    // El detalle se descarga aparte: en jsdom puede tardar más del 1 s predeterminado.
+    const detail = await within(dialog).findByRole(
+      "heading",
+      { level: 2, name: "Producto" },
+      { timeout: 5000 },
+    );
+    expect(detail.closest("a")!.querySelector("svg")).not.toBeNull();
+    expect(
+      within(dialog).getByRole("navigation", { name: "Opciones de Producto" }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Volver al menú principal" }),
+    );
+    expect(
+      within(dialog).getByRole("navigation", { name: "Navegación móvil" }),
     ).toBeInTheDocument();
   });
 });

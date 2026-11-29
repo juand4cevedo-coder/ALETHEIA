@@ -6,10 +6,21 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.services.support import CustomerCategory, TicketCategory
+
 
 class SupportTicketCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    category: CustomerCategory = Field(
+        default="support",
+        description=(
+            "support: ayuda con el servicio; data_query: consulta sobre datos personales; "
+            "data_claim: corregir, actualizar o suprimir datos; consumer: petición, queja o "
+            "reclamo de consumidor; refund: devolución de un pago. Las cotizaciones (sales) llegan "
+            "por POST /sales-inquiries."
+        ),
+    )
     subject: str = Field(min_length=5, max_length=120)
     message: str = Field(min_length=10, max_length=3000)
 
@@ -26,13 +37,27 @@ class SupportTicketCreate(BaseModel):
 
 class SupportTicketOut(BaseModel):
     id: uuid.UUID
+    filing_number: str = Field(description="Radicado con el que se consulta la solicitud.")
+    category: TicketCategory
     subject: str
     message: str
     status: Literal["open", "closed"]
+    due_on: datetime.date = Field(description="Último día para responder, hora de Colombia.")
     created_at: datetime.datetime
     updated_at: datetime.datetime
     closed_at: datetime.datetime | None
+    deletable_on: datetime.date | None = Field(
+        default=None,
+        description=(
+            "Desde qué día la plataforma puede eliminarla: al resolverse si es de soporte o "
+            "comercial; tres años después de cerrada si es de datos personales, consumidor o "
+            "reembolso."
+        ),
+    )
     user_email: str | None = None
+    contact_name: str | None = Field(
+        default=None, description="Nombre de quien pidió la cotización, si no tiene cuenta."
+    )
 
 
 class SupportTicketPage(BaseModel):

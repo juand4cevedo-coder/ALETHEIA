@@ -4,7 +4,7 @@ import datetime
 import uuid
 from typing import Final
 
-from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, text
+from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, SmallInteger, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -24,13 +24,25 @@ class Organization(Base):
         CheckConstraint("char_length(name) BETWEEN 1 AND 120", name="name_length"),
         CheckConstraint(text_values("status", ORGANIZATION_STATUSES), name="status"),
         CheckConstraint("storage_used_bytes >= 0", name="storage_used_bytes"),
+        # Conservación fija para todos los despachos (migración 0060).
+        CheckConstraint("default_retention_years = 10", name="default_retention_years"),
+        CheckConstraint("session_days BETWEEN 1 AND 14", name="session_days"),
+        CheckConstraint("kind IN ('individual', 'firm')", name="kind"),
     )
 
     id: Mapped[UUIDv7Pk]
     name: Mapped[str]
+    # Cuenta independiente (una persona, con su propio nombre) o firma con equipo. Lo elige quien
+    # se registra y la plataforma lo usa para ordenar sus listas (migración 0067).
+    kind: Mapped[str] = mapped_column(server_default="firm")
     status: Mapped[str] = mapped_column(server_default="active")
     # Se actualiza en la misma transacción de cada subida.
     storage_used_bytes: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    # Políticas del despacho: años que se conserva un caso archivado y días que dura una sesión.
+    default_retention_years: Mapped[int] = mapped_column(SmallInteger, server_default="10")
+    session_days: Mapped[int] = mapped_column(SmallInteger, server_default="14")
+    # Si es verdadera, quien no tenga el segundo factor solo puede activarlo.
+    require_two_factor: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[CreatedAt]
 
 

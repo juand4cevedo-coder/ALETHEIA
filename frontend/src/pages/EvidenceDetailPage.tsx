@@ -10,7 +10,6 @@ import { Hash } from "../components/ui/Hash.tsx";
 import { Notice } from "../components/ui/Notice.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Panel } from "../components/ui/Panel.tsx";
-import { StatusBadge } from "../components/ui/StatusBadge.tsx";
 import { SystemError } from "../components/ui/SystemError.tsx";
 import { ROUTES } from "../config/routes.ts";
 import { pageTitle } from "../config/site.ts";
@@ -18,13 +17,13 @@ import { MESSAGES } from "../content/messages.ts";
 import { apiProblem } from "../features/auth/apiProblem.ts";
 import { custodyActionLabel } from "../features/cases/custodyActions.ts";
 import { formatColombiaTime } from "../features/cases/dates.ts";
+import {
+  detectedTypeLabel,
+  TYPE_LABELS,
+} from "../features/cases/evidenceLabels.ts";
+import { ShareEvidencePanel } from "../features/cases/ShareEvidencePanel.tsx";
+import { TimestampPanel } from "../features/cases/TimestampPanel.tsx";
 import styles from "./EvidenceDetailPage.module.css";
-
-const SEAL = {
-  pending: { tone: "pending", label: "Sello pendiente" },
-  stamped: { tone: "ok", label: "Sello obtenido" },
-  failed: { tone: "error", label: "Sello fallido" },
-} as const;
 
 export function EvidenceDetailPage() {
   const me = useOutletContext<Me>();
@@ -112,14 +111,13 @@ export function EvidenceDetailPage() {
 
   const evidence = detail.data.pages[0];
   const events = detail.data.pages.flatMap((page) => page.events);
-  const seal = SEAL[evidence.tsa_status];
   return (
     <div className={styles.screen}>
       <title>{pageTitle(evidence.original_filename)}</title>
       <meta name="robots" content="noindex" />
       <PageHeader
         title={evidence.original_filename}
-        description="Metadatos de la evidencia conservada"
+        description="Lo que se sabe de esta prueba: quién la subió, de dónde viene y su huella."
         actions={
           <div className={styles.actions}>
             {me.organization?.role !== "assistant" && me.organization && (
@@ -150,11 +148,11 @@ export function EvidenceDetailPage() {
           </div>
           <div>
             <dt>Tipo declarado</dt>
-            <dd>{evidence.declared_type}</dd>
+            <dd>{TYPE_LABELS[evidence.declared_type]}</dd>
           </div>
           <div>
             <dt>Tipo detectado por el sistema</dt>
-            <dd>{evidence.detected_type}</dd>
+            <dd>{detectedTypeLabel(evidence.detected_type)}</dd>
           </div>
           <div>
             <dt>Tamaño exacto</dt>
@@ -176,19 +174,22 @@ export function EvidenceDetailPage() {
               <Hash value={evidence.sha256} variant="full" />
             </dd>
           </div>
-          <div>
-            <dt>Sello de tiempo</dt>
-            <dd>
-              <StatusBadge tone={seal.tone}>{seal.label}</StatusBadge>
-              {evidence.tsa_time && (
-                <time dateTime={evidence.tsa_time}>
-                  {formatColombiaTime(evidence.tsa_time, { seconds: true })}
-                </time>
-              )}
-            </dd>
-          </div>
         </dl>
       </Panel>
+      <TimestampPanel
+        caseId={caseId}
+        evidenceId={evidenceId}
+        filename={evidence.original_filename}
+        sha256={evidence.sha256}
+        status={evidence.tsa_status}
+        time={evidence.tsa_time}
+        authority={evidence.tsa_authority}
+        canRetry={me.organization != null}
+        onChanged={() => void detail.refetch()}
+      />
+      {me.organization?.role !== "assistant" && me.organization && (
+        <ShareEvidencePanel caseId={caseId} evidenceId={evidenceId} />
+      )}
       <Panel
         title="Eventos de esta evidencia"
         description="Los números indican su posición en la cadena de custodia del caso."
@@ -200,7 +201,12 @@ export function EvidenceDetailPage() {
                 <strong>
                   #{event.seq}: {custodyActionLabel(event.action)}
                 </strong>
-                <span>{event.actor_name ?? "Sistema"}</span>
+                <span>
+                  {event.actor_name ??
+                    (event.action === "evidence_link_downloaded"
+                      ? "Persona con el enlace"
+                      : "Sistema")}
+                </span>
               </div>
               <time dateTime={event.occurred_at}>
                 {formatColombiaTime(event.occurred_at, { seconds: true })}

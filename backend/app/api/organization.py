@@ -12,7 +12,7 @@ from typing import Annotated, Any, Final
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_client_ip, get_manager, get_owner, get_session
+from app.api.deps import NOT_ALLOWED, get_client_ip, get_manager, get_owner, get_session
 from app.models import Invitation, Organization
 from app.repositories.organization import MemberRow
 from app.schemas.organization import (
@@ -26,14 +26,20 @@ from app.schemas.organization import (
     OrganizationAuditAction,
     OrganizationAuditEvent,
     OrganizationAuditPage,
+    OrganizationHealth,
     OrganizationOut,
+    OrganizationPolicies,
+    OrganizationPoliciesRequest,
     OrganizationRenameRequest,
+    OwnershipTransferRequest,
     RoleChangeRequest,
     SeatsOut,
+    SecurityIndicators,
 )
 from app.services import members as members_service
 from app.services import organization as organization_service
 from app.services import organization_audit
+from app.services import organization_health as organization_health_service
 from app.services.sessions import Principal
 
 router = APIRouter(prefix="/organization", tags=["organización"])
@@ -68,6 +74,12 @@ _UNAUTHORIZED: Final[_Responses] = {
 
 def seat_limit_message(seats: members_service.Seats) -> str:
     """Explica el tope y cómo seguir: cambiar de plan o liberar una invitación (RN-012)."""
+    if seats.limit is not None and seats.limit > seats.included:
+        return (
+            f"Su plan admite hasta {seats.limit} personas contando los adicionales, y ya están "
+            "ocupadas o invitadas. Para invitar a alguien más, cambie de plan o revoque una "
+            "invitación pendiente."
+        )
     users = "usuario" if seats.included == 1 else "usuarios"
     return (
         f"Su plan incluye {seats.included} {users} y ya están ocupados o invitados. Para "
@@ -80,6 +92,7 @@ def _seats_out(seats: members_service.Seats) -> SeatsOut:
         used=seats.used,
         included=seats.included,
         extra_user_price_cop=seats.extra_user_price_cop,
+        limit=seats.limit,
         full=seats.full,
         owner_exempt=seats.owner_exempt,
     )
@@ -184,6 +197,46 @@ def change_member_role(
         row = members_service.change_role(
             session, principal, user_id, request.role, client_ip=client_ip, user_agent=user_agent
         )
+    except _MEMBER_EXCEPTIONS as exc:
+        raise _member_errors(exc) from None
+    return _member_out(row)
+
+
+@router.post(
+    "/ownership-transfer",
+    summary="Dejar el despacho a cargo de otro miembro",
+    responses=_UNAUTHORIZED
+    | {
+        status.HTTP_400_BAD_REQUEST: {"description": "La contraseña no coincide."},
+        status.HTTP_404_NOT_FOUND: {"description": "Esa persona no es miembro."},
+    },
+)
+def transfer_ownership(
+    request: OwnershipTransferRequest,
+    response: Response,
+    principal: Annotated[Principal, Depends(get_owner)],
+    session: Annotated[Session, Depends(get_session)],
+    client_ip: Annotated[str, Depends(get_client_ip)],
+    user_agent: Annotated[str | None, Header(include_in_schema=False)] = None,
+) -> MemberOut:
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        row = members_service.transfer_ownership(
+            session,
+            principal,
+            request.user_id,
+            request.previous_owner_role,
+            request.password,
+            client_ip=client_ip,
+            user_agent=user_agent,
+        )
+    except members_service.WrongPasswordError:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            detail="La contraseña no coincide. Revísela e inténtelo de nuevo.",
+        ) from None
+    except members_service.NotTheOwnerError:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=NOT_ALLOWED) from None
     except _MEMBER_EXCEPTIONS as exc:
         raise _member_errors(exc) from None
     return _member_out(row)
@@ -333,6 +386,66 @@ def _invitation_out(invitation: Invitation) -> InvitationOut:
 
 
 @router.get(
+    "/audit/export",
+    summary="Exportar la auditoría de seguridad a CSV",
+    response_class=Response,
+    responses=_UNAUTHORIZED
+    | _FORBIDDEN
+    | {200: {"content": {"text/csv": {"schema": {"type": "string"}}}, "description": "CSV."}},
+)
+def organization_audit_export(
+    principal: Annotated[Principal, Depends(get_manager)],
+    session: Annotated[Session, Depends(get_session)],
+    action: Annotated[
+        OrganizationAuditAction | None,
+        Query(description="Acción de seguridad exacta."),
+    ] = None,
+    actor: Annotated[uuid.UUID | None, Query(description="Persona que originó el evento.")] = None,
+    created_from: Annotated[
+        datetime.datetime | None,
+        Query(description="Inicio inclusivo del periodo, con zona horaria."),
+    ] = None,
+    created_to: Annotated[
+        datetime.datetime | None,
+        Query(description="Fin exclusivo del periodo, con zona horaria."),
+    ] = None,
+) -> Response:
+    for boundary in (created_from, created_to):
+        if boundary is not None and boundary.tzinfo is None:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Las fechas de auditoría deben incluir zona horaria.",
+            )
+    if created_from is not None and created_to is not None and created_from >= created_to:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="El inicio del periodo debe ser anterior al final.",
+        )
+    rows = organization_audit.events(
+        session,
+        principal,
+        after=None,
+        limit=organization_audit.MAX_EXPORT_ROWS + 1,
+        action=action.value if action is not None else None,
+        actor=actor,
+        created_from=created_from,
+        created_to=created_to,
+    )
+    truncated = len(rows) > organization_audit.MAX_EXPORT_ROWS
+    today = datetime.datetime.now(datetime.UTC).date().isoformat()
+    return Response(
+        content=organization_audit.to_csv(rows[: organization_audit.MAX_EXPORT_ROWS]),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": f'attachment; filename="auditoria-aletheia-{today}.csv"',
+            "X-Content-Type-Options": "nosniff",
+            "X-Rows-Truncated": "1" if truncated else "0",
+        },
+    )
+
+
+@router.get(
     "/audit",
     summary="Auditoría de seguridad de la organización",
     responses=_UNAUTHORIZED | _FORBIDDEN,
@@ -399,4 +512,88 @@ def organization_audit_page(
             for event in page
         ],
         next_cursor=page[-1].id if len(rows) > limit else None,
+    )
+
+
+@router.get(
+    "/health",
+    summary="Salud del despacho: plan, almacenamiento, cupo y seguridad reciente",
+    responses=_UNAUTHORIZED | _FORBIDDEN,
+)
+def organization_health(
+    response: Response,
+    principal: Annotated[Principal, Depends(get_manager)],
+    session: Annotated[Session, Depends(get_session)],
+) -> OrganizationHealth:
+    response.headers["Cache-Control"] = "no-store"
+    now = datetime.datetime.now(datetime.UTC)
+    result = organization_health_service.health(session, principal, now)
+    return OrganizationHealth(
+        storage_used_bytes=result.storage_used_bytes,
+        storage_limit_bytes=result.storage_limit_bytes,
+        plan_name=result.plan_name,
+        subscription_status=result.subscription_status,
+        subscription_ends_at=result.subscription_ends_at,
+        members=result.members,
+        seats_included=result.seats_included,
+        seats_used=result.seats_used,
+        window_days=result.window_days,
+        security=SecurityIndicators(**result.indicators),
+    )
+
+
+@router.get(
+    "/policies",
+    summary="Políticas del despacho: conservación de casos y duración de sesión",
+    responses=_UNAUTHORIZED | _FORBIDDEN,
+)
+def get_policies(
+    response: Response,
+    principal: Annotated[Principal, Depends(get_manager)],
+    session: Annotated[Session, Depends(get_session)],
+) -> OrganizationPolicies:
+    response.headers["Cache-Control"] = "no-store"
+    organization = session.get(Organization, members_service.organization_of_manager(principal))
+    if organization is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="No encontramos su organización.")
+    return OrganizationPolicies(
+        default_retention_years=organization.default_retention_years,
+        session_days=organization.session_days,
+        require_two_factor=organization.require_two_factor,
+    )
+
+
+@router.put(
+    "/policies",
+    summary="Cambiar las políticas del despacho (solo el propietario)",
+    responses=_UNAUTHORIZED | _FORBIDDEN,
+)
+def put_policies(
+    request: OrganizationPoliciesRequest,
+    response: Response,
+    principal: Annotated[Principal, Depends(get_owner)],
+    session: Annotated[Session, Depends(get_session)],
+    client_ip: Annotated[str, Depends(get_client_ip)],
+    user_agent: Annotated[str | None, Header(include_in_schema=False)] = None,
+) -> OrganizationPolicies:
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        organization = organization_service.update_policies(
+            session,
+            principal,
+            session_days=request.session_days,
+            require_two_factor=request.require_two_factor,
+            client_ip=client_ip,
+            user_agent=user_agent,
+        )
+    except organization_service.TwoFactorSetupRequiredForPolicyError:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="Para exigirlo al equipo, primero active su propia verificación en dos pasos "
+            "en Mi cuenta.",
+        ) from None
+    return OrganizationPolicies(
+        default_retention_years=organization.default_retention_years,
+        session_days=organization.session_days,
+        require_two_factor=organization.require_two_factor,
     )

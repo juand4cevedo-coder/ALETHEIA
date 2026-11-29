@@ -115,6 +115,18 @@ export const termsOfService: LegalDocument = {
               guarda lo que usted carga.
             </li>
             <li>No presta asesoría jurídica.</li>
+            <li>
+              No vigila los términos de ningún proceso. Los plazos, tareas,
+              recordatorios y avisos de ALETHEIA son una ayuda de organización y
+              pueden fallar o llegar tarde: no sustituyen la revisión de los
+              términos procesales, y cumplirlos es responsabilidad de quien
+              lleva el caso.
+            </li>
+            <li>
+              No decide por usted qué compartir con sus clientes ni con su
+              equipo. Lo que carga, a quién se lo comparte y con qué permisos lo
+              decide el despacho.
+            </li>
           </ul>
         </>
       ),
@@ -243,8 +255,9 @@ export const termsOfService: LegalDocument = {
             <li>
               El operador está inscrito en el RUT como persona natural no
               responsable de IVA, así que no cobra IVA. Por la misma razón no
-              está obligado a expedir factura electrónica de venta; con cada
-              pago recibe el comprobante por correo.
+              está obligado a expedir factura electrónica de venta. En su lugar,
+              con cada pago recibe un comprobante de pago numerado de ALETHEIA,
+              por correo y para descargar en PDF desde Plan y facturación.
             </li>
             <li>
               Si su firma es responsable de IVA y necesita soportar la compra,
@@ -253,6 +266,20 @@ export const termsOfService: LegalDocument = {
             <li>
               El pago anual equivale a diez meses. La prueba gratuita dura los
               días indicados en la página de precios y no pide tarjeta.
+            </li>
+            <li>
+              En los planes que admiten usuarios adicionales, el valor de cada
+              periodo es el precio del plan más cada persona por encima de las
+              incluidas, al precio publicado. Cuentan los miembros del despacho
+              y las invitaciones abiertas al momento de pagar. En una firma, la
+              persona responsable dirige el despacho y no abre casos, así que no
+              ocupa cupo; en una cuenta independiente, sí. Cada plan admite como
+              máximo tantos adicionales como usuarios incluye; para un equipo
+              más grande hay que pasar a un plan mayor o a Corporativo, que no
+              tiene límite de personas y se cotiza aparte. En el pago anual,
+              cada usuario adicional también vale diez meses. Las personas que
+              se agreguen durante el periodo se cobran desde la renovación
+              siguiente, y el resumen antes de pagar muestra el desglose.
             </li>
             <li>
               Si cambiamos un precio, se lo avisamos por correo con al menos 30
@@ -272,12 +299,89 @@ export const termsOfService: LegalDocument = {
       title: "Duración y renovación",
       basis: ["Ley 1480 de 2011, art. 50, literal b"],
       body: (
-        <p>
-          No hay permanencia mínima: el contrato dura el periodo pagado, un mes
-          o un año, y se renueva automáticamente por un periodo igual hasta que
-          usted lo cancele. La fecha de la próxima renovación y su valor están
-          siempre a la vista en el resumen de su suscripción.
-        </p>
+        <>
+          <p>
+            No hay permanencia mínima: el contrato dura el periodo pagado, un
+            mes o un año. Por omisión el plan no se renueva solo: siete días
+            antes de que venza le avisamos por correo y usted decide si paga el
+            periodo siguiente. Si no lo paga, al terminar el periodo la cuenta
+            pasa a solo lectura y sus evidencias siguen disponibles.
+          </p>
+          <p>
+            El plan solo se renueva automáticamente si la persona responsable
+            del despacho activa la renovación automática, que es opcional y se
+            explica en la sección siguiente. La fecha de vencimiento y el valor
+            del plan están siempre a la vista en Plan y facturación.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "renovacion-automatica",
+      title: "Renovación automática (opcional)",
+      basis: ["Ley 1480 de 2011, art. 50, literal b"],
+      body: (
+        <>
+          <ul>
+            <li>
+              <strong>Quién la activa y cómo.</strong> Solo la persona
+              responsable del despacho, desde Plan y facturación. Escribe su
+              celular Nequi, marca la autorización, acepta los contratos de la
+              pasarela de pagos y aprueba la vinculación en la aplicación de
+              Nequi. Sin esos pasos no se cobra nada.
+            </li>
+            <li>
+              <strong>Qué autoriza.</strong> «Autorizo a ALETHEIA a cobrar, al
+              vencer cada periodo, el valor del plan de mi despacho a mi Nequi,
+              hasta que yo lo cancele. Me avisará por correo siete días antes de
+              cada cobro, y puedo cancelar cuando quiera desde Plan y
+              facturación.» Guardamos la versión de ese texto, la fecha y la
+              dirección IP desde la que se aceptó.
+            </li>
+            <li>
+              <strong>Cuándo y cuánto cobra.</strong> Un día antes de que venza
+              el periodo, por el valor y la periodicidad del plan vigentes, con
+              los usuarios adicionales que tenga el despacho ese día. Si
+              cambiamos un precio, se lo avisamos con al menos 30 días de
+              anticipación y el valor nuevo solo se aplica desde la renovación
+              siguiente.
+            </li>
+            <li>
+              <strong>Aviso previo.</strong> Siete días antes le escribimos con
+              el valor, la fecha aproximada del cobro, los últimos cuatro
+              dígitos de su Nequi y el enlace para cancelar.
+            </li>
+            <li>
+              <strong>Cómo cancelarla.</strong> Cuando quiera, desde Plan y
+              facturación o escribiendo a {mail}. La cancelación es inmediata:
+              no se cobra nada después, y el periodo ya pagado sigue activo.
+              Cerrar la cuenta del despacho también la cancela.
+            </li>
+            <li>
+              <strong>Si el cobro no entra.</strong> Lo reintentamos a los tres
+              y a los seis días del primer intento. Si tampoco entra, se lo
+              avisamos por correo y el plan sigue su curso: al vencer, la cuenta
+              queda en solo lectura. Nunca retenemos su evidencia.
+            </li>
+            <li>
+              <strong>Lo que le corresponde a usted.</strong> Mantener saldo y
+              la cuenta de Nequi activa. ALETHEIA no responde porque Nequi, su
+              banco o la pasarela rechacen un cobro por saldo insuficiente,
+              límites, bloqueos o fallas de sus sistemas.
+            </li>
+            <li>
+              <strong>Sus datos de pago.</strong> ALETHEIA nunca ve ni guarda su
+              número completo: solo el identificador de la fuente de pago en la
+              pasarela y los últimos cuatro dígitos del celular.
+            </li>
+            <li>
+              <strong>Cobros que usted no autorizó.</strong> Si se le cobra
+              después de cancelar, o un valor distinto del que aceptó, se lo
+              devolvemos completo. La política de reembolsos explica cómo
+              pedirlo.
+            </li>
+          </ul>
+        </>
       ),
     },
     {
@@ -315,16 +419,48 @@ export const termsOfService: LegalDocument = {
           </p>
           <p>
             Cerrar un caso lo mueve al archivo histórico: no borra archivos,
-            llaves, eventos ni registros de custodia. ALETHEIA aplica como plazo
-            operativo inicial diez años desde el cierre, salvo una obligación,
-            orden o instrucción documentada que exija otro plazo. Las
-            solicitudes de supresión se evalúan antes de ejecutarse y no
-            proceden mientras exista un deber legal o contractual de conservar.
+            llaves, eventos ni registros de custodia. ALETHEIA lo conserva diez
+            años desde el cierre, el mismo plazo para todos los despachos; si
+            una ley o una orden de autoridad exige otro para un caso, el
+            despacho nos escribe con el soporte y lo aplicamos. Las solicitudes
+            de supresión se evalúan antes de ejecutarse y no proceden mientras
+            exista un deber legal o contractual de conservar. Eliminar un caso
+            cerrado es una decisión distinta y definitiva: la persona autorizada
+            lo pide, ALETHEIA le explica lo que se perderá, exige una
+            confirmación expresa y, al ejecutarla, borra sus archivos, sus
+            llaves y su contenido. Una vez eliminado no se puede recuperar, ni
+            siquiera por soporte, y la obligación de conservar lo que la ley o
+            un cliente exijan es del despacho. Queda constancia de quién lo
+            eliminó y cuándo.
+          </p>
+          <p>
             Cuándo procede una devolución de dinero lo explica la{" "}
             <Link to={legalRoute("reembolsos")}>
               política de reembolsos y cancelación
             </Link>
             .
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "garantia",
+      title: "Garantía del servicio",
+      basis: ["Ley 1480 de 2011, arts. 7 y 11"],
+      body: (
+        <>
+          <p>
+            ALETHEIA le garantiza que el servicio hace lo que describen estos
+            términos y la página de precios. Si una función contratada no sirve
+            como se describe por una causa que nos corresponde, puede pedirnos
+            que la corrijamos o, si no es posible, que le devolvamos lo pagado
+            por el tiempo en que no funcionó.
+          </p>
+          <p>
+            Para reclamar la garantía escríbanos desde Pedir soporte, eligiendo
+            «Petición, queja o reclamo», o a {mail}. Le respondemos dentro de
+            los quince días hábiles siguientes. Esta garantía no se pierde por
+            cancelar el plan ni se renuncia por ninguna otra cláusula.
           </p>
         </>
       ),
@@ -370,6 +506,44 @@ export const termsOfService: LegalDocument = {
       ),
     },
     {
+      id: "portal-del-cliente",
+      title: "Portal del cliente",
+      basis: ["Ley 1581 de 2012"],
+      body: (
+        <>
+          <p>
+            El portal permite que un despacho comparta con su cliente avisos,
+            mensajes y documentos de un caso. Es una herramienta de
+            comunicación: el despacho es quien decide a qué cliente invita, qué
+            publica y qué documentos recibe.
+          </p>
+          <ul>
+            <li>
+              El despacho responde por tener la autorización de su cliente para
+              tratar y compartir sus datos por este medio, y por lo que publica.
+              ALETHEIA no revisa esos contenidos.
+            </li>
+            <li>
+              El cliente entra con un enlace personal y vigente por tiempo
+              limitado, y antes de ver nada acepta un aviso sobre el tratamiento
+              de sus datos. El despacho puede revocar el acceso o renovar el
+              enlace cuando quiera.
+            </li>
+            <li>
+              Lo que el cliente ve es solo lo que el despacho publicó: nunca el
+              resto del expediente, la cadena de custodia ni a otras personas
+              del despacho.
+            </li>
+            <li>
+              Quien recibe un enlace es responsable de no compartirlo. Si
+              sospecha que lo conoció un tercero, debe avisar al despacho para
+              que lo revoque.
+            </li>
+          </ul>
+        </>
+      ),
+    },
+    {
       id: "suspension",
       title: "Suspensión de una cuenta",
       body: (
@@ -379,6 +553,56 @@ export const termsOfService: LegalDocument = {
           ordena una autoridad competente. Cuando sea posible, le avisaremos
           antes y le daremos la oportunidad de exportar sus casos, salvo que la
           ley o la orden lo impidan.
+        </p>
+      ),
+    },
+    {
+      id: "comunicaciones",
+      title: "Cómo nos comunicamos",
+      basis: ["Ley 527 de 1999, arts. 14 y 20"],
+      body: (
+        <ul>
+          <li>
+            Le escribimos al correo de su cuenta. Los avisos del servicio, los
+            de cobro y los cambios en estos textos llegan por ese medio y tienen
+            la misma validez que una comunicación en papel.
+          </li>
+          <li>
+            Nunca lo llamamos ni le escribimos por otros canales para cobrarle,
+            y no le enviamos publicidad.
+          </li>
+          <li>
+            Mantenga su correo al día: si cambia, actualícelo en Mi cuenta. Lo
+            que enviemos al correo registrado se entiende recibido cuando entra
+            a su bandeja.
+          </li>
+        </ul>
+      ),
+    },
+    {
+      id: "fuerza-mayor",
+      title: "Fuerza mayor",
+      body: (
+        <p>
+          Ninguna de las partes responde por un incumplimiento causado por un
+          hecho imprevisible e irresistible fuera de su control, como un
+          desastre natural, una orden de autoridad o una falla general de
+          internet o de los proveedores de nube. Mientras dure, haremos lo
+          razonable para mantener disponibles sus evidencias y le informaremos
+          cómo avanza.
+        </p>
+      ),
+    },
+    {
+      id: "cesion",
+      title: "Cesión del contrato",
+      body: (
+        <p>
+          Si el servicio pasa a otra persona o empresa, se lo avisaremos por
+          correo con al menos 30 días de anticipación, junto con quién responde
+          por sus datos desde entonces. Si no está de acuerdo, puede cancelar y
+          exportar su información antes de que la cesión ocurra, sin costo.
+          Usted no puede ceder su cuenta sin nuestro acuerdo.
         </p>
       ),
     },
@@ -413,10 +637,12 @@ export const termsOfService: LegalDocument = {
       body: (
         <>
           <p>
-            Escríbanos a {mail}. Le confirmamos el recibo con un número de
-            radicado, la fecha y la hora, y con ese número puede preguntar por
-            el estado de su solicitud cuando quiera. Le respondemos dentro de
-            los quince días hábiles siguientes.
+            Desde su cuenta, entre a Pedir soporte y elija el tipo de solicitud.
+            Recibe al instante un número de radicado con la fecha en que llegó y
+            la fecha límite de respuesta, y puede seguirla en esa misma
+            pantalla. Si no tiene cuenta o no puede ingresar, escríbanos a{" "}
+            {mail} y le confirmamos el recibo con su radicado. Le respondemos
+            dentro de los quince días hábiles siguientes.
           </p>
           <p>
             Estos términos se rigen por las leyes de Colombia. Usted conserva
