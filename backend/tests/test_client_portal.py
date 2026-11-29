@@ -514,6 +514,7 @@ def test_invitar_exige_que_el_despacho_confirme_la_autorizacion_del_cliente(
     [registro] = db.scalars(
         select(AuditLog).where(AuditLog.action == "client_portal_invited")
     ).all()
+    assert registro.details is not None
     assert registro.details["client_authorized"] == "true"
 
 
@@ -544,6 +545,6 @@ def test_un_aviso_aceptado_con_un_texto_anterior_se_vuelve_a_aceptar(
 
     assert anonymous.post(_ACCEPT, json={"token": token}).status_code == 204
     assert anonymous.post(_VIEW, json={"token": token}).json()["notice_accepted"] is True
-    db.refresh(access)
-    assert access.notice_version == PORTAL_NOTICE_VERSION
+    db.expire_all()
+    assert db.scalar(select(ClientPortalAccess.notice_version)) == PORTAL_NOTICE_VERSION
     assert _actions(db, office, "client_portal_notice_accepted") == 2
