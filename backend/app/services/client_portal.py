@@ -19,6 +19,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.legal import PORTAL_NOTICE_VERSION
 from app.core.permissions import has_permission
 from app.core.tokens import InvalidPortalLinkError, issue_portal_link, read_portal_link
 from app.db.tenancy import TenantContext, set_tenant
@@ -68,6 +69,10 @@ _READABLE_STATUSES: Final = ("active", "read_only")
 
 class AccessNotFoundError(Exception):
     """El acceso no existe para ese caso."""
+
+
+class ClientAuthorizationRequiredError(Exception):
+    """El despacho no confirmó que tiene la autorización de su cliente para invitarlo."""
 
 
 class NoticeNotAcceptedError(Exception):
@@ -157,6 +162,12 @@ def _allowed(principal: Principal) -> None:
         raise PortalNotAllowedError
 
 
+def notice_is_current(access: ClientPortalAccess) -> bool:
+    """El cliente aceptó el aviso vigente. Uno aceptado con un texto anterior no basta: el
+    cliente debe leer el nuevo antes de volver a ver su caso."""
+    return access.notice_accepted_at is not None and access.notice_version == PORTAL_NOTICE_VERSION
+
+
 def _audit(
     session: Session,
     organization_id: uuid.UUID,
@@ -243,11 +254,18 @@ def invite(
     *,
     name: str,
     email: str,
+    client_authorized: bool,
     client_ip: str,
     user_agent: str | None,
 ) -> AccessView:
     """Da acceso a un cliente. Si ya lo tiene, le reenvía el enlace y el anterior deja de
-    servir. Un caso archivado conserva sus accesos, pero no admite nuevos."""
+    servir. Un caso archivado conserva sus accesos, pero no admite nuevos.
+
+    El despacho es el responsable de los datos de su cliente y ALETHEIA la encargada (ADR-065):
+    antes de invitarlo, el despacho confirma que tiene su autorización, y la auditoría lo
+    guarda."""
+    if not client_authorized:
+        raise ClientAuthorizationRequiredError
     _allowed(principal)
     rate_limit.hit(session, rate_limit.PORTAL_INVITE_ACCOUNT, str(principal.user_id))
     session.commit()
@@ -289,7 +307,11 @@ def invite(
             principal.user_id,
             "client_portal_invited",
             access.id,
-            {"case_id": str(case.id), "version": str(access.link_version)},
+            {
+                "case_id": str(case.id),
+                "version": str(access.link_version),
+                "client_authorized": "true",
+            },
             client_ip=client_ip,
             user_agent=user_agent,
         )
@@ -429,7 +451,7 @@ def view(session: Session, settings: Settings, token: str) -> PublicView:
     if organization is None:
         raise InvalidPortalLinkError
     access.last_visit_at = _now()
-    accepted = access.notice_accepted_at is not None
+    accepted = notice_is_current(access)
     updates = [
         PublicUpdate(item.update.id, item.author_name, item.update.body, item.update.created_at)
         for item in (_updates(session, case.id) if accepted else [])
@@ -478,18 +500,19 @@ def accept_notice(
     client_ip: str,
     user_agent: str | None,
 ) -> None:
-    """El cliente acepta el aviso de tratamiento de datos. Se registra una sola vez."""
+    """El cliente acepta el aviso de tratamiento de datos. Se registra una vez por versión."""
     access, _ = _live_access(session, settings, token, lock=True)
-    if access.notice_accepted_at is not None:
+    if notice_is_current(access):
         return
     access.notice_accepted_at = _now()
+    access.notice_version = PORTAL_NOTICE_VERSION
     _audit(
         session,
         access.organization_id,
         None,
         "client_portal_notice_accepted",
         access.id,
-        {"case_id": str(access.case_id)},
+        {"case_id": str(access.case_id), "notice_version": PORTAL_NOTICE_VERSION},
         client_ip=client_ip,
         user_agent=user_agent,
     )
@@ -566,7 +589,7 @@ def send_message(
     """El cliente le escribe al despacho. Avisa por correo, sin copiar el texto, a los dueños y
     abogados del caso; los mensajes seguidos se juntan en un solo aviso por cada 15 minutos."""
     access, case = _live_access(session, settings, token, lock=True)
-    if access.notice_accepted_at is None:
+    if not notice_is_current(access):
         raise NoticeNotAcceptedError
     organization = session.get(Organization, access.organization_id)
     if organization is None or organization.status != "active":

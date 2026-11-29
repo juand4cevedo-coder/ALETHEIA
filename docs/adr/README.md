@@ -68,3 +68,4 @@ Cada decisión de arquitectura de ALETHEIA queda en un archivo de esta carpeta c
 | [ADR-062](adr-062.md) | En una firma el responsable dirige el despacho y los planes tienen tope de adicionales | Aceptado | 27/11/2026 |
 | [ADR-063](adr-063.md) | Avisos dentro de la aplicación con campana y panel | Aceptado | 27/11/2026 |
 | [ADR-064](adr-064.md) | Identidad esmeralda y oro, con la lechuza como símbolo | Aceptado | 28/11/2026 |
+| [ADR-065](adr-065.md) | En el portal del cliente, el despacho es el responsable y ALETHEIA la encargada | Aceptado | 29/11/2026 |

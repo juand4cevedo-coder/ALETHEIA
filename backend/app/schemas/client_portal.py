@@ -19,6 +19,12 @@ class PortalInvite(BaseModel):
 
     client_name: _Name = Field(description="Nombre del cliente, como lo verá en el correo.")
     client_email: Email = Field(description="Correo al que llega el enlace del portal.")
+    client_authorized: bool = Field(
+        description=(
+            "El despacho confirma que su cliente lo autorizó a tratar sus datos y a "
+            "compartirlos por el portal. Sin esa confirmación no se invita (ADR-065)."
+        ),
+    )
 
 
 class PortalAccessOut(BaseModel):

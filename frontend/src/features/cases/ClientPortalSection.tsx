@@ -18,6 +18,7 @@ import {
 } from "../../api/generated/@tanstack/react-query.gen.ts";
 import type { PortalAccessOut } from "../../api/generated/index.ts";
 import { Button } from "../../components/ui/Button.tsx";
+import { Checkbox } from "../../components/ui/Checkbox.tsx";
 import { Field } from "../../components/ui/Field.tsx";
 import { FileDropzone } from "../../components/ui/FileDropzone.tsx";
 import fieldStyles from "../../components/ui/Field.module.css";
@@ -147,6 +148,9 @@ export function ClientPortalSection({
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  // El despacho es el responsable de los datos de su cliente (ADR-065): confirma que tiene su
+  // autorización antes de invitarlo, y la API lo deja en la auditoría.
+  const [authorized, setAuthorized] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [inviteMessage, setInviteMessage] = useState("");
   const [inviteFailure, setInviteFailure] = useState("");
@@ -168,6 +172,7 @@ export function ClientPortalSection({
       setInviteFailure("");
       setName("");
       setEmail("");
+      setAuthorized(false);
       await refreshAccesses();
     },
     onError: (failure) => {
@@ -219,7 +224,11 @@ export function ClientPortalSection({
     setEmailError("");
     invite.mutate({
       path,
-      body: { client_name: name.trim(), client_email: address },
+      body: {
+        client_name: name.trim(),
+        client_email: address,
+        client_authorized: authorized,
+      },
     });
   }
 
@@ -266,10 +275,18 @@ export function ClientPortalSection({
             disabled={invite.isPending}
             onChange={(event) => setEmail(event.target.value)}
           />
+          <Checkbox
+            checked={authorized}
+            disabled={invite.isPending}
+            onChange={(event) => setAuthorized(event.target.checked)}
+          >
+            Mi cliente me autorizó a tratar sus datos y a compartirlos con él
+            por este portal.
+          </Checkbox>
           <Button
             type="submit"
             busy={invite.isPending}
-            disabled={name.trim() === "" || email.trim() === ""}
+            disabled={name.trim() === "" || email.trim() === "" || !authorized}
           >
             Enviar invitación
           </Button>

@@ -19,6 +19,10 @@ class ClientPortalAccess(Base):
         CheckConstraint("char_length(client_name) BETWEEN 1 AND 120", name="client_name"),
         CheckConstraint("char_length(client_email) BETWEEN 3 AND 254", name="client_email"),
         CheckConstraint("link_version >= 1", name="link_version"),
+        CheckConstraint(
+            "notice_version IS NULL OR char_length(notice_version) BETWEEN 1 AND 20",
+            name="notice_version",
+        ),
         ForeignKeyConstraint(
             ["organization_id", "case_id"],
             ["cases.organization_id", "cases.id"],
@@ -47,6 +51,9 @@ class ClientPortalAccess(Base):
         ForeignKey("users.id", ondelete="RESTRICT")
     )
     notice_accepted_at: Mapped[datetime.datetime | None]
+    # Versión del aviso aceptado (PORTAL_NOTICE_VERSION). Nula en las aceptaciones anteriores a
+    # que se registrara: esas cuentan como de un aviso viejo.
+    notice_version: Mapped[str | None]
     last_visit_at: Mapped[datetime.datetime | None]
     created_at: Mapped[CreatedAt]
 

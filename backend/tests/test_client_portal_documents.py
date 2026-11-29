@@ -74,7 +74,11 @@ def _setup(
     case_id = client.post(_CASES, json={"title": "Caso con documentos"}).json()["id"]
     client.post(
         f"{_CASES}/{case_id}/portal/accesses",
-        json={"client_name": "María Pérez", "client_email": "cliente@example.com"},
+        json={
+            "client_name": "María Pérez",
+            "client_email": "cliente@example.com",
+            "client_authorized": True,
+        },
     )
     payload = _invites(db)[-1]
     assert payload["template"] == INVITE_TEMPLATE
@@ -202,7 +206,11 @@ def test_un_enlace_renovado_durante_la_verificacion_no_descarga(
         yield from original_chunks(download)
         response = lawyer.post(
             f"{_CASES}/{case_id}/portal/accesses",
-            json={"client_name": "María Pérez", "client_email": "cliente@example.com"},
+            json={
+                "client_name": "María Pérez",
+                "client_email": "cliente@example.com",
+                "client_authorized": True,
+            },
         )
         assert response.status_code == 201, response.text
 
