@@ -30,8 +30,8 @@ export const LECHUZA = {
 } as const;
 
 /** La lechuza como elementos SVG, sin la etiqueta <svg>: `tinta` para la ceja, los ojos y el
- * pico, `laton` para la pupila de la derecha, en oro. */
-export function lechuza(tinta: string, laton: string): string {
+ * pico, `oro` para la pupila de la derecha. */
+export function lechuza(tinta: string, oro: string): string {
   const { ceja, pico, ojos, radioOjo, grosor, radioPupila } = LECHUZA;
   const [izquierdo, derecho] = ojos;
   return [
@@ -41,7 +41,7 @@ export function lechuza(tinta: string, laton: string): string {
         `<circle cx="${o.cx}" cy="${o.cy}" r="${radioOjo}" fill="none" stroke="${tinta}" stroke-width="${grosor}"/>`,
     ),
     `<circle cx="${izquierdo.cx}" cy="${izquierdo.cy}" r="${radioPupila}" fill="${tinta}"/>`,
-    `<circle cx="${derecho.cx}" cy="${derecho.cy}" r="${radioPupila}" fill="${laton}"/>`,
+    `<circle cx="${derecho.cx}" cy="${derecho.cy}" r="${radioPupila}" fill="${oro}"/>`,
     `<path d="${pico}" fill="${tinta}"/>`,
   ].join("");
 }
@@ -123,8 +123,8 @@ export const COLORES_MARCA = {
 } as const;
 
 /** La lechuza sola, sin fondo, en su retícula de 64. */
-export function simboloSvg(tinta: string, laton: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" data-brand="aletheia-lechuza">${lechuza(tinta, laton)}</svg>`;
+export function simboloSvg(tinta: string, oro: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" data-brand="aletheia-lechuza">${lechuza(tinta, oro)}</svg>`;
 }
 
 /** El ícono: la lechuza marfil sobre un cuadrado esmeralda. `margen` es el aire alrededor de la
@@ -132,13 +132,13 @@ export function simboloSvg(tinta: string, laton: string): string {
 export function iconoSvg({
   fondo = COLORES_MARCA.esmeralda,
   tinta = COLORES_MARCA.marfil,
-  laton = COLORES_MARCA.oroClaro,
+  oro = COLORES_MARCA.oroClaro,
   margen = 9,
   radio = 14,
 }: {
   fondo?: string;
   tinta?: string;
-  laton?: string;
+  oro?: string;
   margen?: number;
   radio?: number;
 } = {}): string {
@@ -146,14 +146,14 @@ export function iconoSvg({
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" data-brand="aletheia-icono">`,
     `<rect width="64" height="64" rx="${radio}" fill="${fondo}"/>`,
-    `<g transform="translate(${margen} ${margen}) scale(${escala})">${lechuza(tinta, laton)}</g>`,
+    `<g transform="translate(${margen} ${margen}) scale(${escala})">${lechuza(tinta, oro)}</g>`,
     "</svg>",
   ].join("");
 }
 
 /** El sello completo en 240 unidades: anillos, las 64 marcas de la huella, la leyenda y la
  * lechuza al centro. Para constancias, certificados y piezas grandes. */
-export function selloSvg(tinta: string, laton: string, leyenda = true): string {
+export function selloSvg(tinta: string, oro: string, leyenda = true): string {
   const c = 120;
   const ticks = marcas(c, c, 95, 5, 10)
     .map((m) => `<path d="${m.d}" stroke-width="${m.larga ? 1.8 : 1}"/>`)
@@ -176,7 +176,7 @@ export function selloSvg(tinta: string, laton: string, leyenda = true): string {
     ticks,
     `<circle cx="${c}" cy="${c}" r="80" stroke-width="1"/>`,
     `</g>`,
-    `<g transform="translate(70 70) scale(1.5625)">${lechuza(tinta, laton)}</g>`,
+    `<g transform="translate(70 70) scale(1.5625)">${lechuza(tinta, oro)}</g>`,
     `</svg>`,
   ].join("");
 }

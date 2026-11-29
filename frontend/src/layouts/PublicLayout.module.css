@@ -1,6 +1,6 @@
 .shell {
   /* El sitio público usa la misma escala y los mismos radios de tokens.css: los títulos
-     editoriales ya van en Newsreader y no necesitan un tamaño propio. */
+     editoriales ya van en Bodoni Moda y no necesitan un tamaño propio. */
   --content-width: 1180px;
   display: flex;
   flex-direction: column;
