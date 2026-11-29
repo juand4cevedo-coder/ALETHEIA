@@ -74,5 +74,5 @@ La hace la persona administradora. Cuesta cerca de 4 dólares al mes: nueve mét
 
 Están como incidencias abiertas en el repositorio, con etiqueta `recordatorio`:
 
-- Rotar la llave de despliegue de IAM, a más tardar el 28 de enero de 2027.
+- Rotar la llave de despliegue de IAM, a más tardar el 28 de febrero de 2027 (90 días después de la rotación de la 1.0.0).
 - Pasar la cuenta de AWS del plan gratuito a un plan de pago, antes del 30 de abril de 2027. Si no, AWS cierra la cuenta.
