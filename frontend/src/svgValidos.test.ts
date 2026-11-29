@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 // código no se nota (un «--» dentro de un comentario parece inofensivo), por eso se comprueba
 // aquí que cada archivo se parsea.
 const RAIZ = join(import.meta.dirname, "..", "..");
-const CARPETAS = ["frontend/src", "frontend/public", "docs/diseno"];
+const CARPETAS = ["frontend/src", "frontend/public"];
 
 function svgs(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entrada) => {

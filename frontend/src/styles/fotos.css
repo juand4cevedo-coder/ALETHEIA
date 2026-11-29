@@ -1,0 +1,49 @@
+/* Punto focal de cada fotografía (config/fotos.ts, FOCO). Va en CSS y no en un estilo en línea
+   para que el HTML prerenderizado ya lo traiga y la política de seguridad de contenidos lo admita. */
+img[data-foto="equipo-portada"] {
+  object-position: 32% 6%;
+}
+
+img[data-foto="abogado-llamada"] {
+  object-position: 59% 4%;
+}
+
+img[data-foto="cliente"] {
+  object-position: 58% 14%;
+}
+
+img[data-foto="equipo"] {
+  object-position: 43% 0%;
+}
+
+img[data-foto="acuerdo"] {
+  object-position: 33% 8%;
+}
+
+img[data-foto="socio"] {
+  object-position: 27% 24%;
+}
+
+img[data-foto="despacho"] {
+  object-position: 53% 10%;
+}
+
+img[data-foto="firma"] {
+  object-position: 49% 7%;
+}
+
+img[data-foto="reunion"] {
+  object-position: 35% 12%;
+}
+
+img[data-foto="revision"] {
+  object-position: 50% 50%;
+}
+
+img[data-foto="expediente"] {
+  object-position: 50% 4%;
+}
+
+img[data-foto="biblioteca"] {
+  object-position: 50% 50%;
+}

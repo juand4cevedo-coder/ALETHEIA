@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { afterEach, expect, it, vi } from "vitest";
 
 afterEach(() => {
@@ -31,9 +34,21 @@ it("con red de distribución las fotos se piden al subdominio", async () => {
 it("cada foto lleva su punto focal para que las caras no se corten", async () => {
   const { fotoProps, FOCO } = await cargar();
 
-  expect(fotoProps("equipo-portada", "100vw").style.objectPosition).toBe(
-    FOCO["equipo-portada"],
+  expect(fotoProps("equipo-portada", "100vw")["data-foto"]).toBe(
+    "equipo-portada",
   );
+  // El CSS que aplica el foco dice lo mismo que la tabla, foto por foto.
+  const css = readFileSync(
+    join(process.cwd(), "src", "styles", "fotos.css"),
+    "utf8",
+  );
+  for (const [foto, foco] of Object.entries(FOCO)) {
+    expect(css).toContain(
+      `img[data-foto="${foto}"] {
+  object-position: ${foco};
+}`,
+    );
+  }
   for (const foco of Object.values(FOCO)) {
     expect(foco).toMatch(/^\d{1,3}% \d{1,3}%$/);
   }
