@@ -77,10 +77,8 @@ Los textos legales viven en `frontend/src/features/legal` y su fecha de vigencia
 | `frontend/public` | Archivos publicados tal cual: marca, fotografías, íconos y `theme.js` |
 | `infra` | Compose de desarrollo y producción, Caddy, AWS y PostgreSQL |
 | `docs/adr` | Decisiones de arquitectura, una por archivo |
-| `docs/arquitectura` | Diagramas y la prueba técnica TT-006 |
-| `docs/diseno` | Identidad, especificaciones de pantallas e imágenes |
-| `docs/operacion` | Producción, observabilidad, integraciones, pruebas manuales y notas de cada versión |
-| `docs/producto` | Análisis competitivo y hoja de ruta |
+| `docs/diseno` | Identidad, sistema de diseño e imágenes |
+| `docs/operacion` | Producción, observabilidad, integraciones, credenciales y notas de cada versión |
 
 ## Desarrollo
 
@@ -340,9 +338,9 @@ El segundo comando no debe listar nada: si lista archivos, el cliente generado n
 | --- | --- | --- |
 | Backend | Cerca de mil pruebas con pytest contra PostgreSQL real: reglas, permisos y Row-Level Security, migraciones de ida y vuelta, plazos legales, trabajador | Sección Revisiones antes de abrir un pull request |
 | Frontend | Unas 800 pruebas con Vitest: componentes, pantallas con la API simulada, axe-core, contraste de la paleta en los dos modos, contratos de CSS | `pnpm test` desde `frontend/` |
-| Presupuesto | JavaScript inicial de la portada menor a 120 KB comprimido | `pnpm build` |
+| Presupuesto | JavaScript inicial de la portada menor a 125 KB comprimido | `pnpm build` |
 
-Antes de publicar conviene recorrer la app en el navegador en 375, 768, 1024 y 1440 px y en los dos modos de color; `docs/operacion/pruebas-manuales.md` lista los recorridos.
+Antes de publicar conviene recorrer la app en el navegador en 375, 768, 1024 y 1440 px y en los dos modos de color.
 
 ## Producción
 
