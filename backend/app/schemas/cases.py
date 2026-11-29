@@ -240,6 +240,7 @@ class CaseDetail(CaseOut):
     recent_events: list[CustodyEventOut] = Field(
         description="Últimos eventos de la cadena, del más reciente al más antiguo."
     )
+    evidence_count: int = Field(description="Evidencias que conserva el caso.")
 
 
 class LastEventOut(BaseModel):

@@ -49,10 +49,13 @@ export function AccountMenu({ me }: { me: Me }) {
     };
   }, [open]);
 
-  // La organización y el rol van en líneas separadas, no unidos por un separador.
+  // La organización y el rol van en líneas separadas, no unidos por un separador. Una cuenta
+  // independiente lleva el nombre de la persona, así que repetirlo bajo su nombre no dice nada.
   const organization = me.platform_admin
     ? null
-    : (me.organization?.name ?? null);
+    : me.organization?.kind === "individual"
+      ? "Despacho independiente"
+      : (me.organization?.name ?? null);
   const role =
     !me.platform_admin && me.organization
       ? ROLE_LABELS[me.organization.role]

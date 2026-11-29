@@ -23,6 +23,7 @@ import { Select } from "../../components/ui/Select.tsx";
 import { StatusBadge } from "../../components/ui/StatusBadge.tsx";
 import { apiProblem } from "../auth/apiProblem.ts";
 import { formatColombiaTime } from "./dates.ts";
+import { DUE_SHORTCUTS, dueInDays } from "./dueShortcuts.ts";
 import styles from "./TaskSection.module.css";
 
 type TaskStatus = CaseTaskOut["status"];
@@ -407,6 +408,26 @@ function CreateTask({
             onChange={(event) => setDueAt(event.target.value)}
             help="Opcional. Se guarda en hora de Colombia."
           />
+          <div
+            className={styles.shortcuts}
+            role="group"
+            aria-label="Plazos rápidos"
+          >
+            {DUE_SHORTCUTS.map((shortcut) => {
+              const value = dueInDays(shortcut.days);
+              return (
+                <button
+                  key={shortcut.days}
+                  type="button"
+                  className={styles.shortcut}
+                  aria-pressed={dueAt === value}
+                  onClick={() => setDueAt(value)}
+                >
+                  {shortcut.label}
+                </button>
+              );
+            })}
+          </div>
           {mutation.error && (
             <Notice tone="error">
               {apiProblem(mutation.error).detail ??

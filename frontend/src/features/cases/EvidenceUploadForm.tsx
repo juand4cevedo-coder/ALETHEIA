@@ -182,7 +182,11 @@ export function EvidenceUploadForm({ caseId }: { caseId: string }) {
           <code className={styles.hash} translate="no">
             {result.sha256}
           </code>
-          <p>El sello de tiempo está pendiente.</p>
+          <p>
+            Si alguien cambia un solo dato del archivo, la huella deja de
+            coincidir. El sello de tiempo de la autoridad certificadora llega en
+            unos minutos y lo verá en la lista.
+          </p>
         </Notice>
       )}
     </section>

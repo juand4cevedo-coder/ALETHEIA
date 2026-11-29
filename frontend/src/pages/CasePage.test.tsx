@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CaseDetail, CaseTaskOut } from "../api/generated";
 import { LEGAL_VERSION } from "../config/legal.ts";
+import { dueInDays } from "../features/cases/dueShortcuts.ts";
 import { seriousAxeViolations } from "../test/axe.ts";
 import { jsonResponse, renderRoute } from "../test/render.tsx";
 
@@ -47,6 +48,7 @@ const DETAIL: CaseDetail = {
   legal_hold: false,
   created_by_name: "Laura Gómez",
   member_count: 1,
+  evidence_count: 2,
   members: [
     {
       user_id: ME.id,
@@ -391,9 +393,14 @@ describe("Página del caso (HU-015)", () => {
     serve(() => jsonResponse(DETAIL));
     await openCase();
 
+    // Pruebas lleva su conteo, igual que Equipo e Historial.
+    expect(screen.getByRole("tab", { name: /^Pruebas/ })).toHaveTextContent(
+      "2",
+    );
     const tab = screen.getByRole("tab", { name: /Historial/ });
-    expect(tab).toHaveAttribute("aria-selected", "true");
     expect(tab).toHaveTextContent("1");
+    await userEvent.setup().click(tab);
+    expect(tab).toHaveAttribute("aria-selected", "true");
     const panel = screen.getByRole("tabpanel", { name: /Historial/ });
     // La navegación por encabezados encuentra la cadena aunque su título no se vea.
     expect(
@@ -447,6 +454,10 @@ describe("Página del caso (HU-015)", () => {
       },
     );
     await openCase();
+    // La cadena de custodia está en la pestaña Historial; el caso abre en Pruebas.
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: /Historial/ }));
     await screen.findByRole("listitem", { name: "Evento 3" });
     await user.click(
       screen.getByRole("button", { name: "Ver eventos anteriores" }),
@@ -487,6 +498,10 @@ describe("Página del caso (HU-015)", () => {
         }),
     );
     await openCase();
+    // La cadena de custodia está en la pestaña Historial; el caso abre en Pruebas.
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: /Historial/ }));
     await screen.findByText("Sin verificar");
     await user.click(screen.getByRole("button", { name: "Verificar cadena" }));
     expect(await screen.findByText("Cadena alterada")).toBeInTheDocument();
@@ -499,6 +514,10 @@ describe("Página del caso (HU-015)", () => {
     const user = userEvent.setup();
     serve(() => jsonResponse(DETAIL));
     await openCase();
+    // La cadena de custodia está en la pestaña Historial; el caso abre en Pruebas.
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: /Historial/ }));
     await screen.findByText("Sin verificar");
     await user.click(screen.getByRole("button", { name: "Verificar cadena" }));
     expect(
@@ -530,6 +549,10 @@ describe("Página del caso (HU-015)", () => {
         }),
     );
     await openCase();
+    // La cadena de custodia está en la pestaña Historial; el caso abre en Pruebas.
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: /Historial/ }));
     await screen.findByText("Sin verificar");
     await user.click(screen.getByRole("button", { name: "Verificar cadena" }));
     expect(
@@ -545,7 +568,7 @@ describe("Página del caso (HU-015)", () => {
 
     const teamTab = screen.getByRole("tab", { name: /Equipo/ });
     expect(teamTab).toHaveTextContent("1");
-    await user.click(screen.getByRole("tab", { name: /Historial/ }));
+    await user.click(screen.getByRole("tab", { name: /Notas/ }));
     await user.keyboard("{ArrowRight}");
     expect(teamTab).toHaveAttribute("aria-selected", "true");
     expect(teamTab).toHaveFocus();
@@ -598,6 +621,15 @@ describe("Página del caso (HU-015)", () => {
       within(dialog).getByLabelText("Prioridad"),
       "high",
     );
+    // El plazo se pone con un toque, sin escribir la fecha.
+    const semana = within(dialog).getByRole("button", {
+      name: "En una semana",
+    });
+    await user.click(semana);
+    expect(semana).toHaveAttribute("aria-pressed", "true");
+    expect(within(dialog).getByLabelText("Fecha límite")).toHaveValue(
+      dueInDays(7),
+    );
     await user.click(
       within(dialog).getByRole("button", { name: "Crear y asignar" }),
     );
@@ -607,7 +639,7 @@ describe("Página del caso (HU-015)", () => {
       description: TASK.description,
       priority: "high",
       assigned_to: ME.id,
-      due_at: null,
+      due_at: new Date(dueInDays(7)).toISOString(),
     });
     expect(await screen.findByText(TASK.title)).toBeVisible();
     expect(screen.getByText("Prioridad alta")).toBeVisible();
@@ -845,6 +877,10 @@ describe("Página del caso (HU-015)", () => {
   it("no muestra «Editar datos», «Subir evidencia» ni «Verificar ahora»", async () => {
     serve(() => jsonResponse(DETAIL));
     await openCase();
+    // La cadena de custodia está en la pestaña Historial; el caso abre en Pruebas.
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: /Historial/ }));
 
     for (const name of [
       /Editar datos/,
@@ -858,7 +894,7 @@ describe("Página del caso (HU-015)", () => {
     }
     expect(screen.queryByText(/Cadena íntegra/)).toBeNull();
     expect(await screen.findByText("Sin verificar")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Pruebas" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Pruebas/ })).toBeInTheDocument();
   });
 
   it("muestra el origen como declaración y el tipo detectado del contenido", async () => {
@@ -883,9 +919,11 @@ describe("Página del caso (HU-015)", () => {
         }),
     );
     await openCase();
-    await userEvent.setup().click(screen.getByRole("tab", { name: "Pruebas" }));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: /^Pruebas/ }));
 
-    const panel = screen.getByRole("tabpanel", { name: "Pruebas" });
+    const panel = screen.getByRole("tabpanel", { name: /^Pruebas/ });
     expect(
       await within(panel).findByText("Entregado por la cliente"),
     ).toBeInTheDocument();
@@ -926,7 +964,7 @@ describe("Página del caso (HU-015)", () => {
     );
     await openCase();
     const user = userEvent.setup();
-    await user.click(screen.getByRole("tab", { name: "Pruebas" }));
+    await user.click(screen.getByRole("tab", { name: /^Pruebas/ }));
     expect(await screen.findByText("primero.txt")).toBeInTheDocument();
     await user.click(
       screen.getByRole("button", { name: "Ver más evidencias" }),
@@ -1059,7 +1097,7 @@ describe("Pestañas del caso por ancla", () => {
   it("cambia de pestaña cuando un aviso lleva a otra ancla del mismo caso", async () => {
     serve(() => jsonResponse(DETAIL));
     const { router } = await openCase();
-    expect(screen.getByRole("tab", { name: /Historial/ })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: /^Pruebas/ })).toHaveAttribute(
       "aria-selected",
       "true",
     );

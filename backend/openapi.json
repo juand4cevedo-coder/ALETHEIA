@@ -10068,6 +10068,11 @@
             "type": "array",
             "title": "Recent Events",
             "description": "Últimos eventos de la cadena, del más reciente al más antiguo."
+          },
+          "evidence_count": {
+            "type": "integer",
+            "title": "Evidence Count",
+            "description": "Evidencias que conserva el caso."
           }
         },
         "type": "object",
@@ -10087,7 +10092,8 @@
           "created_by_name",
           "member_count",
           "members",
-          "recent_events"
+          "recent_events",
+          "evidence_count"
         ],
         "title": "CaseDetail",
         "description": "El caso con su equipo y sus últimos eventos (API-024)."
