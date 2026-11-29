@@ -15,11 +15,13 @@ from pydantic.config import JsonDict
 
 from app.core.passwords import MAX_LENGTH, MIN_LENGTH, normalize
 from app.core.tokens import MAX_TOKEN_LENGTH
-from app.schemas.common import Email
+from app.schemas.common import Email, SingleLine
 
 # Texto visible: sin espacios sobrantes y nunca vacío. Va como alias simple, no con type, para
 # que el contrato lo describa en cada campo y no como un esquema aparte.
-_Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+_Name = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120), SingleLine
+]
 
 
 def _password_length(password: str) -> str:

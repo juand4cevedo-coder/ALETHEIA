@@ -3,10 +3,11 @@
 import datetime
 import re
 import uuid
-from typing import Final, Literal
+from typing import Annotated, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.common import SingleLine
 from app.schemas.me import MemberRole
 
 # Los mismos valores de cases.practice_area.
@@ -72,8 +73,10 @@ class CaseCreate(BaseModel):
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    title: str = Field(min_length=1, max_length=160, description="Título del caso.")
-    filing_number: str | None = Field(
+    title: Annotated[str, SingleLine] = Field(
+        min_length=1, max_length=160, description="Título del caso."
+    )
+    filing_number: Annotated[str, SingleLine] | None = Field(
         default=None,
         max_length=64,
         description=(
@@ -81,11 +84,11 @@ class CaseCreate(BaseModel):
             "23 dígitos."
         ),
     )
-    court: str | None = Field(
+    court: Annotated[str, SingleLine] | None = Field(
         default=None, min_length=1, max_length=160, description="Despacho que lleva el proceso."
     )
     practice_area: PracticeArea | None = Field(default=None, description="Especialidad.")
-    internal_reference: str | None = Field(
+    internal_reference: Annotated[str, SingleLine] | None = Field(
         default=None,
         min_length=1,
         max_length=80,
@@ -237,6 +240,7 @@ class CaseDetail(CaseOut):
     recent_events: list[CustodyEventOut] = Field(
         description="Últimos eventos de la cadena, del más reciente al más antiguo."
     )
+    evidence_count: int = Field(description="Evidencias que conserva el caso.")
 
 
 class LastEventOut(BaseModel):

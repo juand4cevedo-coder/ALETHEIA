@@ -253,7 +253,9 @@
   .title {
     font-family: var(--font-editorial);
     font-size: 56px;
-    line-height: var(--line-height-section-sm);
+    /* Proporcional al tamaño: el interlineado fijo de 40 px montaba las dos líneas del título
+       y la «p» de «precios» tocaba el párrafo de abajo. */
+    line-height: 1.05;
   }
 
   .lead {

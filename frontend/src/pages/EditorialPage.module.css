@@ -159,6 +159,12 @@
 .centerActions > a {
   font-size: 14px;
 }
+/* El enlace de texto junto al botón: área táctil de 44 px de alto, como el botón (WCAG 2.5.8). */
+.centerActions > a:not([class]) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .kicker {
   color: var(--seal);
   font-size: 12px;

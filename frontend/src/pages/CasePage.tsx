@@ -56,20 +56,24 @@ type TabKey =
 // Los avisos y los correos enlazan a una pestaña con su ancla, por ejemplo #tareas.
 const TAB_BY_HASH: Readonly<Record<string, TabKey>> = {
   "#evidencias": "evidence",
+  "#historial": "chain",
   "#tareas": "tasks",
   "#equipo": "team",
   "#notas": "notes",
   "#portal": "portal",
   "#expediente": "export",
 };
+// Por lo que más se usa: las pruebas son el centro del caso y abren por defecto; después el
+// trabajo del día (tareas y notas), quién participa y lo que sale del caso. El historial de
+// custodia, que se consulta para comprobar, va al final, donde también se encuentra rápido.
 const TAB_ORDER: readonly TabKey[] = [
-  "chain",
-  "team",
+  "evidence",
   "tasks",
   "notes",
-  "evidence",
+  "team",
   "portal",
   "export",
+  "chain",
 ];
 
 /** El caso no existe, es de otra organización o su id no es válido: MSG-011 en los tres casos. */
@@ -188,7 +192,9 @@ function CaseView({
   me: Me;
 }) {
   const location = useLocation();
-  const [tab, setTab] = useState<TabKey>(TAB_BY_HASH[location.hash] ?? "chain");
+  const [tab, setTab] = useState<TabKey>(
+    TAB_BY_HASH[location.hash] ?? "evidence",
+  );
   // Un aviso o un enlace con ancla puede llevar a otra pestaña del mismo caso sin recargar la
   // página: la pestaña sigue al ancla cada vez que cambia. Se ajusta durante el render, sin
   // efecto, como recomienda React para estado que depende de otro valor.
@@ -250,24 +256,29 @@ function CaseView({
   const tabs: { key: TabKey; label: string; count?: number; unit?: string }[] =
     [
       {
-        key: "chain",
-        label: "Historial",
-        count: eventCount,
-        unit: eventCount === 1 ? "evento" : "eventos",
+        key: "evidence",
+        label: "Pruebas",
+        count: detail.evidence_count,
+        unit: detail.evidence_count === 1 ? "prueba" : "pruebas",
       },
+      { key: "tasks", label: "Tareas y plazos" },
+      { key: "notes", label: "Notas" },
       {
         key: "team",
         label: "Equipo",
         count: detail.member_count,
         unit: detail.member_count === 1 ? "persona" : "personas",
       },
-      { key: "tasks", label: "Tareas y plazos" },
-      { key: "notes", label: "Notas" },
-      { key: "evidence", label: "Pruebas" },
       ...(canPortal
         ? [{ key: "portal" as const, label: "Portal del cliente" }]
         : []),
       ...(canExport ? [{ key: "export" as const, label: "Expediente" }] : []),
+      {
+        key: "chain",
+        label: "Historial",
+        count: eventCount,
+        unit: eventCount === 1 ? "evento" : "eventos",
+      },
     ];
 
   const opened = `Abierto el ${formatColombiaTime(detail.created_at)} por ${detail.created_by_name}`;
@@ -280,6 +291,10 @@ function CaseView({
       {justOpened && (
         <Notice tone="success">
           <p>Caso abierto. Su cadena de custodia comenzó.</p>
+          <p>
+            Siga con la primera prueba: súbala aquí abajo y quedará guardada tal
+            como llegó.
+          </p>
         </Notice>
       )}
 

@@ -2,9 +2,11 @@
 
 import datetime
 import uuid
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.common import SingleLine
 from app.schemas.tasks import CaseTaskOut, TaskPriority
 
 MAX_ITEMS = 30
@@ -13,7 +15,7 @@ MAX_ITEMS = 30
 class TaskTemplateItemIn(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    title: str = Field(min_length=1, max_length=160)
+    title: Annotated[str, SingleLine] = Field(min_length=1, max_length=160)
     description: str | None = Field(default=None, min_length=1, max_length=1000)
     priority: TaskPriority = "normal"
     due_days: int | None = Field(
@@ -27,7 +29,7 @@ class TaskTemplateItemIn(BaseModel):
 class TaskTemplateCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    name: str = Field(min_length=1, max_length=120)
+    name: Annotated[str, SingleLine] = Field(min_length=1, max_length=120)
     items: list[TaskTemplateItemIn] = Field(min_length=1, max_length=MAX_ITEMS)
 
 

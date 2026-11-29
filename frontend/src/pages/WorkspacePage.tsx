@@ -13,7 +13,7 @@ import { EmptyState } from "../components/ui/EmptyState.tsx";
 import { ROUTES } from "../config/routes.ts";
 import { pageTitle } from "../config/site.ts";
 import { ResendVerification } from "../features/auth/ResendVerification.tsx";
-import { EmailStatus } from "../features/session/EmailStatus.tsx";
+import { FirstSteps } from "../features/workspace/FirstSteps.tsx";
 import { OrganizationHealthPanel } from "../features/workspace/OrganizationHealthPanel.tsx";
 import { PlanStatusNotice } from "../features/workspace/PlanStatusNotice.tsx";
 import { TaskInbox } from "../features/workspace/TaskInbox.tsx";
@@ -29,15 +29,10 @@ import styles from "./WorkspacePage.module.css";
 import {
   CarpetaAbiertaIcon,
   DiscoIcon,
-  EdificioIcon,
-  FlechaDerechaIcon,
   HuellaIcon,
   MasIcon,
-  ReciboIcon,
   RelojIcon,
-  SelloIcon,
   UsuarioAgregarIcon,
-  UsuariosIcon,
 } from "../components/ui/icons.tsx";
 
 const ACTION_TONE: Record<string, "ok" | "pending" | "error" | "muted"> = {
@@ -53,7 +48,10 @@ function toneForAction(action: string): "ok" | "pending" | "error" | "muted" {
   return ACTION_TONE[action] ?? "pending";
 }
 
-// Inicio del espacio de trabajo (HU-031): lo primero que ve la persona al ingresar. Un asistente
+// Inicio del espacio de trabajo (HU-031): lo primero que ve la persona al ingresar. El orden
+// sigue lo que la persona tiene que hacer: arriba la acción principal y lo que la bloquea (el
+// correo sin verificar), después el resumen y el trabajo pendiente. La navegación ya vive en el
+// menú lateral, así que aquí no se repite. Un asistente
 // no abre casos, así que su acción principal es distinta a la del resto del equipo; el
 // propietario y el administrador además gestionan el despacho, así que ven accesos que un
 // abogado no necesita. Nada aquí usa datos que la API no exponga ya en /me o en el libro de
@@ -64,7 +62,6 @@ export function WorkspacePage() {
   // En una firma, quien la dirige arma el equipo; los casos los abren sus abogados (ADR-062).
   const leadsFirm =
     me.organization?.role === "owner" && me.organization.kind === "firm";
-  const canManageTeam = managesTeam(me.organization?.role);
   const canPay = me.permissions?.includes("billing.manage") ?? false;
 
   const totals = useQuery({
@@ -94,7 +91,7 @@ export function WorkspacePage() {
       <header className={`${styles.welcome} on-ink`}>
         <img
           className={styles.welcomePhoto}
-          {...fotoProps("despacho", "(min-width: 1100px) 900px, 100vw")}
+          {...fotoProps("despacho", "(min-width: 1100px) 1100px, 130vw")}
           alt=""
           width={1920}
           height={1080}
@@ -103,25 +100,62 @@ export function WorkspacePage() {
           <h1 className={styles.welcomeTitle}>{hello}</h1>
           {me.organization && (
             <p className={styles.welcomeText}>
-              {me.organization.name}, {ROLE_LABELS[me.organization.role]}
+              {me.organization.kind === "individual"
+                ? "Su despacho independiente"
+                : `${me.organization.name}, ${ROLE_LABELS[me.organization.role]}`}
             </p>
           )}
         </div>
-        {me.organization && (
-          <ButtonLink
-            to={ROUTES.cases}
-            size="sm"
-            variant={me.email_verified ? "primary" : "secondary"}
-          >
-            <CarpetaAbiertaIcon size={16} aria-hidden="true" />
-            {canCreate ? "Ver mis casos" : "Ver mis casos asignados"}
-          </ButtonLink>
-        )}
+        {me.organization &&
+          (canCreate && me.email_verified ? (
+            <ButtonLink to={ROUTES.newCase} size="sm">
+              <MasIcon size={16} aria-hidden="true" />
+              Abrir un caso
+            </ButtonLink>
+          ) : leadsFirm ? (
+            <ButtonLink to={ROUTES.members} size="sm">
+              <UsuarioAgregarIcon size={16} aria-hidden="true" />
+              Invitar a su equipo
+            </ButtonLink>
+          ) : (
+            <ButtonLink
+              to={ROUTES.cases}
+              size="sm"
+              variant={me.email_verified ? "primary" : "secondary"}
+            >
+              <CarpetaAbiertaIcon size={16} aria-hidden="true" />
+              {canCreate ? "Ver mis casos" : "Ver mis casos asignados"}
+            </ButtonLink>
+          ))}
       </header>
+
+      {!me.email_verified && (
+        <section className={styles.verify} aria-labelledby="titulo-verificar">
+          <h2 id="titulo-verificar" className={styles.verifyTitle}>
+            Verifique su correo
+          </h2>
+          <p className={styles.note}>
+            Abra el enlace que le enviamos al crear la cuenta. Hasta entonces no
+            podrá abrir casos. Si el enlace venció o no le llegó, pida uno
+            nuevo.
+          </p>
+          <div className={styles.resend}>
+            <ResendVerification email={me.email} />
+          </div>
+        </section>
+      )}
 
       {me.organization && (
         <>
           <PlanStatusNotice subscription={me.subscription} canPay={canPay} />
+
+          {canCreate && me.email_verified && (
+            <FirstSteps
+              totals={caseTotals}
+              canManageTeam={managesTeam(me.organization?.role)}
+              latestCaseId={recentItems?.[0]?.id}
+            />
+          )}
 
           <section
             className={styles.overview}
@@ -190,6 +224,7 @@ export function WorkspacePage() {
             )}
             {recentItems && recentItems.length === 0 && (
               <EmptyState
+                compact
                 title={
                   canCreate
                     ? "Todavía no hay casos"
@@ -203,19 +238,6 @@ export function WorkspacePage() {
                     : leadsFirm
                       ? "En una firma, los casos los abren sus abogados. Invítelos y aquí verá lo que van haciendo."
                       : "Cuando le asignen un caso, su actividad aparecerá aquí."
-                }
-                actions={
-                  canCreate && me.email_verified ? (
-                    <ButtonLink to={ROUTES.newCase} size="sm">
-                      <MasIcon size={16} aria-hidden="true" />
-                      Abrir un caso
-                    </ButtonLink>
-                  ) : leadsFirm ? (
-                    <ButtonLink to={ROUTES.members} size="sm">
-                      <UsuarioAgregarIcon size={16} aria-hidden="true" />
-                      Invitar a su equipo
-                    </ButtonLink>
-                  ) : undefined
                 }
               />
             )}
@@ -249,54 +271,6 @@ export function WorkspacePage() {
               </ul>
             )}
           </Panel>
-
-          <Panel title="Accesos rápidos" density="compact">
-            <div className={styles.quickLinks}>
-              {canCreate && me.email_verified && (
-                <ButtonLink to={ROUTES.newCase} variant="secondary" size="sm">
-                  <MasIcon size={16} aria-hidden="true" />
-                  Abrir un caso
-                </ButtonLink>
-              )}
-              <ButtonLink to={ROUTES.cases} variant="secondary" size="sm">
-                <CarpetaAbiertaIcon size={16} aria-hidden="true" />
-                Libro de casos
-                <FlechaDerechaIcon size={14} aria-hidden="true" />
-              </ButtonLink>
-              {canManageTeam && (
-                <ButtonLink to={ROUTES.members} variant="secondary" size="sm">
-                  <UsuariosIcon size={16} aria-hidden="true" />
-                  Equipo
-                </ButtonLink>
-              )}
-              {managesOrganization(me.organization?.role) && (
-                <ButtonLink
-                  to={ROUTES.organization}
-                  variant="secondary"
-                  size="sm"
-                >
-                  <EdificioIcon size={16} aria-hidden="true" />
-                  Organización
-                </ButtonLink>
-              )}
-              {canManageTeam && (
-                <ButtonLink
-                  to={ROUTES.organizationAudit}
-                  variant="secondary"
-                  size="sm"
-                >
-                  <SelloIcon size={16} aria-hidden="true" />
-                  Auditoría de seguridad
-                </ButtonLink>
-              )}
-              {canPay && (
-                <ButtonLink to={ROUTES.account} variant="secondary" size="sm">
-                  <ReciboIcon size={16} aria-hidden="true" />
-                  Plan y facturación
-                </ButtonLink>
-              )}
-            </div>
-          </Panel>
         </>
       )}
 
@@ -305,29 +279,6 @@ export function WorkspacePage() {
           Su cuenta ya no pertenece a ninguna organización. Para volver a
           trabajar en una, pida a su propietario que lo invite de nuevo.
         </p>
-      )}
-
-      {me.organization && (
-        <p className={styles.identity}>
-          <span translate="no">{me.email}</span>
-          <EmailStatus verified={me.email_verified} />
-        </p>
-      )}
-
-      {!me.email_verified && (
-        <section className={styles.verify} aria-labelledby="titulo-verificar">
-          <h2 id="titulo-verificar" className={styles.verifyTitle}>
-            Verifique su correo
-          </h2>
-          <p className={styles.note}>
-            Abra el enlace que le enviamos al crear la cuenta. Hasta entonces no
-            podrá abrir casos. Si el enlace venció o no le llegó, pida uno
-            nuevo.
-          </p>
-          <div className={styles.resend}>
-            <ResendVerification email={me.email} />
-          </div>
-        </section>
       )}
     </div>
   );

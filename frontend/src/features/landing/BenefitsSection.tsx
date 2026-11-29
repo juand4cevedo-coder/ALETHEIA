@@ -55,7 +55,7 @@ export function BenefitsSection() {
                 <img
                   {...fotoProps(
                     beneficio.foto,
-                    "(max-width: 760px) calc(100vw - 32px), (max-width: 1100px) 50vw, 400px",
+                    "(max-width: 760px) 130vw, (max-width: 1100px) calc(100vw - 48px), 440px",
                   )}
                   alt={beneficio.alt}
                   width={1280}

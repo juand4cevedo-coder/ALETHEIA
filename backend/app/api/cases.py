@@ -809,6 +809,7 @@ def read_case(
             )
             for event in view.recent_events
         ],
+        evidence_count=view.evidence_count,
     )
 
 

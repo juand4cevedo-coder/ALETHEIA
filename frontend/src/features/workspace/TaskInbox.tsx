@@ -55,10 +55,11 @@ export function TaskInbox({ me }: { me: Me }) {
     typeof inbox.data.due_soon === "number"
       ? inbox.data
       : undefined;
+  const solo = me.organization?.kind === "individual";
   const title =
     role === "assistant"
       ? "Mis tareas asignadas"
-      : role === "lawyer"
+      : role === "lawyer" || solo
         ? "Mis próximos plazos"
         : "Seguimiento de tareas del equipo";
 
@@ -78,26 +79,32 @@ export function TaskInbox({ me }: { me: Me }) {
       )}
       {data && (
         <>
-          <dl className={styles.summary} aria-label="Resumen de tareas activas">
-            <div>
-              <dt>Activas</dt>
-              <dd>{data.active}</dd>
-            </div>
-            <div>
-              <dt>Vencidas</dt>
-              <dd>{data.overdue}</dd>
-            </div>
-            <div>
-              <dt>Próximos 7 días</dt>
-              <dd>{data.due_soon}</dd>
-            </div>
-          </dl>
+          {data.active > 0 && (
+            <dl
+              className={styles.summary}
+              aria-label="Resumen de tareas activas"
+            >
+              <div>
+                <dt>Activas</dt>
+                <dd>{data.active}</dd>
+              </div>
+              <div>
+                <dt>Vencidas</dt>
+                <dd>{data.overdue}</dd>
+              </div>
+              <div>
+                <dt>Próximos 7 días</dt>
+                <dd>{data.due_soon}</dd>
+              </div>
+            </dl>
+          )}
           {data.items.length === 0 ? (
             <EmptyState
+              compact
               title="Sin tareas activas"
               description={
-                personal
-                  ? "No tiene trabajo pendiente asignado en sus casos."
+                personal || solo
+                  ? "No tiene tareas ni plazos pendientes en sus casos."
                   : "No hay trabajo pendiente en los casos que supervisa."
               }
             />

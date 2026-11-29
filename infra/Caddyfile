@@ -179,6 +179,13 @@
 	}
 }
 
+# HTTP solo redirige a HTTPS, con el mismo 308 que la redirección automática de Caddy, pero sin
+# la cabecera Server que esa agrega. Caddy sigue atendiendo aquí los retos de Let's Encrypt.
+http://{$ALETHEIA_DOMINIO:aletheia.sbs}, http://www.{$ALETHEIA_DOMINIO:aletheia.sbs} {
+	header -Server
+	redir https://{$ALETHEIA_DOMINIO:aletheia.sbs}{uri} 308
+}
+
 # www es solo una redirección permanente al dominio principal (ADR-018).
 www.{$ALETHEIA_DOMINIO:aletheia.sbs} {
 	import cabeceras

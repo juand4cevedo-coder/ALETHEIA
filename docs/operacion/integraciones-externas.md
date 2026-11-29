@@ -51,6 +51,6 @@ Ninguna de estas autoridades es una entidad de certificación acreditada en Colo
 Use un despacho de prueba y un archivo de muestra.
 
 1. Cargue el archivo como evidencia de un caso de prueba y compare su SHA-256 local con el del detalle. Cuando el trabajador obtenga el sello, el estado pasa a sellado y la cadena registra el evento.
-2. Como abogado autorizado, solicite el paquete desde la pestaña Paquete. Descargue el ZIP y compare el original y su huella con `manifest.json`. Compruebe que el informe PDF y la cadena exportada correspondan al caso.
+2. Como abogado autorizado, solicite el paquete desde la pestaña Expediente. Descargue el ZIP y compare el original y su huella con `manifest.json`. Compruebe que el informe PDF y la cadena exportada correspondan al caso.
 3. Verifique el token de la evidencia contra el original con el comando de arriba, y revise el estado del anclaje en el manifiesto y en el informe.
 4. Confirme que un asistente no puede solicitar el paquete y que el enlace vence a las 24 horas.

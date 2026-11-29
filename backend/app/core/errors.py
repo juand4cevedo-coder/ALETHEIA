@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import DataError, OperationalError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.legal import (
@@ -96,6 +96,25 @@ async def _database_unavailable_handler(request: Request, exc: Exception) -> JSO
     )
 
 
+async def _invalid_data_handler(request: Request, exc: Exception) -> JSONResponse:
+    if not isinstance(exc, DataError):  # Lo garantiza el registro de abajo.
+        raise TypeError(type(exc).__name__)
+    # PostgreSQL rechazó un valor que la validación dejó pasar, como un carácter nulo en un
+    # texto o un número fuera de rango. Es un dato inválido de la petición, no una falla del
+    # servicio: 422 como cualquier otro. Solo el código SQLSTATE: el mensaje trae el valor.
+    logger.warning(
+        "PostgreSQL rechazó un dato de la petición: %s %s",
+        type(exc.orig).__name__,
+        getattr(exc.orig, "sqlstate", None),
+    )
+    return problem_response(
+        request,
+        HTTPStatus.UNPROCESSABLE_CONTENT,
+        detail="La solicitud tiene datos inválidos.",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 async def _rate_limit_handler(request: Request, exc: Exception) -> JSONResponse:
     if not isinstance(exc, RateLimitExceededError):  # Lo garantiza el registro de abajo.
         raise TypeError(type(exc).__name__)
@@ -155,6 +174,8 @@ def register_exception_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, _validation_exception_handler)
     # Sin conexión con PostgreSQL la respuesta es 503, que el cliente puede reintentar, no 500.
     app.add_exception_handler(OperationalError, _database_unavailable_handler)
+    # Un valor que PostgreSQL no admite (un carácter nulo, un número fuera de rango): 422.
+    app.add_exception_handler(DataError, _invalid_data_handler)
     # Límite de peticiones (RN-026): 429 con los segundos que faltan en Retry-After.
     app.add_exception_handler(RateLimitExceededError, _rate_limit_handler)
     # Textos legales nuevos sin aceptar (RN-029): 403 con su propio tipo.

@@ -132,6 +132,7 @@ class CaseView:
     created_by_name: str
     members: list[CaseMemberView]
     recent_events: list[CustodyEventView]
+    evidence_count: int
 
 
 @dataclass(frozen=True)
@@ -316,6 +317,7 @@ def get_case(session: Session, principal: Principal, case_id: uuid.UUID) -> Case
         created_by_name=cases_repository.user_name(session, case.created_by),
         members=cases_repository.case_members(session, organization_id, case.id),
         recent_events=cases_repository.recent_events(session, case.id, RECENT_EVENTS),
+        evidence_count=cases_repository.evidence_count(session, organization_id, case.id),
     )
 
 

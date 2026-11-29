@@ -103,7 +103,10 @@ export function AuthLayout() {
         <section className={styles.visual} aria-label="ALETHEIA">
           <img
             className={styles.backdrop}
-            {...fotoProps("abogado-llamada", "(min-width: 900px) 52vw, 100vw")}
+            {...fotoProps(
+              "abogado-llamada",
+              "(min-width: 900px) max(52vw, 178vh), 100vw",
+            )}
             alt=""
             width={1920}
             height={1080}
@@ -179,7 +182,7 @@ function TrialReminder() {
     <aside className={styles.trial} aria-labelledby="titulo-prueba">
       <img
         className={styles.backdrop}
-        {...fotoProps("reunion", "(min-width: 900px) 52vw, 100vw")}
+        {...fotoProps("reunion", "(min-width: 900px) max(52vw, 240vh), 320vw")}
         alt=""
         width={1920}
         height={1080}

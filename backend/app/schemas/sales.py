@@ -4,9 +4,11 @@ from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from app.schemas.common import Email
+from app.schemas.common import Email, SingleLine
 
-_Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+_Line = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120), SingleLine
+]
 
 
 class SalesInquiryCreate(BaseModel):

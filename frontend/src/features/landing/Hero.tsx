@@ -14,7 +14,10 @@ export function Hero() {
     >
       <img
         className={styles.photo}
-        {...fotoProps("equipo-portada", "100vw")}
+        {...fotoProps(
+          "equipo-portada",
+          "(max-width: 960px) 134vw, max(100vw, min(1566px, 178vh))",
+        )}
         alt="Equipo de abogados jóvenes en su oficina"
         width={1920}
         height={1080}

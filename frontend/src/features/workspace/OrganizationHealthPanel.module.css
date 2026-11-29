@@ -105,6 +105,14 @@
   text-transform: uppercase;
 }
 
+/* Sin novedades de seguridad: una línea en lugar de cinco tarjetas en cero. */
+.calm {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
 /* Cinco cifras de seguridad sin tarjetas huérfanas: cinco en una fila cuando caben, tres y dos
    en un panel mediano, y de dos en dos en el celular con la última a lo ancho. */
 .stats {

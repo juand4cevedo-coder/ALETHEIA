@@ -206,3 +206,37 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* Plazos rápidos: el mismo botón redondo de los filtros de pruebas y de la cadena, para que lo
+   que se ve igual funcione igual. Van pegados al campo de la fecha que llenan. */
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.shortcut {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-control);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--font-size-support);
+  cursor: pointer;
+}
+
+.shortcut:hover {
+  border-color: var(--text-2);
+  color: var(--text);
+}
+
+.shortcut[aria-pressed="true"] {
+  border-color: var(--ink-900);
+  background: var(--ink-900);
+  color: var(--on-ink);
+}

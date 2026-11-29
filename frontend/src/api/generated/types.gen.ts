@@ -586,6 +586,12 @@ export type CaseDetail = {
    * Últimos eventos de la cadena, del más reciente al más antiguo.
    */
   recent_events: Array<CustodyEventOut>;
+  /**
+   * Evidence Count
+   *
+   * Evidencias que conserva el caso.
+   */
+  evidence_count: number;
 };
 
 /**

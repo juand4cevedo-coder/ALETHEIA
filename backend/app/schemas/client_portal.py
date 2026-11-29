@@ -7,9 +7,11 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.core.tokens import MAX_TOKEN_LENGTH
-from app.schemas.common import Email
+from app.schemas.common import Email, SingleLine
 
-_Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+_Name = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120), SingleLine
+]
 
 
 class PortalInvite(BaseModel):

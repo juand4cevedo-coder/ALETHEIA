@@ -629,6 +629,18 @@ def member_case_totals(
     )
 
 
+def evidence_count(session: Session, organization_id: uuid.UUID, case_id: uuid.UUID) -> int:
+    """Cuántas evidencias conserva el caso."""
+    return (
+        session.scalar(
+            select(func.count())
+            .select_from(Evidence)
+            .where(Evidence.organization_id == organization_id, Evidence.case_id == case_id)
+        )
+        or 0
+    )
+
+
 def recent_events(session: Session, case_id: uuid.UUID, limit: int) -> list[CustodyEventView]:
     """Los últimos eventos de la cadena del caso, del más reciente al más antiguo (IDX-008)."""
     statement = (
