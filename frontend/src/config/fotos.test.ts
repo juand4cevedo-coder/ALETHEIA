@@ -27,3 +27,14 @@ it("con red de distribución las fotos se piden al subdominio", async () => {
     "https://cdn.aletheia.sbs/media/fotos/firma-1280.webp?v=2",
   );
 });
+
+it("cada foto lleva su punto focal para que las caras no se corten", async () => {
+  const { fotoProps, FOCO } = await cargar();
+
+  expect(fotoProps("equipo-portada", "100vw").style.objectPosition).toBe(
+    FOCO["equipo-portada"],
+  );
+  for (const foco of Object.values(FOCO)) {
+    expect(foco).toMatch(/^\d{1,3}% \d{1,3}%$/);
+  }
+});

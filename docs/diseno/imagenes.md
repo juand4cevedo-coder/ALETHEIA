@@ -27,9 +27,19 @@ Todas vienen de Unsplash con su licencia gratuita, que permite el uso comercial 
 | `expediente`      | TRAN NHU TUAN     | [unsplash.com/photos/Ydnhp9z0FOU](https://unsplash.com/photos/Ydnhp9z0FOU) |
 | `biblioteca`      | Giammarco Boscaro | [unsplash.com/photos/zeH-ljawHtg](https://unsplash.com/photos/zeH-ljawHtg) |
 
-Se publican en `frontend/public/media/fotos/` como WebP a 640, 1280 y 1920 px. En la versión 0.54.0 todas se regeneraron desde su versión de 2560 px con un ajuste parejo de contraste, color y nitidez. Las que van a pantalla completa suman 2560 px para pantallas retina grandes. `fotoProps` en `frontend/src/config/media.ts` arma el `srcset`. Se descargaron ya redimensionadas desde el servicio de imágenes de Unsplash; la de la biblioteca va al pie bajo una capa de verde noche. Ninguna se pide a Unsplash desde el sitio: se alojan con el producto.
+Se publican en `frontend/public/media/fotos/` como WebP a 640, 1280 y 1920 px. En la versión 0.54.0 todas se regeneraron desde su versión de 2560 px con un ajuste parejo de contraste, color y nitidez. Las que van a pantalla completa suman 2560 px para pantallas retina grandes. `fotoProps` en `frontend/src/config/fotos.ts` arma el `srcset`. Se descargaron ya redimensionadas desde el servicio de imágenes de Unsplash; la de la biblioteca va al pie bajo una capa de verde noche. Ninguna se pide a Unsplash desde el sitio: se alojan con el producto.
 
 Las capturas de la aplicación, el emblema, el grabado y las láminas del blog siguen como antes.
+
+### Encuadre y nitidez
+
+Casi todas las fotos se dibujan con `object-fit: cover`, así que el recuadro corta lo que sobra. Para que nunca corte una cara, cada foto tiene un punto focal en `FOCO` (`frontend/src/config/fotos.ts`): el borde superior de las caras y el centro del grupo. `fotoProps` lo aplica como `object-position`, y ningún CSS lo vuelve a fijar. Una foto nueva entra con su punto focal.
+
+El punto focal no alcanza cuando el recuadro es mucho más estrecho que el grupo. Por eso, en el celular, la portada y el cierre muestran su foto arriba en 4:3 (ahí se ve el 75 % del ancho y el grupo ocupa el 72 %), y la foto del equipo va en 6:5.
+
+El `sizes` de cada foto dice el ancho al que se dibuja, que con `cover` puede ser mayor que el recuadro: en el celular, la portada se dibuja a un 134 % del ancho de la pantalla. Si `sizes` dijera solo el ancho del recuadro, el navegador bajaría una foto pequeña y se vería borrosa.
+
+El 29 de noviembre de 2026 un barrido con Playwright recorrió 16 páginas en 7 anchos, de 360 a 1920 px, calculó para cada foto qué parte queda a la vista y la comparó con la posición de cada cara. Ninguna cara queda cortada. Lo único pendiente es la nitidez de los fondos del ingreso y del registro en pantallas de 2×: piden más de 2560 px, el tamaño más grande que hay. Para mejorarla hace falta bajar de Unsplash esas dos fotos a 3840 px.
 
 ## 2. Capturas del producto
 

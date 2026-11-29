@@ -26,16 +26,43 @@ function fotoUrl(foto: Foto, ancho: number): string {
   return `${CDN}/media/fotos/${foto}-${ancho}.webp${VERSION_FOTOS}`;
 }
 
-/** Atributos de una fotografía responsive. `sizes` dice cuánto ocupa en pantalla. */
+/** Punto de cada foto que nunca debe salir del cuadro, en porcentaje del ancho y del alto: el
+ * borde superior de las caras y el centro del grupo. Con object-fit: cover, object-position
+ * alinea ese punto de la foto con el mismo punto del recuadro, así que las cabezas no se cortan
+ * aunque el recuadro sea mucho más ancho o más alto que la foto. Las fotos sin personas se
+ * centran. Lo comprueba un barrido en el navegador (docs/diseno/imagenes.md). */
+export const FOCO: Readonly<Record<Foto, string>> = {
+  "equipo-portada": "32% 6%",
+  "abogado-llamada": "59% 4%",
+  cliente: "58% 14%",
+  equipo: "43% 0%",
+  acuerdo: "33% 8%",
+  socio: "27% 24%",
+  despacho: "53% 10%",
+  firma: "49% 7%",
+  reunion: "35% 12%",
+  revision: "50% 50%",
+  expediente: "50% 4%",
+  biblioteca: "50% 50%",
+};
+
+/** Atributos de una fotografía responsive. `sizes` dice cuánto ocupa en pantalla: con
+ * object-fit: cover, el ancho al que se dibuja la foto, que puede ser mayor que el recuadro. */
 export function fotoProps(
   foto: Foto,
   sizes: string,
-): { src: string; srcSet: string; sizes: string } {
+): {
+  src: string;
+  srcSet: string;
+  sizes: string;
+  style: { objectPosition: string };
+} {
   return {
     src: fotoUrl(foto, 1280),
     srcSet: [640, 1280, 1920, 2560]
       .map((ancho) => `${fotoUrl(foto, ancho)} ${ancho}w`)
       .join(", "),
     sizes,
+    style: { objectPosition: FOCO[foto] },
   };
 }

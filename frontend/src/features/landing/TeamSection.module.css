@@ -8,7 +8,9 @@
 .photo {
   position: relative;
   margin: 0;
-  aspect-ratio: 5 / 6;
+  /* Cuatro personas a lo ancho: con 6:5 se ven todas; con un recuadro vertical se cortaban las de
+     los extremos. */
+  aspect-ratio: 6 / 5;
 }
 
 .photo > img {
@@ -16,7 +18,6 @@
   height: 100%;
   border-radius: 32px;
   object-fit: cover;
-  object-position: 40% 50%;
   box-shadow: var(--shadow-float);
 }
 
