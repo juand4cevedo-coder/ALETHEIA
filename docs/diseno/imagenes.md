@@ -33,7 +33,7 @@ Las capturas de la aplicación, el emblema, el grabado y las láminas del blog s
 
 ### Encuadre y nitidez
 
-Casi todas las fotos se dibujan con `object-fit: cover`, así que el recuadro corta lo que sobra. Para que nunca corte una cara, cada foto tiene un punto focal en `FOCO` (`frontend/src/config/fotos.ts`): el borde superior de las caras y el centro del grupo. `fotoProps` lo aplica como `object-position`, y ningún CSS lo vuelve a fijar. Una foto nueva entra con su punto focal.
+Casi todas las fotos se dibujan con `object-fit: cover`, así que el recuadro corta lo que sobra. Para que nunca corte una cara, cada foto tiene un punto focal en `FOCO` (`frontend/src/config/fotos.ts`): el borde superior de las caras y el centro del grupo. `fotoProps` marca cada foto con `data-foto` y `src/styles/fotos.css` le aplica su `object-position`; ningún otro CSS lo fija. Va en CSS y no en un estilo en línea porque la política de seguridad de contenidos no admite estilos en el HTML: así el encuadre ya viene en la página prerenderizada, desde la primera pintura. Una prueba comprueba que el CSS diga lo mismo que `FOCO`. Una foto nueva entra con su punto focal.
 
 El punto focal no alcanza cuando el recuadro es mucho más estrecho que el grupo. Por eso, en el celular, la portada y el cierre muestran su foto arriba en 4:3 (ahí se ve el 75 % del ancho y el grupo ocupa el 72 %), y la foto del equipo va en 6:5.
 

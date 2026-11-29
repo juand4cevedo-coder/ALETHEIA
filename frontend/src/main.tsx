@@ -1,5 +1,6 @@
 import "./styles/fonts.css";
 import "./styles/global.css";
+import "./styles/fotos.css";
 
 import { StrictMode } from "react";
 import { flushSync } from "react-dom";

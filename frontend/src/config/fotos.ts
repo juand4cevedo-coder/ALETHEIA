@@ -30,7 +30,12 @@ function fotoUrl(foto: Foto, ancho: number): string {
  * borde superior de las caras y el centro del grupo. Con object-fit: cover, object-position
  * alinea ese punto de la foto con el mismo punto del recuadro, así que las cabezas no se cortan
  * aunque el recuadro sea mucho más ancho o más alto que la foto. Las fotos sin personas se
- * centran. Lo comprueba un barrido en el navegador (docs/diseno/imagenes.md). */
+ * centran. Lo comprueba un barrido en el navegador (docs/diseno/imagenes.md).
+ *
+ * La regla vive en styles/fotos.css, sobre el atributo data-foto: así viene en el HTML
+ * prerenderizado y la foto se ve bien encuadrada desde la primera pintura. Un estilo en línea no
+ * serviría: la política de seguridad de contenidos no admite estilos en el HTML. Una prueba
+ * comprueba que el CSS diga lo mismo que esta tabla. */
 export const FOCO: Readonly<Record<Foto, string>> = {
   "equipo-portada": "32% 6%",
   "abogado-llamada": "59% 4%",
@@ -62,7 +67,7 @@ export function fotoProps(
   src: string;
   srcSet: string;
   sizes: string;
-  style: { objectPosition: string };
+  "data-foto": Foto;
 } {
   return {
     src: fotoUrl(foto, 1280),
@@ -76,6 +81,6 @@ export function fotoProps(
       .map((ancho) => `${fotoUrl(foto, ancho)} ${ancho}w`)
       .join(", "),
     sizes,
-    style: { objectPosition: FOCO[foto] },
+    "data-foto": foto,
   };
 }
