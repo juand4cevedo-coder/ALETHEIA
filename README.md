@@ -19,7 +19,7 @@ ALETHEIA preserva y documenta. No determina la autenticidad, la veracidad, la ad
 
 ## Estado
 
-En producción, en desarrollo activo. `develop` reúne el trabajo integrado y cada versión se publica desde `develop` con una etiqueta firmada (sección Producción). El trabajador solicita un sello RFC 3161 por evidencia. El paquete incluye el token cuando el sellado ha tenido éxito. Quedan pendientes la validación operativa del proveedor y el anclaje externo de la cabeza de custodia. [Estado y comprobaciones de las integraciones](docs/operacion/integraciones-externas.md).
+En producción en https://aletheia.sbs. `develop` reúne el trabajo integrado; cada versión se publica desde `develop` con una etiqueta firmada y después `main` se sincroniza con lo desplegado (sección Producción). El trabajador pide un sello RFC 3161 por evidencia a DigiCert, con Sectigo de respaldo, y sella también la cabeza de la cadena de custodia. El acceso con Google está activo. La validación de las dos integraciones está en [Integraciones externas](docs/operacion/integraciones-externas.md).
 
 ## Qué hace cada rol
 
@@ -338,8 +338,8 @@ El segundo comando no debe listar nada: si lista archivos, el cliente generado n
 
 | Capa | Qué cubre | Cómo se corre |
 | --- | --- | --- |
-| Backend | Unas 900 pruebas con pytest contra PostgreSQL real: reglas, permisos y Row-Level Security, migraciones de ida y vuelta, plazos legales, trabajador | Sección Revisiones antes de abrir un pull request |
-| Frontend | Unas 650 pruebas con Vitest: componentes, pantallas con la API simulada, axe-core, contraste de la paleta en los dos modos, contratos de CSS | `pnpm test` desde `frontend/` |
+| Backend | Cerca de mil pruebas con pytest contra PostgreSQL real: reglas, permisos y Row-Level Security, migraciones de ida y vuelta, plazos legales, trabajador | Sección Revisiones antes de abrir un pull request |
+| Frontend | Unas 800 pruebas con Vitest: componentes, pantallas con la API simulada, axe-core, contraste de la paleta en los dos modos, contratos de CSS | `pnpm test` desde `frontend/` |
 | Presupuesto | JavaScript inicial de la portada menor a 120 KB comprimido | `pnpm build` |
 
 Antes de publicar conviene recorrer la app en el navegador en 375, 768, 1024 y 1440 px y en los dos modos de color; `docs/operacion/pruebas-manuales.md` lista los recorridos.
