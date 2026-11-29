@@ -13,7 +13,7 @@ Revisión de la versión desplegada en https://aletheia.sbs y del código de `de
 | A-05 | Accesibilidad | Baja | Corregido |
 | A-06 | Accesibilidad | Baja | Corregido |
 | A-07 | Rendimiento | Observación | Límite revisado |
-| A-08 | Rendimiento | Observación | Pendiente de decisión |
+| A-08 | Rendimiento | Observación | Medido; sin cambios |
 | A-09 | Infraestructura | Observación | Corregido |
 
 ## Lo que se revisó y estaba bien
@@ -72,7 +72,14 @@ Según los mapas de fuente, la carga inicial es casi toda de dependencias: `reac
 
 ### A-08. Entrada de la portada y LCP
 
-En la portada, el velo de entrada cubre la página durante 1,18 s y el título aparece a los 620 ms y termina a los 1,92 s. Un elemento con opacidad cero no cuenta para el LCP, así que el LCP medido nunca baja de ese tiempo, aunque la página haya cargado antes. Es una decisión de diseño; si el LCP de campo sale alto en el panel de rendimiento, acortar el retraso del título es lo primero que movería la cifra.
+La primera revisión supuso que el título retrasaba el LCP, porque aparece a los 620 ms y termina a los 1,92 s. La medición lo descartó. Con red de 1,6 Mbps y 150 ms de latencia, y la CPU frenada cuatro veces en celular, el elemento LCP es la foto de la portada, no el título:
+
+| Pantalla | Foto descargada | LCP | Observación |
+| --- | --- | --- | --- |
+| Celular, 390 px | 1,5 a 2,4 s | 2,8 a 12 s | La foto de 640 px pesa 24 kB; el LCP varía mucho entre corridas |
+| Escritorio, 1440 px | 3,1 a 5,3 s | 3,5 a 5,3 s | El LCP coincide con el fin de la descarga de la foto de 1920 px (100 kB) |
+
+La foto ya se pide bien: está en el HTML prerenderizado, con `fetchPriority="high"` y un solo tamaño según la pantalla. En celular, la diferencia entre la descarga y el LCP no viene de la animación: con movimiento reducido (sin velo ni acercamiento) los tiempos varían igual. Coincide con el hilo principal ocupado por el JavaScript, las cuatro fuentes y el montaje de React, que reemplaza el HTML prerenderizado en lugar de hidratarlo (`main.tsx` explica por qué). Las cifras de laboratorio son ruidosas, así que no se cambió nada. Antes de tocar la portada conviene mirar el LCP de las visitas reales (percentil 75) en Rendimiento real de la consola; si pasa de 2,5 s en celular, lo primero que valdría la pena probar es cargar solo dos de las cuatro fuentes al inicio.
 
 ### A-09. Cabecera `Server` en la redirección a HTTPS
 
