@@ -27,7 +27,7 @@ Todas vienen de Unsplash con su licencia gratuita, que permite el uso comercial 
 | `expediente`      | TRAN NHU TUAN     | [unsplash.com/photos/Ydnhp9z0FOU](https://unsplash.com/photos/Ydnhp9z0FOU) |
 | `biblioteca`      | Giammarco Boscaro | [unsplash.com/photos/zeH-ljawHtg](https://unsplash.com/photos/zeH-ljawHtg) |
 
-Se publican en `frontend/public/media/fotos/` como WebP a 640, 1280 y 1920 px. En la versión 0.54.0 todas se regeneraron desde su versión de 2560 px con un ajuste parejo de contraste, color y nitidez. Las que van a pantalla completa suman 2560 px para pantallas retina grandes. `fotoProps` en `frontend/src/config/fotos.ts` arma el `srcset`. Se descargaron ya redimensionadas desde el servicio de imágenes de Unsplash; la de la biblioteca va al pie bajo una capa de verde noche. Ninguna se pide a Unsplash desde el sitio: se alojan con el producto.
+Se publican en `frontend/public/media/fotos/` como WebP a 640, 1280, 1920 y 2560 px; las dos de fondo del ingreso y del registro, también a 3800 px. En la versión 0.54.0 todas se regeneraron desde su versión de 2560 px con un ajuste parejo de contraste, color y nitidez. `fotoProps` en `frontend/src/config/fotos.ts` arma el `srcset`. Se descargaron ya redimensionadas desde el servicio de imágenes de Unsplash; la de la biblioteca va al pie bajo una capa de verde noche. Ninguna se pide a Unsplash desde el sitio: se alojan con el producto.
 
 Las capturas de la aplicación, el emblema, el grabado y las láminas del blog siguen como antes.
 

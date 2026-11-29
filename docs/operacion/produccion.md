@@ -343,7 +343,7 @@ Sin estas variables el cobro queda apagado y `GET /api/v1/billing/wompi-terms` r
 1. En el panel de Wompi, en Desarrolladores, copie la llave pública y las tres llaves de producción (privada, secreto de integridad y secreto de eventos). No las envíe por chat ni por correo.
 2. En CloudShell, ejecute `bash infra/prod/guardar-llaves-wompi.sh`. Pide las tres llaves sin mostrarlas y las guarda como `SecureString` bajo `/aletheia/prod/wompi/`.
 3. Agregue a `/etc/aletheia/entorno.env` las cuatro líneas que imprime el script: `ALETHEIA_WOMPI_PUBLIC_KEY` (la llave pública, que no es secreta) y los nombres de los tres parámetros.
-4. En el panel de Wompi, en Desarrolladores, registre como URL de eventos `https://aletheia.sbs/api/v1/webhooks/wompi`.
+4. En el panel de Wompi, en Desarrolladores, registre como URL de eventos `https://aletheia.sbs/api/v1/webhooks/wompi`. La ruta es pública: una notificación con firma inválida se guarda para auditoría, con un tope de 20 por IP cada 15 minutos, y nunca cuenta como pago pendiente en la consola.
 5. Despliegue (o reinicie la API): al arrancar lee las tres llaves de Parameter Store. En producción la aplicación se niega a arrancar si las llaves vienen en variables, o si está la llave pública sin los tres parámetros.
 6. Compruebe `GET /api/v1/billing/wompi-terms` (debe responder 200) y haga un pago real del plan más barato.
 

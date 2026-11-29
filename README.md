@@ -58,6 +58,8 @@ Los textos legales viven en `frontend/src/features/legal` y su fecha de vigencia
 - Contraste AA en los dos modos: `src/styles/tokens.test.ts` lo comprueba para cada par de texto y superficie. Las pantallas pasan axe-core (WCAG 2.2 AA) en claro y oscuro, en celular y escritorio.
 - Responsive desde 360 px. En celular el menú del espacio de trabajo es un cajón lateral; en escritorio, una columna que se puede compactar a íconos y cuyos grupos se pliegan.
 - Movimiento con propósito: transiciones entre pantallas con View Transitions, indicador del menú que se desliza, diálogos y menús que crecen desde su origen. Todo respeta `prefers-reduced-motion`.
+- Cada pantalla se ordena por lo que más se usa. El inicio pone arriba la acción principal y lo que la bloquea, y una cuenta nueva ve «Primeros pasos», que se marcan solos. El caso abre en sus pruebas, el formulario agrupa los datos del caso y los del proceso, y las tareas tienen plazos de un toque.
+- Las fotos no cortan caras en ningún ancho de pantalla: cada una tiene su punto focal en `src/config/fotos.ts` ([Imágenes del producto](docs/diseno/imagenes.md)).
 
 ## Tecnologías
 
