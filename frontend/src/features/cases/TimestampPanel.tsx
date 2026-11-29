@@ -96,7 +96,7 @@ export function TimestampPanel({
                 sello corresponde a ese archivo. Necesita el certificado de la
                 autoridad, que ella publica.
               </p>
-              <pre translate="no">
+              <pre translate="no" tabIndex={0}>
                 {`openssl ts -verify -data "${filename}" -in "${filename}.tsr" -CAfile autoridad.pem`}
               </pre>
               <p>

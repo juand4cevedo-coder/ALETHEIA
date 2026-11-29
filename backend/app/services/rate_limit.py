@@ -81,6 +81,9 @@ PORTAL_MESSAGE_ACCESS: Final = Limit("portal_message_access", 10, _WINDOW)
 # persona, pocas por IP y por correo, para que nadie llene la bandeja de la plataforma.
 SALES_INQUIRY_IP: Final = Limit("sales_inquiry_ip", 5, _WINDOW)
 SALES_INQUIRY_EMAIL: Final = Limit("sales_inquiry_email", 3, _WINDOW)
+# Notificaciones de Wompi con firma inválida: Wompi nunca manda una, así que solo cuentan las
+# falsas. Pasado el tope dejan de guardarse, para que nadie llene payment_events desde fuera.
+WEBHOOK_INVALID_IP: Final = Limit("webhook_invalid_ip", 20, _WINDOW)
 
 LIMITS: Final = (
     LOGIN_ACCOUNT,
@@ -108,6 +111,7 @@ LIMITS: Final = (
     PORTAL_MESSAGE_ACCESS,
     SALES_INQUIRY_IP,
     SALES_INQUIRY_EMAIL,
+    WEBHOOK_INVALID_IP,
 )
 # Un intento más viejo que la ventana más larga ya no cuenta para ningún límite.
 RETENTION: Final = max(limit.window for limit in LIMITS)

@@ -230,7 +230,9 @@ def test_un_radicado_invalido_responde_422_con_su_mensaje(
     assert INVALID_FILING_NUMBER in respuesta.text
 
 
-@pytest.mark.parametrize("titulo", ["", "    ", "x" * 161])
+@pytest.mark.parametrize(
+    "titulo", ["", "    ", "x" * 161, "Caso\x00uno", "Caso\nuno", "Caso\u2066uno"]
+)
 def test_un_titulo_en_blanco_responde_422(
     dispositivo: NuevoCliente, db: Session, titulo: str
 ) -> None:

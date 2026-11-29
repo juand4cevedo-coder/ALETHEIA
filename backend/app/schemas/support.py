@@ -2,10 +2,11 @@
 
 import datetime
 import uuid
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.common import SingleLine
 from app.services.support import CustomerCategory, TicketCategory
 
 
@@ -21,7 +22,7 @@ class SupportTicketCreate(BaseModel):
             "por POST /sales-inquiries."
         ),
     )
-    subject: str = Field(min_length=5, max_length=120)
+    subject: Annotated[str, SingleLine] = Field(min_length=5, max_length=120)
     message: str = Field(min_length=10, max_length=3000)
 
     @field_validator("subject", "message", mode="before")

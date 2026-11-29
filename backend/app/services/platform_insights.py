@@ -119,7 +119,7 @@ def overview(session: Session) -> Overview:
         session.scalar(
             select(func.count())
             .select_from(PaymentEvent)
-            .where(PaymentEvent.processed_at.is_(None))
+            .where(PaymentEvent.signature_valid, PaymentEvent.processed_at.is_(None))
         )
         or 0
     )

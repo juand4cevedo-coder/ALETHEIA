@@ -15,6 +15,10 @@ no activa nada dos veces. Una notificación con firma inválida se guarda aparte
 que nunca choca con la de una válida futura para la misma transacción: si chocara, cualquiera
 que mandara una firma inválida primero podría bloquear para siempre la activación real
 (RN-018).
+
+Quien manda notificaciones falsas no gasta nada: por eso las inválidas tienen tope por IP
+(rate_limit.WEBHOOK_INVALID_IP). Pasado el tope se responden igual con 200, pero ya no se
+guardan, y nunca cuentan como eventos pendientes en la consola de la plataforma.
 """
 
 import datetime
@@ -29,16 +33,32 @@ from sqlalchemy.orm import Session
 from app.adapters import wompi
 from app.db.tenancy import TenantContext, set_tenant
 from app.models import AuditLog, Organization, PaymentEvent, Plan, Subscription
-from app.services import payment_emails, pricing, receipts, subscription_expiration
+from app.services import (
+    payment_emails,
+    pricing,
+    rate_limit,
+    receipts,
+    subscription_expiration,
+)
 from app.services.checkout import Referencia, leer_referencia
 
 _DURACION: Final = {"monthly": relativedelta(months=1), "annual": relativedelta(years=1)}
 # Solo los estados finales de una transacción generan un evento que procesamos; PENDING no
 # se notifica por webhook según la guía de Payment Methods.
 _ESTADOS_FINALES: Final = frozenset({"APPROVED", "DECLINED", "VOIDED", "ERROR"})
+# Lo que cabe del identificador anunciado en la clave de una notificación inválida, para que
+# la clave completa no pase de los 100 caracteres de gateway_event_id: 40 + ":" + estado (8)
+# + ":invalida:" (10) + UUID (36) = 95. Un identificador real de Wompi es mucho más corto.
+_ID_INVALIDA_MAX: Final = 40
 
 
-def procesar_evento(session: Session, payload: dict[str, Any], creds: wompi.Credenciales) -> None:
+def procesar_evento(
+    session: Session,
+    payload: dict[str, Any],
+    creds: wompi.Credenciales,
+    *,
+    client_ip: str | None = None,
+) -> None:
     datos = payload.get("data")
     transaccion_webhook = datos.get("transaction") if isinstance(datos, dict) else None
     if not isinstance(transaccion_webhook, dict):
@@ -50,11 +70,19 @@ def procesar_evento(session: Session, payload: dict[str, Any], creds: wompi.Cred
     valida = wompi.firma_de_webhook_es_valida(payload, creds.events_secret)
 
     if not valida:
+        if client_ip is not None:
+            try:
+                rate_limit.hit(session, rate_limit.WEBHOOK_INVALID_IP, client_ip)
+            except rate_limit.RateLimitExceededError:
+                return
         # Clave única propia, para que nunca reserve la que usará la notificación real.
         session.execute(
             insert(PaymentEvent).values(
                 gateway="wompi",
-                gateway_event_id=f"{transaction_id}:{estado_anunciado}:invalida:{uuid.uuid7()}",
+                gateway_event_id=(
+                    f"{transaction_id[:_ID_INVALIDA_MAX]}:{estado_anunciado}:invalida:"
+                    f"{uuid.uuid7()}"
+                ),
                 event_type=str(payload.get("event", "transaction.updated"))[:60],
                 signature_valid=False,
                 payload={"status": estado_anunciado},

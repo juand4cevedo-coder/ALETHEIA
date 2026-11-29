@@ -2,9 +2,11 @@
 
 import datetime
 import uuid
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.common import SingleLine
 
 
 class ShareLinkCreate(BaseModel):
@@ -13,7 +15,7 @@ class ShareLinkCreate(BaseModel):
     expires_in_hours: int = Field(
         default=24, ge=1, le=24 * 30, description="Horas de vigencia del enlace, hasta 30 días."
     )
-    label: str | None = Field(
+    label: Annotated[str, SingleLine] | None = Field(
         default=None,
         min_length=1,
         max_length=120,

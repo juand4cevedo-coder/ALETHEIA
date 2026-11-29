@@ -5,14 +5,18 @@ import hashlib
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
+from pydantic import Secret
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.adapters import wompi
+from app.api.deps import get_session
 from app.core.config import Settings
 from app.db.tenancy import TenantContext, set_tenant
+from app.main import create_app
 from app.models import AuditLog, Job, PaymentEvent, Subscription
-from app.services import checkout, payment_emails, payments
+from app.services import checkout, payment_emails, payments, platform_insights, rate_limit
 from tests.organizations import Oficina, crear_oficina
 
 _SECRETO = "test_events_x"
@@ -382,3 +386,76 @@ def test_un_pago_aprobado_manda_el_comprobante_y_programa_el_aviso_de_renovacion
     subscription.current_period_end = subscription.current_period_end + datetime.timedelta(days=30)
     db.flush()
     assert payment_emails.reminder_email(db, dict(reminder.payload), settings) is None
+
+
+def test_una_firma_invalida_con_un_identificador_enorme_se_guarda_sin_error(db: Session) -> None:
+    """El identificador lo escribe quien manda la notificación: la clave guardada nunca pasa
+    de los 100 caracteres de gateway_event_id, así que una falsa no termina en un 500."""
+    payments.procesar_evento(
+        db, _webhook("x" * 500, "APPROVED", checksum_valido=False), _credenciales()
+    )
+
+    guardado = db.scalars(select(PaymentEvent).where(PaymentEvent.gateway == "wompi")).one()
+    assert guardado.signature_valid is False
+    assert len(guardado.gateway_event_id) <= 100
+
+
+def test_las_firmas_invalidas_tienen_tope_por_ip(db: Session) -> None:
+    """Pasado el tope, una IP que manda notificaciones falsas ya no agrega filas; otra IP sí."""
+    for numero in range(rate_limit.WEBHOOK_INVALID_IP.max_attempts + 5):
+        payments.procesar_evento(
+            db,
+            _webhook(f"tx-{numero}", "APPROVED", checksum_valido=False),
+            _credenciales(),
+            client_ip="203.0.113.7",
+        )
+    payments.procesar_evento(
+        db,
+        _webhook("tx-otra", "APPROVED", checksum_valido=False),
+        _credenciales(),
+        client_ip="198.51.100.2",
+    )
+
+    guardados = db.scalar(
+        select(func.count()).select_from(PaymentEvent).where(PaymentEvent.gateway == "wompi")
+    )
+    assert guardados == rate_limit.WEBHOOK_INVALID_IP.max_attempts + 1
+
+
+def test_una_firma_invalida_no_cuenta_como_pago_pendiente(db: Session) -> None:
+    """El resumen de la plataforma muestra lo que exige acción: una notificación falsa no lo es."""
+    payments.procesar_evento(
+        db, _webhook("tx-1", "APPROVED", checksum_valido=False), _credenciales()
+    )
+
+    assert platform_insights.overview(db).payment_events_pending == 0
+
+
+def test_la_ruta_del_webhook_aplica_el_tope_por_ip(settings: Settings, db: Session) -> None:
+    """La ruta pública pasa la IP de quien llama: pasado el tope, Wompi (o quien se haga pasar
+    por Wompi) recibe 200 igual, pero la base deja de crecer."""
+    con_wompi = settings.model_copy(
+        update={
+            "wompi_public_key": "pub_test_x",
+            "wompi_private_key": Secret("prv_test_x"),
+            "wompi_integrity_secret": Secret("test_integrity_x"),
+            "wompi_events_secret": Secret(_SECRETO),
+        }
+    )
+    app = create_app(con_wompi)
+    app.dependency_overrides[get_session] = lambda: db
+    intentos = rate_limit.WEBHOOK_INVALID_IP.max_attempts + 3
+    with TestClient(app) as client:
+        respuestas = [
+            client.post(
+                "/api/v1/webhooks/wompi",
+                json=_webhook(f"tx-{numero}", "APPROVED", checksum_valido=False),
+            ).status_code
+            for numero in range(intentos)
+        ]
+
+    assert respuestas == [200] * intentos
+    guardados = db.scalar(
+        select(func.count()).select_from(PaymentEvent).where(PaymentEvent.gateway == "wompi")
+    )
+    assert guardados == rate_limit.WEBHOOK_INVALID_IP.max_attempts

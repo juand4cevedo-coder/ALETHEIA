@@ -2,9 +2,11 @@
 
 import datetime
 import uuid
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.schemas.common import SingleLine
 
 TaskPriority = Literal["low", "normal", "high", "urgent"]
 TaskStatus = Literal["pending", "in_progress", "completed", "canceled"]
@@ -13,7 +15,7 @@ TaskStatus = Literal["pending", "in_progress", "completed", "canceled"]
 class CaseTaskCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    title: str = Field(min_length=1, max_length=160)
+    title: Annotated[str, SingleLine] = Field(min_length=1, max_length=160)
     description: str | None = Field(default=None, min_length=1, max_length=1000)
     priority: TaskPriority = "normal"
     due_at: datetime.datetime | None = None
