@@ -14,7 +14,7 @@ Revisión de la versión desplegada en https://aletheia.sbs y del código de `de
 | A-06 | Accesibilidad | Baja | Corregido |
 | A-07 | Rendimiento | Observación | Pendiente de decisión |
 | A-08 | Rendimiento | Observación | Pendiente de decisión |
-| A-09 | Infraestructura | Observación | Pendiente de decisión |
+| A-09 | Infraestructura | Observación | Corregido |
 
 ## Lo que se revisó y estaba bien
 
@@ -66,7 +66,9 @@ En `/docs/revisar-un-sello-de-tiempo`, el bloque con el comando de OpenSSL se de
 
 ### A-07. Margen del presupuesto de JavaScript
 
-El JavaScript inicial pesa 119,81 kB comprimido y el límite de `check-bundle-budget.mjs` es 120 kB. Quedan 0,19 kB: el próximo cambio de la portada probablemente rompa la construcción. Conviene decidir antes si se separa algún módulo de la carga inicial o si se revisa el límite.
+El JavaScript inicial pesa 119,81 kB comprimido y el límite de `check-bundle-budget.mjs` es 120 kB. Quedan 0,19 kB: el próximo cambio de la portada probablemente rompa la construcción.
+
+Según los mapas de fuente, la carga inicial es casi toda de dependencias: `react-dom` y `scheduler` suman unos 60 kB, `react-router` unos 32 kB y el código propio (enrutador, encabezado y pie públicos, portada) unos 10 kB. No hay un módulo propio grande que se pueda sacar de la carga inicial, así que ganar margen de verdad exige cambiar de enrutador o de biblioteca de interfaz. La salida razonable es revisar el límite, y esa decisión es del equipo; no se cambió en esta auditoría.
 
 ### A-08. Entrada de la portada y LCP
 
@@ -74,7 +76,7 @@ En la portada, el velo de entrada cubre la página durante 1,18 s y el título a
 
 ### A-09. Cabecera `Server` en la redirección a HTTPS
 
-La redirección automática de HTTP a HTTPS que hace Caddy responde con `Server: Caddy`. El sitio en HTTPS ya la quita. Solo revela el servidor web, que no es secreto; se puede quitar declarando el bloque `http://` con `header -Server`.
+La redirección automática de HTTP a HTTPS que hace Caddy responde con `Server: Caddy`. El sitio en HTTPS ya la quita. Solo revela el servidor web, que no es secreto. Corregido en `infra/Caddyfile` con un bloque `http://` para los dos nombres del sitio que quita la cabecera y redirige con el mismo 308. Probado con la imagen `caddy:2.11.8-alpine`: el sitio y www responden 308 hacia HTTPS sin `Server`. Caddy sigue resolviendo en ese puerto los retos de Let's Encrypt; conviene revisar la renovación del certificado después del despliegue.
 
 ## Verificación final
 
