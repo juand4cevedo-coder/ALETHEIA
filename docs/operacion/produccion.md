@@ -148,7 +148,7 @@ GitHub Actions no puede usar OIDC: la política de control de servicios del plan
 | Llave | Una sola, guardada como secretos `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` del entorno `production` de GitHub |
 | Comprobación | El simulador de IAM, con la región de Ohio como contexto, da `allowed` con `aletheia-desplegar` e `implicitDeny` con `AWS-RunShellScript` |
 
-La llave se rota al publicar v1.0.0 y ante cualquier sospecha. El procedimiento de rotación está en el runbook interno. Cada llamada del usuario queda en el historial de eventos de CloudTrail, que es gratuito y guarda 90 días.
+La llave se rotó al publicar v1.0.0, el 29 de noviembre de 2026, y desde entonces se rota cada 90 días y ante cualquier sospecha. Los pasos están en [Publicar la versión 1.0.0](publicar-1.0.0.md) y en [Credenciales de AWS](credenciales-aws.md). Cada llamada del usuario queda en el historial de eventos de CloudTrail, que es gratuito y guarda 90 días.
 
 ## Parameter Store
 
