@@ -326,6 +326,7 @@ def wompi_webhook(
     request: Request,
     session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_app_settings)],
+    client_ip: Annotated[str, Depends(get_client_ip)],
 ) -> Response:
     # def, no async def: lo de aquí abajo (la base, y GET /transactions contra Wompi) bloquea
     # de verdad, y con un solo trabajador de uvicorn un async def bloquearía el bucle de
@@ -341,7 +342,7 @@ def wompi_webhook(
         return Response(status_code=status.HTTP_200_OK)
     try:
         creds = wompi.credenciales_de(settings)
-        payments_service.procesar_evento(session, payload, creds)
+        payments_service.procesar_evento(session, payload, creds, client_ip=client_ip)
         session.commit()
     except wompi.WompiNoConfiguradoError:
         session.rollback()

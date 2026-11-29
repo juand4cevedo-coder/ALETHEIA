@@ -20,7 +20,7 @@ export function ClosingSection() {
     >
       <img
         className={styles.photo}
-        {...fotoProps("firma", "100vw")}
+        {...fotoProps("firma", "(max-width: 640px) 134vw, 100vw")}
         alt=""
         width={1280}
         height={720}

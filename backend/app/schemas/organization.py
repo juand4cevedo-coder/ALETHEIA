@@ -3,11 +3,11 @@
 import datetime
 import uuid
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.common import Email
+from app.schemas.common import Email, SingleLine
 from app.schemas.me import MemberRole
 
 # Los mismos roles de invitations.role: el propietario no se invita, nace con la organización.
@@ -74,7 +74,7 @@ class OrganizationRenameRequest(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    name: str = Field(
+    name: Annotated[str, SingleLine] = Field(
         min_length=1,
         max_length=120,
         description="Nombre de la oficina, la firma o la persona independiente.",

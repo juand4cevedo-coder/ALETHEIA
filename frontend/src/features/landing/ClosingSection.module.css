@@ -36,6 +36,30 @@
   transition: transform 2400ms var(--ease-out);
 }
 
+/* En el celular la foto va arriba, completa a lo ancho, y el texto debajo sobre la tinta: un
+   recuadro vertical solo dejaba ver a la persona del centro. */
+@media (max-width: 640px) {
+  .section {
+    padding-top: 75vw;
+  }
+
+  .photo {
+    height: auto;
+    aspect-ratio: 4 / 3;
+    inset: 0 0 auto;
+  }
+
+  .section::after {
+    background: linear-gradient(
+      180deg,
+      rgb(10 26 20 / 0%) 0%,
+      rgb(10 26 20 / 20%) calc(75vw - 120px),
+      rgb(10 26 20 / 92%) 75vw,
+      rgb(10 26 20 / 96%) 100%
+    );
+  }
+}
+
 @media (hover: hover) {
   .section:hover .photo {
     transform: scale(1.04);

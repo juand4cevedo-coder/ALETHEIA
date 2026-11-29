@@ -485,3 +485,17 @@ def test_descarga_sigue_disponible_con_textos_pendientes(
 
     assert response.status_code == 200
     assert response.content == b"original"
+
+
+def test_el_detalle_del_caso_cuenta_sus_evidencias(
+    dispositivo: NuevoCliente, db: Session, storage: Path, local_key_path: Path
+) -> None:
+    """La pestaña Pruebas muestra cuántas hay, igual que Equipo e Historial muestran las suyas."""
+    _, client, case_id = _case(dispositivo, db)
+    for numero in range(2):
+        assert _upload(client, case_id, f"archivo {numero}".encode()).status_code == 201
+
+    detalle = client.get(f"/api/v1/cases/{case_id}")
+
+    assert detalle.status_code == 200, detalle.text
+    assert detalle.json()["evidence_count"] == 2

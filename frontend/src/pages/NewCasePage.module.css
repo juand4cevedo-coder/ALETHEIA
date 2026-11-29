@@ -159,3 +159,48 @@
     width: 100%;
   }
 }
+
+/* Región común: lo que describe el caso y lo que identifica el proceso judicial van en dos
+   recuadros con su leyenda. Así el despacho queda junto al radicado, que es su pareja, y no
+   entre la especialidad y la referencia. */
+.group {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--ink-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--paper-sunken);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  float: left;
+  width: 100%;
+  margin: 0 0 calc(-1 * var(--space-2));
+  padding: 0;
+  color: var(--text);
+  font-size: var(--font-size-body);
+  font-weight: 650;
+  line-height: var(--line-height-body);
+}
+
+.legend + * {
+  clear: both;
+}
+
+.legendNote {
+  color: var(--text-3);
+  font-size: var(--font-size-support);
+  font-weight: 500;
+}
+
+@media (width <= 480px) {
+  .group {
+    padding: var(--space-4);
+  }
+}

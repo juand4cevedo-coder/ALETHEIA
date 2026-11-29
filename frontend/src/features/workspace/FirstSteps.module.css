@@ -1,0 +1,91 @@
+/* Los pasos van unidos por una línea vertical que pasa por el centro de cada marcador: se leen
+   como un solo recorrido. El tramo de un paso hecho toma el color del éxito. */
+.steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
+}
+
+.step:last-child {
+  padding-bottom: 0;
+}
+
+.step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 32px;
+  bottom: 4px;
+  left: 13px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--line-control);
+}
+
+.step[data-state="done"]:not(:last-child)::before {
+  background: var(--ok);
+}
+
+.marker {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--line-control);
+  border-radius: var(--radius-pill);
+  background: var(--paper-raised);
+  color: var(--text-3);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.step[data-state="current"] .marker {
+  border-color: var(--brand-text);
+  color: var(--brand-text);
+}
+
+.step[data-state="done"] .marker {
+  border-color: var(--ok);
+  background: var(--ok-tint);
+  color: var(--ok);
+}
+
+.body {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: 2px;
+}
+
+.title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--font-size-body);
+  font-weight: 600;
+  line-height: var(--line-height-body);
+}
+
+.step[data-state="done"] .title {
+  color: var(--text-2);
+}
+
+.description {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.action {
+  justify-self: start;
+  margin-top: var(--space-3);
+}

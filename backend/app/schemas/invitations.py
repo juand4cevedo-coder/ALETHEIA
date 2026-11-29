@@ -6,11 +6,14 @@ from typing import Annotated, Literal, Self
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from app.core.passwords import MAX_LENGTH, MIN_LENGTH, normalize
+from app.schemas.common import SingleLine
 from app.schemas.organization import InvitableRole
 
 # Un token legítimo mide 43 caracteres; el tope deja margen sin aceptar cuerpos enormes.
 _Token = Annotated[str, StringConstraints(min_length=1, max_length=64)]
-_Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+_Name = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120), SingleLine
+]
 
 
 class InvitationTokenRequest(BaseModel):

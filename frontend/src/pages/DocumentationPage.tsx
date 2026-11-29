@@ -102,7 +102,7 @@ export function DocumentationPage() {
               </ol>
             )}
             {section.commands?.map((command) => (
-              <pre key={command} className={styles.command}>
+              <pre key={command} className={styles.command} tabIndex={0}>
                 <code>{command}</code>
               </pre>
             ))}

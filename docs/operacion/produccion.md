@@ -148,7 +148,7 @@ GitHub Actions no puede usar OIDC: la política de control de servicios del plan
 | Llave | Una sola, guardada como secretos `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY` del entorno `production` de GitHub |
 | Comprobación | El simulador de IAM, con la región de Ohio como contexto, da `allowed` con `aletheia-desplegar` e `implicitDeny` con `AWS-RunShellScript` |
 
-La llave se rotó al publicar v1.0.0, el 29 de noviembre de 2026, y desde entonces se rota cada 90 días y ante cualquier sospecha. Los pasos están en [Publicar la versión 1.0.0](publicar-1.0.0.md) y en [Credenciales de AWS](credenciales-aws.md). Cada llamada del usuario queda en el historial de eventos de CloudTrail, que es gratuito y guarda 90 días.
+La llave se rotó al publicar v1.0.0, el 29 de noviembre de 2026, y desde entonces se rota cada 90 días y ante cualquier sospecha. Los pasos están en [Credenciales de AWS](credenciales-aws.md). Cada llamada del usuario queda en el historial de eventos de CloudTrail, que es gratuito y guarda 90 días.
 
 ## Parameter Store
 
@@ -304,7 +304,7 @@ Para quien opera el servicio. El diseño y sus razones están en ADR-054 y ADR-0
 
 ## Rendimiento
 
-- Las fotografías se publican en cuatro anchos WebP (640, 1280, 1920 y 2560 px) en `frontend/public/media/fotos/` y el navegador elige el más cercano con `srcset` (`frontend/src/config/fotos.ts`). Para sumar una, se publica en los mismos cuatro anchos y se registra su autor en `docs/diseno/imagenes.md`.
+- Las fotografías se publican en cuatro anchos WebP (640, 1280, 1920 y 2560 px) en `frontend/public/media/fotos/` y el navegador elige el más cercano con `srcset` (`frontend/src/config/fotos.ts`). Las dos que van de fondo en los paneles del ingreso y del registro tienen además un quinto ancho de 3800 px (`ANCHO_EXTRA`). Para sumar una, se publica en los mismos cuatro anchos y se registra su autor en `docs/diseno/imagenes.md`.
 - `/media` y `/brand` se guardan una semana en el navegador. Al rehacer un archivo con el mismo nombre se sube su versión: `?v=` en `fotos.ts`, en `media.ts` (capturas) y en los enlaces de `index.html` y `site.webmanifest` (íconos y marca).
 - El producto usa Schibsted Grotesk para la interfaz, Bodoni Moda para los títulos y las cifras, y Geist Mono para el código, en archivos variables de subconjunto latino.
 - El pool de conexiones de la API es de 10 más 10 de rebose, con espera máxima de 10 s (`backend/app/db/session.py`). Sumado al trabajador queda por debajo de las 100 conexiones de PostgreSQL.
@@ -343,7 +343,7 @@ Sin estas variables el cobro queda apagado y `GET /api/v1/billing/wompi-terms` r
 1. En el panel de Wompi, en Desarrolladores, copie la llave pública y las tres llaves de producción (privada, secreto de integridad y secreto de eventos). No las envíe por chat ni por correo.
 2. En CloudShell, ejecute `bash infra/prod/guardar-llaves-wompi.sh`. Pide las tres llaves sin mostrarlas y las guarda como `SecureString` bajo `/aletheia/prod/wompi/`.
 3. Agregue a `/etc/aletheia/entorno.env` las cuatro líneas que imprime el script: `ALETHEIA_WOMPI_PUBLIC_KEY` (la llave pública, que no es secreta) y los nombres de los tres parámetros.
-4. En el panel de Wompi, en Desarrolladores, registre como URL de eventos `https://aletheia.sbs/api/v1/webhooks/wompi`.
+4. En el panel de Wompi, en Desarrolladores, registre como URL de eventos `https://aletheia.sbs/api/v1/webhooks/wompi`. La ruta es pública: una notificación con firma inválida se guarda para auditoría, con un tope de 20 por IP cada 15 minutos, y nunca cuenta como pago pendiente en la consola.
 5. Despliegue (o reinicie la API): al arrancar lee las tres llaves de Parameter Store. En producción la aplicación se niega a arrancar si las llaves vienen en variables, o si está la llave pública sin los tres parámetros.
 6. Compruebe `GET /api/v1/billing/wompi-terms` (debe responder 200) y haga un pago real del plan más barato.
 

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   type FormEvent,
   type RefObject,
@@ -12,6 +12,7 @@ import { useNavigate, useOutletContext } from "react-router";
 import type { CaseCreate, Me } from "../api/generated";
 import {
   createCaseMutation,
+  listCasesOptions,
   listCasesQueryKey,
 } from "../api/generated/@tanstack/react-query.gen.ts";
 import { Button } from "../components/ui/Button.tsx";
@@ -209,6 +210,19 @@ function NewCaseForm({ me }: { me: Me }) {
 
   const titleHelpId = useId();
   const filingHelpId = useId();
+  const courtListId = useId();
+  // Reconocer en vez de recordar: los despachos que la persona ya escribió en sus casos se
+  // ofrecen al escribir, con la misma ortografía, en lugar de pedírselos de memoria.
+  const recentCases = useQuery(
+    listCasesOptions({ query: { status: "all", limit: 50 } }),
+  );
+  const knownCourts = [
+    ...new Set(
+      (recentCases.data?.items ?? [])
+        .map((item) => item.court?.trim())
+        .filter((name): name is string => Boolean(name)),
+    ),
+  ].sort((a, b) => a.localeCompare(b, "es"));
 
   const digits = normalizeFilingNumber(filing);
   const filingValid = isValidFilingNumber(digits);
@@ -337,136 +351,160 @@ function NewCaseForm({ me }: { me: Me }) {
             noValidate
             onSubmit={handleSubmit}
           >
-            <Field
-              ref={titleRef}
-              label="Título del caso"
-              name="titulo"
-              required
-              autoComplete="off"
-              maxLength={TITLE_MAX_LENGTH}
-              value={title}
-              error={errors.title}
-              // El error reemplaza la ayuda (especificación de identidad, sección 7).
-              describedBy={errors.title ? undefined : titleHelpId}
-              onChange={(event) => {
-                setTitle(event.target.value);
-                clearError("title");
-              }}
-            >
-              {!errors.title && (
-                <p id={titleHelpId} className={styles.help}>
-                  <span>Así lo verá su equipo en la lista de casos.</span>
-                  <span className={styles.counter}>
-                    {`${title.length} de ${TITLE_MAX_LENGTH}`}
-                  </span>
-                </p>
-              )}
-            </Field>
-
-            <Field
-              ref={filingRef}
-              label="Número de radicación (opcional)"
-              name="radicado"
-              autoComplete="off"
-              inputMode="numeric"
-              spellCheck={false}
-              maxLength={FILING_INPUT_MAX_LENGTH}
-              value={filing}
-              error={errors.filingNumber}
-              describedBy={errors.filingNumber ? undefined : filingHelpId}
-              onChange={(event) => {
-                const next = event.target.value;
-                setFiling(next);
-                const nextDigits = normalizeFilingNumber(next);
-                // El error de formato se va cuando el radicado queda bien; el de repetido, con
-                // cualquier cambio.
-                if (
-                  errors.filingNumber === CASE_MESSAGES.filingNumberTaken ||
-                  !nextDigits ||
-                  isValidFilingNumber(nextDigits)
-                ) {
-                  clearError("filingNumber");
-                }
-              }}
-              onBlur={() => {
-                if (digits && !filingValid) {
-                  setErrors((current) => ({
-                    ...current,
-                    filingNumber: CASE_MESSAGES.invalidFilingNumber,
-                  }));
-                }
-              }}
-            >
-              {digits && (
-                <div
-                  className={styles.breakdown}
-                  role="group"
-                  aria-label="Partes del número de radicación"
-                >
-                  <FilingNumber
-                    digits={digits.slice(0, FILING_LENGTH)}
-                    breakdown
-                  />
-                </div>
-              )}
-              {!errors.filingNumber && (
-                <p
-                  id={filingHelpId}
-                  className={styles.help}
-                  data-tone={filingOk ? "ok" : undefined}
-                >
-                  {filingOk && (
-                    <CirculoVistoIcon size={16} aria-hidden="true" />
-                  )}
-                  <span>{filingHelp(digits)}</span>
-                </p>
-              )}
-            </Field>
-
-            <div className={styles.pair}>
-              <Select
-                ref={practiceAreaRef}
-                label="Especialidad (opcional)"
-                name="especialidad"
-                value={practiceArea}
-                options={PRACTICE_AREA_OPTIONS}
-                error={errors.practiceArea}
-                onChange={(event) => {
-                  setPracticeArea(event.target.value as PracticeArea | "");
-                  clearError("practiceArea");
-                }}
-              />
+            <fieldset className={styles.group}>
+              <legend className={styles.legend}>Datos del caso</legend>
               <Field
-                ref={referenceRef}
-                label="Referencia interna (opcional)"
-                name="referencia"
+                ref={titleRef}
+                label="Título del caso"
+                name="titulo"
+                required
                 autoComplete="off"
-                spellCheck={false}
-                maxLength={REFERENCE_MAX_LENGTH}
-                value={internalReference}
-                error={errors.internalReference}
-                help="Su código, por ejemplo RA-2026-031."
+                maxLength={TITLE_MAX_LENGTH}
+                value={title}
+                error={errors.title}
+                // El error reemplaza la ayuda (especificación de identidad, sección 7).
+                describedBy={errors.title ? undefined : titleHelpId}
                 onChange={(event) => {
-                  setInternalReference(event.target.value);
-                  clearError("internalReference");
+                  setTitle(event.target.value);
+                  clearError("title");
+                }}
+              >
+                {!errors.title && (
+                  <p id={titleHelpId} className={styles.help}>
+                    <span>Así lo verá su equipo en la lista de casos.</span>
+                    <span className={styles.counter}>
+                      {`${title.length} de ${TITLE_MAX_LENGTH}`}
+                    </span>
+                  </p>
+                )}
+              </Field>
+
+              <div className={styles.pair}>
+                <Select
+                  ref={practiceAreaRef}
+                  label="Especialidad (opcional)"
+                  name="especialidad"
+                  value={practiceArea}
+                  options={PRACTICE_AREA_OPTIONS}
+                  error={errors.practiceArea}
+                  onChange={(event) => {
+                    setPracticeArea(event.target.value as PracticeArea | "");
+                    clearError("practiceArea");
+                  }}
+                />
+                <Field
+                  ref={referenceRef}
+                  label="Referencia interna (opcional)"
+                  name="referencia"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={REFERENCE_MAX_LENGTH}
+                  value={internalReference}
+                  error={errors.internalReference}
+                  help="Su código, por ejemplo RA-2026-031."
+                  onChange={(event) => {
+                    setInternalReference(event.target.value);
+                    clearError("internalReference");
+                  }}
+                />
+              </div>
+            </fieldset>
+
+            <fieldset className={styles.group}>
+              <legend className={styles.legend}>
+                Proceso judicial{" "}
+                <span className={styles.legendNote}>
+                  Si el caso ya está en un juzgado
+                </span>
+              </legend>
+              <Field
+                ref={filingRef}
+                label="Número de radicación (opcional)"
+                name="radicado"
+                autoComplete="off"
+                inputMode="numeric"
+                spellCheck={false}
+                maxLength={FILING_INPUT_MAX_LENGTH}
+                value={filing}
+                error={errors.filingNumber}
+                describedBy={errors.filingNumber ? undefined : filingHelpId}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  setFiling(next);
+                  const nextDigits = normalizeFilingNumber(next);
+                  // El error de formato se va cuando el radicado queda bien; el de repetido, con
+                  // cualquier cambio.
+                  if (
+                    errors.filingNumber === CASE_MESSAGES.filingNumberTaken ||
+                    !nextDigits ||
+                    isValidFilingNumber(nextDigits)
+                  ) {
+                    clearError("filingNumber");
+                  }
+                }}
+                onBlur={() => {
+                  if (digits && !filingValid) {
+                    setErrors((current) => ({
+                      ...current,
+                      filingNumber: CASE_MESSAGES.invalidFilingNumber,
+                    }));
+                  }
+                }}
+              >
+                {digits && (
+                  <div
+                    className={styles.breakdown}
+                    role="group"
+                    aria-label="Partes del número de radicación"
+                  >
+                    <FilingNumber
+                      digits={digits.slice(0, FILING_LENGTH)}
+                      breakdown
+                    />
+                  </div>
+                )}
+                {!errors.filingNumber && (
+                  <p
+                    id={filingHelpId}
+                    className={styles.help}
+                    data-tone={filingOk ? "ok" : undefined}
+                  >
+                    {filingOk && (
+                      <CirculoVistoIcon size={16} aria-hidden="true" />
+                    )}
+                    <span>{filingHelp(digits)}</span>
+                  </p>
+                )}
+              </Field>
+
+              <Field
+                ref={courtRef}
+                label="Despacho (opcional)"
+                name="despacho"
+                autoComplete="off"
+                maxLength={COURT_MAX_LENGTH}
+                value={court}
+                error={errors.court}
+                list={knownCourts.length > 0 ? courtListId : undefined}
+                help={
+                  knownCourts.length > 0
+                    ? "Elija uno de sus despachos o escriba otro."
+                    : "Por ejemplo, Juzgado 3 Laboral del Circuito de Bogotá."
+                }
+                onChange={(event) => {
+                  setCourt(event.target.value);
+                  clearError("court");
                 }}
               />
-            </div>
 
-            <Field
-              ref={courtRef}
-              label="Despacho (opcional)"
-              name="despacho"
-              autoComplete="off"
-              maxLength={COURT_MAX_LENGTH}
-              value={court}
-              error={errors.court}
-              help="Por ejemplo, Juzgado 3 Laboral del Circuito de Bogotá."
-              onChange={(event) => {
-                setCourt(event.target.value);
-                clearError("court");
-              }}
-            />
+              {knownCourts.length > 0 && (
+                <datalist id={courtListId}>
+                  {knownCourts.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+              )}
+            </fieldset>
 
             <p className={styles.privacy}>
               <EscudoAlertaIcon size={16} aria-hidden="true" />

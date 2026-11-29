@@ -477,13 +477,52 @@ describe("Inicio del espacio de trabajo", () => {
           screen.getByRole("link", { name: "Abrir un caso" }),
         ).toHaveAttribute("href", "/app/casos/nuevo");
       }
-      const workspaceLinkName = opensCases
-        ? "Ver mis casos"
-        : "Ver mis casos asignados";
-      await user.click(screen.getByRole("link", { name: workspaceLinkName }));
+      // Quien abre casos tiene esa acción en la bienvenida y llega al libro por el menú; quien
+      // no los abre tiene el acceso a sus casos asignados.
+      await user.click(
+        opensCases
+          ? screen.getAllByRole("link", { name: /^Casos/ })[0]!
+          : screen.getByRole("link", { name: "Ver mis casos asignados" }),
+      );
       await waitFor(() =>
         expect(router.state.location.pathname).toBe("/app/casos"),
       );
     },
   );
+});
+
+it("agrupa los datos del caso y los del proceso, y sugiere los despachos ya usados", async () => {
+  serve("owner", {
+    "GET /api/v1/cases": () =>
+      jsonResponse({
+        items: [
+          { court: "Juzgado 3 Laboral de Medellín" },
+          { court: "Juzgado 12 Civil del Circuito de Bogotá" },
+          { court: "Juzgado 3 Laboral de Medellín" },
+          { court: null },
+        ],
+        next_cursor: null,
+        totals: null,
+      }),
+  });
+  await renderRoute("/app/casos/nuevo");
+
+  const proceso = await screen.findByRole("group", {
+    name: /Proceso judicial/,
+  });
+  expect(
+    within(proceso).getByLabelText("Número de radicación (opcional)"),
+  ).toBeInTheDocument();
+  const despacho = within(proceso).getByLabelText("Despacho (opcional)");
+  expect(
+    screen.getByRole("group", { name: "Datos del caso" }),
+  ).toContainElement(screen.getByLabelText("Título del caso"));
+  await waitFor(() => expect(despacho).toHaveAttribute("list"));
+  const lista = document.getElementById(despacho.getAttribute("list")!)!;
+  expect(
+    [...lista.querySelectorAll("option")].map((option) => option.value),
+  ).toEqual([
+    "Juzgado 12 Civil del Circuito de Bogotá",
+    "Juzgado 3 Laboral de Medellín",
+  ]);
 });

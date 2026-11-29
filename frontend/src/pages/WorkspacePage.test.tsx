@@ -158,9 +158,13 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     const { container } = await renderRoute("/app");
 
     await screen.findByRole("heading", { level: 1, name: /, Laura$/ });
-    expect(
-      screen.getByText("Ruiz & Asociados, Responsable del despacho"),
-    ).toBeInTheDocument();
+    // En una cuenta independiente el despacho lleva el nombre de la persona: no se repite.
+    expect(screen.getByText("Su despacho independiente")).toBeInTheDocument();
+    // La acción principal queda en la bienvenida, a la vista.
+    expect(screen.getByRole("link", { name: "Abrir un caso" })).toHaveAttribute(
+      "href",
+      "/app/casos/nuevo",
+    );
 
     const overview = screen.getByRole("region", {
       name: "Resumen de sus casos",
@@ -177,19 +181,12 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     expect(screen.getByText("Evidencia subida")).toBeInTheDocument();
     expect(screen.getByText(/por Laura Gómez/)).toBeInTheDocument();
 
-    expect(
-      screen.getByText("Seguimiento de tareas del equipo"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Mis próximos plazos")).toBeInTheDocument();
     expect(screen.getByText("Preparar audiencia inicial")).toBeInTheDocument();
     expect(screen.getByText("Próximos 7 días")).toBeInTheDocument();
 
-    const quickLinks = screen.getByText("Accesos rápidos").closest("section")!;
-    expect(
-      within(quickLinks).getByRole("link", { name: /Equipo/ }),
-    ).toHaveAttribute("href", "/app/miembros");
-    expect(
-      within(quickLinks).getByRole("link", { name: /Auditoría de seguridad/ }),
-    ).toHaveAttribute("href", "/app/auditoria");
+    // La navegación vive en el menú lateral: el inicio no la repite.
+    expect(screen.queryByText("Accesos rápidos")).toBeNull();
 
     expect(await seriousAxeViolations(container)).toEqual([]);
   });
@@ -321,9 +318,12 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     const empty = (await screen.findByText("Todavía no hay casos")).closest(
       "section",
     )!;
-    expect(
-      within(empty).getByRole("link", { name: /Abrir un caso/ }),
-    ).toHaveAttribute("href", "/app/casos/nuevo");
+    // La acción vive arriba, en la bienvenida: el vacío no la repite.
+    expect(within(empty).queryByRole("link")).toBeNull();
+    expect(screen.getByRole("link", { name: "Abrir un caso" })).toHaveAttribute(
+      "href",
+      "/app/casos/nuevo",
+    );
   });
 
   it("al dueño de una firma sin casos lo invita a armar su equipo", async () => {
@@ -352,8 +352,9 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     const empty = (await screen.findByText("Arme su equipo")).closest(
       "section",
     )!;
+    expect(within(empty).queryByRole("link")).toBeNull();
     expect(
-      within(empty).getByRole("link", { name: /Invitar a su equipo/ }),
+      screen.getByRole("link", { name: "Invitar a su equipo" }),
     ).toHaveAttribute("href", "/app/miembros");
     expect(
       screen.queryByRole("link", { name: /Abrir un caso/ }),
@@ -396,7 +397,7 @@ it("muestra la salud del despacho al propietario, con avisos de límite", async 
 it("no muestra la salud del despacho a un abogado", async () => {
   serve("lawyer");
   await renderRoute("/app");
-  await screen.findByText(/Ver mis casos/);
+  await screen.findByRole("link", { name: "Abrir un caso" });
   expect(screen.queryByText("Salud del despacho")).toBeNull();
 });
 
@@ -438,5 +439,81 @@ it("agrupa las tareas por plazo: vencidas, esta semana y más adelante", async (
     within(screen.getByRole("region", { name: "Más adelante" })).getByText(
       "Archivar caso",
     ),
+  ).toBeInTheDocument();
+});
+
+it("pone el aviso de correo sin verificar antes del resumen, con la dirección", async () => {
+  serve("owner", { email_verified: false });
+  await renderRoute("/app");
+
+  const aviso = await screen.findByRole("heading", {
+    name: "Verifique su correo",
+  });
+  const resumen = screen.getByRole("region", { name: "Resumen de sus casos" });
+  expect(
+    aviso.compareDocumentPosition(resumen) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(
+    within(aviso.closest("section")!).getByText("laura@example.com"),
+  ).toBeInTheDocument();
+  // Sin correo verificado no se ofrece abrir un caso que la API rechazaría.
+  expect(screen.queryByRole("link", { name: "Abrir un caso" })).toBeNull();
+});
+
+it("resume la seguridad en una línea cuando no hay nada que revisar", async () => {
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL((input as Request).url);
+    if (url.pathname === "/api/v1/me") return jsonResponse(me("owner"));
+    if (url.pathname === "/api/v1/cases") {
+      return jsonResponse({ items: [], next_cursor: null, totals: TOTALS });
+    }
+    if (url.pathname === "/api/v1/tasks") {
+      return jsonResponse({
+        ...TASK_INBOX,
+        items: [],
+        active: 0,
+        overdue: 0,
+        due_soon: 0,
+      });
+    }
+    if (url.pathname === "/api/v1/organization/health") {
+      return jsonResponse({
+        ...HEALTH,
+        security: { ...HEALTH.security, failed_logins: 0, role_changes: 0 },
+      });
+    }
+    throw new Error(`Ruta inesperada: ${url.pathname}`);
+  });
+  await renderRoute("/app");
+
+  expect(
+    await screen.findByText(
+      /Sin ingresos fallidos, sesiones cerradas a la fuerza ni cambios de rol\. Hubo 12 ingresos\./,
+    ),
+  ).toBeInTheDocument();
+  expect(screen.queryByText("Ingresos fallidos")).toBeNull();
+  // Sin tareas, el vacío lo dice; no hay tres ceros encima.
+  expect(await screen.findByText("Sin tareas activas")).toBeInTheDocument();
+  expect(screen.queryByText("Próximos 7 días")).toBeNull();
+});
+
+it("quien dirige una firma tiene como acción principal invitar a su equipo", async () => {
+  serve("owner");
+  fetchMock.mockImplementationOnce(async () =>
+    jsonResponse(
+      (() => {
+        const firma = me("owner");
+        firma.organization = { ...firma.organization, kind: "firm" };
+        return firma;
+      })(),
+    ),
+  );
+  await renderRoute("/app");
+
+  expect(
+    await screen.findByRole("link", { name: "Invitar a su equipo" }),
+  ).toHaveAttribute("href", "/app/miembros");
+  expect(
+    screen.getByText("Ruiz & Asociados, Responsable del despacho"),
   ).toBeInTheDocument();
 });

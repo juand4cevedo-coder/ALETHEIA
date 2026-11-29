@@ -86,4 +86,4 @@ Todo el movimiento es CSS: no suma JavaScript a la carga inicial.
 
 - Recorrer con teclado la navegación, las acciones, los formularios y los diálogos.
 - Revisar con Playwright y Microsoft Edge en escritorio (1440), tablet (834) y celular (390), en claro y en oscuro: contraste, controles sin nombre, desbordes, textos encimados y objetivos de menos de 24 px.
-- Ejecutar `pnpm lint`, `pnpm test` y `pnpm build` en `frontend`. La carga inicial de JavaScript no pasa de 120 kB comprimidos y la de CSS de 36 kB.
+- Ejecutar `pnpm lint`, `pnpm test` y `pnpm build` en `frontend`. La carga inicial de JavaScript no pasa de 125 kB comprimidos y la de CSS de 36 kB.

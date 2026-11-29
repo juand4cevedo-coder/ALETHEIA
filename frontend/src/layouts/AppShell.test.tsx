@@ -179,11 +179,10 @@ describe("Espacio de trabajo protegido (API-014)", () => {
     expect(
       within(
         screen.getByRole("button", { name: /Opciones de la cuenta/ }),
-      ).getByText("Restrepo Abogados"),
+      ).getByText("Despacho independiente"),
     ).toBeInTheDocument();
     expect(screen.getByText("Rol: Abogado")).toBeInTheDocument();
     // El correo pendiente no usa «Sin verificar», que es el estado de integridad de una cadena.
-    expect(screen.getByText("Pendiente de verificar")).toBeInTheDocument();
     expect(screen.queryByText("Sin verificar")).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Verifique su correo" }),
@@ -238,10 +237,13 @@ describe("Espacio de trabajo protegido (API-014)", () => {
     });
     reintentar.click();
 
-    const verified = await screen.findByText("Verificado");
-    // Un correo confirmado no es una evidencia verificada: la insignia no usa el tono verde.
-    expect(verified.closest("[data-tone]")).toBeNull();
-    expect(document.querySelector("[data-tone='ok']")).toBeNull();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: /, Ana$/ }),
+    ).toBeInTheDocument();
+    // Con el correo confirmado ya no hay aviso de verificación.
+    expect(
+      screen.queryByRole("heading", { name: "Verifique su correo" }),
+    ).toBeNull();
   });
 });
 

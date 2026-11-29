@@ -225,7 +225,7 @@ export function VerifierPage() {
                 <div key={system}>
                   <dt>{system}</dt>
                   <dd>
-                    <pre>
+                    <pre tabIndex={0}>
                       <code>{command}</code>
                     </pre>
                   </dd>

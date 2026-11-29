@@ -46,10 +46,7 @@ export function TeamSection() {
       <div className={`${section.inner} ${styles.layout}`}>
         <figure className={styles.photo}>
           <img
-            {...fotoProps(
-              "despacho",
-              "(max-width: 960px) calc(100vw - 32px), 560px",
-            )}
+            {...fotoProps("despacho", "(max-width: 960px) 140vw, 830px")}
             alt="Abogados de un despacho reunidos en una sala"
             width={1280}
             height={720}

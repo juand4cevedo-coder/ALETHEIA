@@ -66,6 +66,13 @@ export function OrganizationHealthPanel() {
   const nearLimit = percent >= 80;
   const seatsFull = data.seats_used >= data.seats_included;
   const security = data.security;
+  // Ingresar e invitar son lo normal; un ingreso fallido, una sesión cerrada a la fuerza o un
+  // cambio de rol sí merecen una mirada. Sin nada de eso, una línea basta y el detalle sigue en
+  // la auditoría.
+  const securityNeedsReview =
+    security.failed_logins > 0 ||
+    security.sessions_revoked > 0 ||
+    security.role_changes > 0;
   const status = data.subscription_status
     ? (STATUS_LABELS[data.subscription_status] ?? data.subscription_status)
     : null;
@@ -150,34 +157,49 @@ export function OrganizationHealthPanel() {
       <h3 className={styles.subhead}>
         Seguridad de los últimos {data.window_days} días
       </h3>
-      <div className={styles.stats}>
-        <StatTile icon={CandadoIcon} label="Ingresos" value={security.logins} />
-        <StatTile
-          icon={CirculoAlertaIcon}
-          label="Ingresos fallidos"
-          value={security.failed_logins}
-          note={
-            security.failed_logins >= 10
-              ? "Son muchos: revise la auditoría."
-              : undefined
-          }
-        />
-        <StatTile
-          icon={RelojIcon}
-          label="Sesiones cerradas a la fuerza"
-          value={security.sessions_revoked}
-        />
-        <StatTile
-          icon={UsuariosIcon}
-          label="Cambios de rol o retiros"
-          value={security.role_changes}
-        />
-        <StatTile
-          icon={UsuarioAgregarIcon}
-          label="Invitaciones"
-          value={security.invitations}
-        />
-      </div>
+      {!securityNeedsReview ? (
+        <p className={styles.calm}>
+          Sin ingresos fallidos, sesiones cerradas a la fuerza ni cambios de
+          rol.{" "}
+          {security.logins === 1
+            ? "Hubo 1 ingreso"
+            : `Hubo ${security.logins} ingresos`}
+          .
+        </p>
+      ) : (
+        <div className={styles.stats}>
+          <StatTile
+            icon={CandadoIcon}
+            label="Ingresos"
+            value={security.logins}
+          />
+          <StatTile
+            icon={CirculoAlertaIcon}
+            label="Ingresos fallidos"
+            value={security.failed_logins}
+            note={
+              security.failed_logins >= 10
+                ? "Son muchos: revise la auditoría."
+                : undefined
+            }
+          />
+          <StatTile
+            icon={RelojIcon}
+            label="Sesiones cerradas a la fuerza"
+            value={security.sessions_revoked}
+          />
+          <StatTile
+            icon={UsuariosIcon}
+            label="Cambios de rol o retiros"
+            value={security.role_changes}
+          />
+          <StatTile
+            icon={UsuarioAgregarIcon}
+            label="Invitaciones"
+            value={security.invitations}
+          />
+        </div>
+      )}
     </section>
   );
 }

@@ -230,7 +230,9 @@ def test_un_radicado_invalido_responde_422_con_su_mensaje(
     assert INVALID_FILING_NUMBER in respuesta.text
 
 
-@pytest.mark.parametrize("titulo", ["", "    ", "x" * 161])
+@pytest.mark.parametrize(
+    "titulo", ["", "    ", "x" * 161, "Caso\x00uno", "Caso\nuno", "Caso\u2066uno"]
+)
 def test_un_titulo_en_blanco_responde_422(
     dispositivo: NuevoCliente, db: Session, titulo: str
 ) -> None:
@@ -432,6 +434,7 @@ def test_el_detalle_de_un_caso_propio_trae_equipo_y_cadena(
     assert {k: cuerpo[k] for k in creado} == creado
     assert [m["user_id"] for m in cuerpo["members"]] == [str(oficina.owner.id)]
     assert cuerpo["members"][0]["role"] == "owner"
+    assert cuerpo["evidence_count"] == 0
     [evento] = cuerpo["recent_events"]
     assert evento["seq"] == 1
     assert evento["action"] == "case_created"
