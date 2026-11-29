@@ -39,7 +39,7 @@ El punto focal no alcanza cuando el recuadro es mucho más estrecho que el grupo
 
 El `sizes` de cada foto dice el ancho al que se dibuja, que con `cover` puede ser mayor que el recuadro: en el celular, la portada se dibuja a un 134 % del ancho de la pantalla. Si `sizes` dijera solo el ancho del recuadro, el navegador bajaría una foto pequeña y se vería borrosa.
 
-El 29 de noviembre de 2026 un barrido con Playwright recorrió 16 páginas en 7 anchos, de 360 a 1920 px, calculó para cada foto qué parte queda a la vista y la comparó con la posición de cada cara. Ninguna cara queda cortada. Lo único pendiente es la nitidez de los fondos del ingreso y del registro en pantallas de 2×: piden más de 2560 px, el tamaño más grande que hay. Para mejorarla hace falta bajar de Unsplash esas dos fotos a 3840 px.
+El 29 de noviembre de 2026 un barrido con Playwright recorrió 16 páginas en 7 anchos, de 360 a 1920 px, calculó para cada foto qué parte queda a la vista y la comparó con la posición de cada cara. Ninguna cara queda cortada. Los fondos del ingreso y del registro piden más de 2560 px en pantallas de 2×, así que `abogado-llamada` y `reunion` tienen también una versión de 3800 px, el tamaño del original en Unsplash. Se generó desde el original con el mismo ajuste de contraste, color y nitidez de las demás: el ajuste se reconstruyó canal por canal comparando el original reducido con la versión de 2560 px publicada (diferencia media de 1,7 y 2,2 sobre 255).
 
 ## 2. Capturas del producto
 

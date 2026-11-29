@@ -46,6 +46,13 @@ export const FOCO: Readonly<Record<Foto, string>> = {
   biblioteca: "50% 50%",
 };
 
+/** Fotos con una versión más grande que 2560 px: las que van de fondo en un panel alto, que en
+ * una pantalla de 2× se dibujan a más de 3000 px. Las demás no la necesitan. */
+const ANCHO_EXTRA: Partial<Record<Foto, number>> = {
+  "abogado-llamada": 3800,
+  reunion: 3800,
+};
+
 /** Atributos de una fotografía responsive. `sizes` dice cuánto ocupa en pantalla: con
  * object-fit: cover, el ancho al que se dibuja la foto, que puede ser mayor que el recuadro. */
 export function fotoProps(
@@ -59,7 +66,13 @@ export function fotoProps(
 } {
   return {
     src: fotoUrl(foto, 1280),
-    srcSet: [640, 1280, 1920, 2560]
+    srcSet: [
+      640,
+      1280,
+      1920,
+      2560,
+      ...(ANCHO_EXTRA[foto] ? [ANCHO_EXTRA[foto]] : []),
+    ]
       .map((ancho) => `${fotoUrl(foto, ancho)} ${ancho}w`)
       .join(", "),
     sizes,

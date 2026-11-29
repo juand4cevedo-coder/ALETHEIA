@@ -304,7 +304,7 @@ Para quien opera el servicio. El diseño y sus razones están en ADR-054 y ADR-0
 
 ## Rendimiento
 
-- Las fotografías se publican en cuatro anchos WebP (640, 1280, 1920 y 2560 px) en `frontend/public/media/fotos/` y el navegador elige el más cercano con `srcset` (`frontend/src/config/fotos.ts`). Para sumar una, se publica en los mismos cuatro anchos y se registra su autor en `docs/diseno/imagenes.md`.
+- Las fotografías se publican en cuatro anchos WebP (640, 1280, 1920 y 2560 px) en `frontend/public/media/fotos/` y el navegador elige el más cercano con `srcset` (`frontend/src/config/fotos.ts`). Las dos que van de fondo en los paneles del ingreso y del registro tienen además un quinto ancho de 3800 px (`ANCHO_EXTRA`). Para sumar una, se publica en los mismos cuatro anchos y se registra su autor en `docs/diseno/imagenes.md`.
 - `/media` y `/brand` se guardan una semana en el navegador. Al rehacer un archivo con el mismo nombre se sube su versión: `?v=` en `fotos.ts`, en `media.ts` (capturas) y en los enlaces de `index.html` y `site.webmanifest` (íconos y marca).
 - El producto usa Schibsted Grotesk para la interfaz, Bodoni Moda para los títulos y las cifras, y Geist Mono para el código, en archivos variables de subconjunto latino.
 - El pool de conexiones de la API es de 10 más 10 de rebose, con espera máxima de 10 s (`backend/app/db/session.py`). Sumado al trabajador queda por debajo de las 100 conexiones de PostgreSQL.

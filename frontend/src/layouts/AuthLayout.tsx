@@ -182,7 +182,7 @@ function TrialReminder() {
     <aside className={styles.trial} aria-labelledby="titulo-prueba">
       <img
         className={styles.backdrop}
-        {...fotoProps("reunion", "(min-width: 900px) max(52vw, 178vh), 320vw")}
+        {...fotoProps("reunion", "(min-width: 900px) max(52vw, 240vh), 320vw")}
         alt=""
         width={1920}
         height={1080}
