@@ -53,6 +53,9 @@ type ReturnState = "checking" | "approved" | "pending" | "failed" | "error";
 function CheckoutReturn({ onDone }: { onDone: () => void }) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<ReturnState>("checking");
+  const [polls, setPolls] = useState(0);
+  const requested = useRef(false);
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const confirm = useMutation({
     ...confirmCheckoutWebMutation(),
     onSuccess: (result) => {
@@ -70,60 +73,68 @@ function CheckoutReturn({ onDone }: { onDone: () => void }) {
   const { mutate } = confirm;
 
   useEffect(() => {
+    if (requested.current) return;
+    requested.current = true;
     mutate({});
   }, [mutate]);
 
   useEffect(() => {
-    if (state !== "pending") return;
-    let polls = 0;
-    const timer = setInterval(() => {
-      polls += 1;
-      if (polls > RETURN_MAX_POLLS) {
-        clearInterval(timer);
-        return;
-      }
+    if (state !== "pending" || confirm.isPending || polls >= RETURN_MAX_POLLS)
+      return;
+    const timer = setTimeout(() => {
+      setPolls((count) => count + 1);
       mutate({});
     }, RETURN_POLL_MS);
-    return () => clearInterval(timer);
-  }, [state, mutate]);
+    return () => clearTimeout(timer);
+  }, [state, confirm.isPending, polls, mutate]);
 
-  if (state === "approved")
-    return (
-      <Notice tone="success">
-        <p role="status">Su pago quedó aprobado y el plan ya está activo.</p>
-      </Notice>
-    );
-  if (state === "failed")
-    return (
-      <Notice tone="error">
-        <p role="alert">
-          El pago no se completó: lo rechazó el banco o se canceló. No se cobró
-          nada. Puede intentarlo de nuevo con otro medio de pago.
-        </p>
-        <Button variant="secondary" size="sm" onClick={onDone}>
-          Intentar de nuevo
-        </Button>
-      </Notice>
-    );
-  if (state === "error")
-    return (
-      <Notice tone="warning">
-        <p role="alert">
-          No pudimos confirmar el pago con Wompi en este momento. Si ya pagó, el
-          plan se activa solo en unos minutos; si no, inténtelo de nuevo.
-        </p>
-        <Button variant="secondary" size="sm" onClick={onDone}>
-          Volver
-        </Button>
-      </Notice>
-    );
+  const timedOut = polls >= RETURN_MAX_POLLS && !confirm.isPending;
+  const messages: Record<ReturnState, string> = {
+    checking: "Confirmando su pago con Wompi",
+    approved: "Su pago quedó aprobado y el plan ya está activo.",
+    pending: timedOut
+      ? "El pago sigue pendiente. Consulte el estado antes de iniciar otro pago."
+      : "Su pago está en proceso. Con PSE puede tardar unos minutos: esta página se actualiza sola.",
+    failed:
+      "Wompi informó que el pago no se completó. Puede volver a elegir un plan y un medio de pago.",
+    error:
+      "No pudimos consultar el estado del pago con Wompi. Vuelva a consultar antes de iniciar otro pago.",
+  };
   return (
-    <Notice tone="info">
-      <p role="status">
-        {state === "pending"
-          ? "Su pago está en proceso. Con PSE puede tardar unos minutos: esta página se actualiza sola."
-          : "Confirmando su pago con Wompi"}
+    <Notice
+      announce={false}
+      tone={
+        state === "approved"
+          ? "success"
+          : state === "failed"
+            ? "error"
+            : state === "error" || timedOut
+              ? "warning"
+              : "info"
+      }
+    >
+      <p ref={statusRef} role="status" tabIndex={-1}>
+        {messages[state]}
       </p>
+      {(state === "error" || (state === "pending" && timedOut)) && (
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            statusRef.current?.focus();
+            setPolls(0);
+            setState("checking");
+            mutate({});
+          }}
+        >
+          Consultar estado del pago
+        </Button>
+      )}
+      {state === "failed" && (
+        <Button size="sm" variant="secondary" onClick={onDone}>
+          Volver a elegir un plan
+        </Button>
+      )}
     </Notice>
   );
 }
@@ -141,6 +152,8 @@ export function CheckoutCard({ me }: { me: Me }) {
   const [started, setStarted] = useState(false);
   const [pollTimedOut, setPollTimedOut] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
+  const [returnedToPlans, setReturnedToPlans] = useState(false);
+  const startedNotice = useRef<HTMLParagraphElement>(null);
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const returnId = params.get("id");
@@ -150,6 +163,10 @@ export function CheckoutCard({ me }: { me: Me }) {
   // contratar; con el plan activo es renovar o cambiar de plan.
   const canPay =
     me.subscription != null && me.permissions.includes("billing.manage");
+
+  useEffect(() => {
+    if (started) startedNotice.current?.focus();
+  }, [started]);
 
   // Nequi no avisa cuando la persona aprueba el cobro en su teléfono: hay que seguir
   // preguntando por la suscripción hasta verla activa, o avisar que se puede tardar más.
@@ -176,31 +193,34 @@ export function CheckoutCard({ me }: { me: Me }) {
   }, [started, active, queryClient]);
 
   function verifyAgain() {
+    startedNotice.current?.focus();
     setPollTimedOut(false);
     void queryClient.invalidateQueries({ queryKey: readMeQueryKey() });
     setRetryToken((token) => token + 1);
   }
 
   if (returnId) {
-    return <CheckoutReturn onDone={() => setParams({}, { replace: true })} />;
+    return (
+      <CheckoutReturn
+        onDone={() => {
+          setReturnedToPlans(true);
+          setParams({}, { replace: true });
+        }}
+      />
+    );
   }
 
   if (started) {
-    if (active) {
-      return (
-        <Notice tone="success">
-          Su pago quedó aprobado y el plan ya está activo.
-        </Notice>
-      );
-    }
     return (
       <div className={styles.form}>
-        <Notice tone="success">
-          Enviamos el cobro a su Nequi. Abra la notificación push en su teléfono
-          y apruébela para activar el plan; puede tardar unos minutos en
-          reflejarse aquí.
+        <Notice tone="success" announce={false}>
+          <p ref={startedNotice} role="status" tabIndex={-1}>
+            {active
+              ? "Su pago quedó aprobado y el plan ya está activo."
+              : "Enviamos el cobro a su Nequi. Abra la notificación en su teléfono y apruébela para activar el plan. El cambio puede tardar unos minutos en aparecer aquí."}
+          </p>
         </Notice>
-        {pollTimedOut && (
+        {!active && pollTimedOut && (
           <Notice tone="warning">
             <p>
               Todavía no vemos la aprobación. Revise la app de Nequi: si ya
@@ -219,7 +239,11 @@ export function CheckoutCard({ me }: { me: Me }) {
 
   return (
     <PlanCatalogProvider>
-      <Checkout renewing={active} onStarted={() => setStarted(true)} />
+      <Checkout
+        renewing={active}
+        onStarted={() => setStarted(true)}
+        focusOnEntry={returnedToPlans}
+      />
     </PlanCatalogProvider>
   );
 }
@@ -241,9 +265,11 @@ type Method = "web" | "nequi";
 function Checkout({
   renewing,
   onStarted,
+  focusOnEntry,
 }: {
   renewing: boolean;
   onStarted: () => void;
+  focusOnEntry: boolean;
 }) {
   const { plans, isPending, isError } = usePlanCatalog();
   const [step, setStep] = useState<Step>("elegir");
@@ -254,6 +280,8 @@ function Checkout({
   const [phoneError, setPhoneError] = useState<string>();
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [acceptedPersonalAuth, setAcceptedPersonalAuth] = useState(false);
+  const planRef = useRef<HTMLSelectElement>(null);
+  const returning = useRef(focusOnEntry);
   const phoneRef = useRef<HTMLInputElement>(null);
   const confirmHeadingRef = useRef<HTMLHeadingElement>(null);
   const helpId = useId();
@@ -296,7 +324,15 @@ function Checkout({
   // El foco entra a la confirmación al pasar de paso, como en el resto del sitio.
   useEffect(() => {
     if (step === "confirmar") confirmHeadingRef.current?.focus();
-  }, [step]);
+    else if (returning.current && planRef.current) {
+      planRef.current.focus();
+      returning.current = false;
+    }
+  }, [step, isPending, quote.isPending]);
+
+  useEffect(() => {
+    if (phoneError) phoneRef.current?.focus();
+  }, [phoneError]);
 
   function goToConfirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -309,15 +345,24 @@ function Checkout({
       return;
     }
     if (!PHONE_PATTERN.test(phone)) {
+      if (phoneError) phoneRef.current?.focus();
       setPhoneError("Escriba un celular colombiano, como 3001234567.");
-      return phoneRef.current?.focus();
+      return;
     }
     setPhoneError(undefined);
     setStep("confirmar");
   }
 
   function confirm() {
-    if (!selected || terms.data == null) return;
+    if (
+      !selected ||
+      !ready ||
+      terms.data == null ||
+      checkout.isPending ||
+      !acceptedTerms ||
+      !acceptedPersonalAuth
+    )
+      return;
     checkout.mutate({
       body: {
         plan_code: selected.code,
@@ -352,6 +397,7 @@ function Checkout({
     return (
       <form className={styles.form} noValidate onSubmit={goToConfirm}>
         <Select
+          ref={planRef}
           label="Plan que quiere pagar"
           value={selected?.code ?? ""}
           onChange={(event) => setPlanCode(event.target.value)}
@@ -438,7 +484,7 @@ function Checkout({
         )}
         {web.isError && (
           <Notice tone="error">
-            <p role="alert">{webFailure(apiProblem(web.error).status)}</p>
+            <p>{webFailure(apiProblem(web.error).status)}</p>
           </Notice>
         )}
         <p className={styles.help}>
@@ -449,7 +495,12 @@ function Checkout({
           automática.
         </p>
         <div className={styles.actions}>
-          <Button type="submit" busy={web.isPending} disabled={!ready}>
+          <Button
+            type="submit"
+            busy={web.isPending}
+            keepFocusWhileBusy
+            disabled={!ready}
+          >
             {method === "web" || renewing ? "Ir a pagar" : "Continuar"}
           </Button>
         </div>
@@ -471,7 +522,19 @@ function Checkout({
       )}
       {terms.isError && (
         <Notice tone="error">
-          No pudimos cargar los contratos de Wompi. Inténtelo de nuevo.
+          <p>No pudimos cargar los contratos de Wompi.</p>
+          <Button
+            size="sm"
+            variant="secondary"
+            busy={terms.isFetching}
+            keepFocusWhileBusy
+            onClick={() => {
+              confirmHeadingRef.current?.focus();
+              void terms.refetch();
+            }}
+          >
+            Volver a cargar los contratos
+          </Button>
         </Notice>
       )}
       {terms.data && (
@@ -526,12 +589,22 @@ function Checkout({
         </p>
       )}
       <div className={styles.actions}>
-        <Button variant="secondary" onClick={() => setStep("elegir")}>
+        <Button
+          variant="secondary"
+          aria-disabled={checkout.isPending || undefined}
+          onClick={() => {
+            returning.current = true;
+            setStep("elegir");
+          }}
+        >
           Volver
         </Button>
         <Button
           busy={checkout.isPending}
-          disabled={!terms.data || !acceptedTerms || !acceptedPersonalAuth}
+          keepFocusWhileBusy
+          disabled={
+            !ready || !terms.data || !acceptedTerms || !acceptedPersonalAuth
+          }
           aria-describedby={missingAcceptance ? helpId : undefined}
           onClick={confirm}
         >

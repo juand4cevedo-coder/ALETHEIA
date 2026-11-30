@@ -128,7 +128,10 @@ const RECEIPT = {
   transaction_id: "tx-1",
 };
 
-function serve(onCheckout?: (body: unknown) => Response) {
+function serve(
+  onCheckout?: (body: unknown) => Response,
+  onConfirm?: () => Response,
+) {
   fetchMock.mockImplementation(async (input, init) => {
     const isRequest = typeof input !== "string";
     const url = isRequest ? (input as Request).url : String(input);
@@ -140,6 +143,12 @@ function serve(onCheckout?: (body: unknown) => Response) {
     if (path === "/api/v1/plans") return jsonResponse(CATALOG);
     if (path === "/api/v1/billing/quote") return jsonResponse(QUOTE);
     if (path === "/api/v1/billing/receipts") return jsonResponse([RECEIPT]);
+    if (
+      path === "/api/v1/billing/checkout-web/confirm" &&
+      method === "POST" &&
+      onConfirm
+    )
+      return onConfirm();
     if (path === "/api/v1/billing/payment-source")
       return jsonResponse({
         enabled: false,
@@ -158,6 +167,29 @@ function serve(onCheckout?: (body: unknown) => Response) {
 }
 
 describe("Plan y facturación con usuarios adicionales", () => {
+  it("vuelve a consultar un pago cuando falla la confirmación, sin iniciar otro", async () => {
+    const confirm = vi
+      .fn()
+      .mockReturnValueOnce(jsonResponse({ status: 503 }, 503))
+      .mockReturnValueOnce(jsonResponse({ status: "APPROVED" }));
+    const create = vi.fn();
+    serve(create, confirm);
+    const user = userEvent.setup();
+    await renderRoute("/app/facturacion?id=transaccion-de-prueba");
+    const retry = await screen.findByRole("button", {
+      name: "Consultar estado del pago",
+    });
+    expect(
+      screen.queryByRole("button", { name: "Ir a pagar" }),
+    ).not.toBeInTheDocument();
+    await user.click(retry);
+    const status = await screen.findByText(
+      "Su pago quedó aprobado y el plan ya está activo.",
+    );
+    expect(status).toHaveFocus();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(create).not.toHaveBeenCalled();
+  });
   it("elige el primer plan donde cabe el equipo y muestra el desglose antes de pagar", async () => {
     serve();
     const user = userEvent.setup();
