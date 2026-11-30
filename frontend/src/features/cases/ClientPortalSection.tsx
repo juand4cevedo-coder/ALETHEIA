@@ -155,7 +155,9 @@ export function ClientPortalSection({
   const [inviteMessage, setInviteMessage] = useState("");
   const [inviteFailure, setInviteFailure] = useState("");
   const [body, setBody] = useState("");
+  const [publishMessage, setPublishMessage] = useState("");
   const [publishFailure, setPublishFailure] = useState("");
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
   async function refreshAccesses() {
     await queryClient.invalidateQueries({
@@ -197,6 +199,9 @@ export function ClientPortalSection({
     ...publishPortalUpdateMutation(),
     onSuccess: async () => {
       setBody("");
+      setPublishMessage(
+        "El aviso ya está disponible en el portal del cliente.",
+      );
       setPublishFailure("");
       await queryClient.invalidateQueries({
         queryKey: listPortalUpdatesQueryKey({ path }),
@@ -211,9 +216,22 @@ export function ClientPortalSection({
     },
   });
 
+  const cannotInvite =
+    invite.isPending ||
+    name.trim() === "" ||
+    email.trim() === "" ||
+    !authorized;
+  const cannotPublish = publish.isPending || body.trim() === "";
+  const inviteStatus =
+    inviteMessage ||
+    (invite.isPending && !inviteFailure ? "Enviando la invitación" : "");
+  const publishStatus =
+    publishMessage ||
+    (publish.isPending && !publishFailure ? "Publicando el aviso" : "");
+
   function submitInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (invite.isPending) return;
+    if (cannotInvite) return;
     const address = email.trim();
     if (!EMAIL_PATTERN.test(address) || address.length > EMAIL_MAX_LENGTH) {
       setEmailError(
@@ -222,6 +240,8 @@ export function ClientPortalSection({
       return;
     }
     setEmailError("");
+    setInviteMessage("");
+    setInviteFailure("");
     invite.mutate({
       path,
       body: {
@@ -234,9 +254,10 @@ export function ClientPortalSection({
 
   function submitUpdate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const text = body.trim();
-    if (!text || publish.isPending) return;
-    publish.mutate({ path, body: { body: text } });
+    if (cannotPublish) return;
+    setPublishMessage("");
+    setPublishFailure("");
+    publish.mutate({ path, body: { body: body.trim() } });
   }
 
   const list = accesses.data?.items ?? [];
@@ -244,7 +265,13 @@ export function ClientPortalSection({
   return (
     <section aria-labelledby="client-portal-title" className={styles.section}>
       <div className={styles.heading}>
-        <h2 id="client-portal-title">Portal del cliente</h2>
+        <h2
+          id="client-portal-title"
+          ref={titleRef}
+          tabIndex={caseOpen ? undefined : -1}
+        >
+          Portal del cliente
+        </h2>
         <p>
           Su cliente entra con un enlace que le llega al correo, sin crear
           cuenta. Allí ve el título y el estado del caso y los avisos que
@@ -283,26 +310,39 @@ export function ClientPortalSection({
             Mi cliente me autorizó a tratar sus datos y a compartirlos con él
             por este portal.
           </Checkbox>
-          <Button
-            type="submit"
-            busy={invite.isPending}
-            disabled={name.trim() === "" || email.trim() === "" || !authorized}
-          >
+          <Button type="submit" aria-disabled={cannotInvite}>
             Enviar invitación
           </Button>
-          {inviteMessage && (
-            <Notice tone="success">
-              <p role="status">{inviteMessage}</p>
-            </Notice>
-          )}
-          {inviteFailure && (
-            <Notice tone="error">
-              <p role="alert">{inviteFailure}</p>
-            </Notice>
-          )}
+          <div
+            role="status"
+            className={inviteStatus ? undefined : "visually-hidden"}
+          >
+            {inviteStatus && (
+              <Notice
+                tone={inviteMessage ? "success" : "info"}
+                announce={false}
+              >
+                <p>{inviteStatus}</p>
+              </Notice>
+            )}
+          </div>
+          <div
+            role="alert"
+            className={inviteFailure ? undefined : "visually-hidden"}
+          >
+            {inviteFailure && (
+              <Notice tone="error" announce={false}>
+                <p>{inviteFailure}</p>
+              </Notice>
+            )}
+          </div>
         </form>
       ) : (
-        <Notice tone="info" dismissId="caso-archivado-portal">
+        <Notice
+          tone="info"
+          dismissId="caso-archivado-portal"
+          dismissFocusRef={titleRef}
+        >
           <p>
             El caso está archivado: lo ya compartido se conserva, pero no admite
             invitaciones ni avisos nuevos.
@@ -379,7 +419,7 @@ export function ClientPortalSection({
         )}
         {revoke.isError && (
           <Notice tone="error">
-            <p role="alert">No pudimos quitar el acceso. Inténtelo de nuevo.</p>
+            <p>No pudimos quitar el acceso. Inténtelo de nuevo.</p>
           </Notice>
         )}
       </div>
@@ -400,12 +440,17 @@ export function ClientPortalSection({
             onSubmit={(event) => void submitDocument(event)}
           >
             <div className={fieldStyles.field}>
-              <label htmlFor={documentFileId} className={fieldStyles.label}>
+              <label
+                htmlFor={documentFileId}
+                id={`${documentFileId}-label`}
+                className={fieldStyles.label}
+              >
                 Archivo para el cliente
               </label>
               <FileDropzone
                 id={documentFileId}
                 name="archivo"
+                labelledBy={`${documentFileId}-label`}
                 required
                 disabled={uploading}
                 progress={uploading ? progress : null}
@@ -420,7 +465,7 @@ export function ClientPortalSection({
             </Button>
             {uploadFailure && (
               <Notice tone="error">
-                <p role="alert">{uploadFailure}</p>
+                <p>{uploadFailure}</p>
               </Notice>
             )}
           </form>
@@ -510,18 +555,32 @@ export function ClientPortalSection({
                 {body.length} de {MAX_UPDATE}
               </span>
             </Field>
-            <Button
-              type="submit"
-              busy={publish.isPending}
-              disabled={body.trim() === ""}
-            >
+            <Button type="submit" aria-disabled={cannotPublish}>
               Publicar aviso
             </Button>
-            {publishFailure && (
-              <Notice tone="error">
-                <p role="alert">{publishFailure}</p>
-              </Notice>
-            )}
+            <div
+              role="status"
+              className={publishStatus ? undefined : "visually-hidden"}
+            >
+              {publishStatus && (
+                <Notice
+                  tone={publishMessage ? "success" : "info"}
+                  announce={false}
+                >
+                  <p>{publishStatus}</p>
+                </Notice>
+              )}
+            </div>
+            <div
+              role="alert"
+              className={publishFailure ? undefined : "visually-hidden"}
+            >
+              {publishFailure && (
+                <Notice tone="error" announce={false}>
+                  <p>{publishFailure}</p>
+                </Notice>
+              )}
+            </div>
           </form>
         )}
         {updates.isPending && <p role="status">Cargando avisos</p>}

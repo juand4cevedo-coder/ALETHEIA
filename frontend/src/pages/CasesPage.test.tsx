@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -418,6 +418,7 @@ describe("Libro de casos (HU-017)", () => {
       await screen.findByRole("radio", { name: "Archivo, 1 caso" }),
     );
 
+    await user.click(screen.getByText("Filtros del archivo", { exact: true }));
     await user.type(screen.getByLabelText("Cierre desde"), "2026-01-01");
     await user.type(screen.getByLabelText("Cierre hasta"), "2026-12-31");
     await user.selectOptions(
@@ -475,6 +476,33 @@ describe("Libro de casos (HU-017)", () => {
     expect(router.state.location.search).toBe("?estado=todos");
   });
 
+  it("deja corregir un rango invertido de la dirección antes de consultar el archivo", async () => {
+    serve("lawyer", () => ({
+      items: [ARCHIVED],
+      next_cursor: null,
+      totals: TOTALS,
+    }));
+    const user = userEvent.setup();
+    await renderRoute(
+      "/app/casos?estado=cerrados&cierre_desde=2026-12-31&cierre_hasta=2026-01-01",
+    );
+
+    await user.click(
+      await screen.findByText("Filtros del archivo", { exact: true }),
+    );
+    const end = screen.getByLabelText("Cierre hasta");
+    expect(end).toHaveAccessibleDescription(
+      "La fecha final debe ser igual o posterior a la inicial.",
+    );
+    expect(bookRequests()).toHaveLength(0);
+
+    fireEvent.change(end, { target: { value: "2026-12-31" } });
+    await waitFor(() =>
+      expect(bookRequests().at(-1)?.get("closed_to")).toBe("2026-12-31"),
+    );
+    expect(end).not.toHaveAttribute("aria-invalid", "true");
+  });
+
   it("la dirección elige el segmento", async () => {
     serve("lawyer", (query) =>
       query.get("status") === "closed"
@@ -521,7 +549,7 @@ describe("Libro de casos (HU-017)", () => {
     const user = userEvent.setup();
     const { router } = await openBook();
     await screen.findByRole("table");
-    const filter = screen.getByRole("searchbox", { name: /Filtrar/ });
+    const filter = screen.getByRole("searchbox", { name: "Buscar casos" });
 
     await user.type(filter, "sucesion");
     expect(router.state.location.search).toContain("buscar=sucesion");
@@ -535,7 +563,10 @@ describe("Libro de casos (HU-017)", () => {
     );
     expect(screen.getByText("Sucesión Gómez Pardo")).toBeInTheDocument();
 
-    await user.clear(filter);
+    const clear = screen.getByRole("button", { name: "Borrar búsqueda" });
+    clear.focus();
+    await user.keyboard("{Enter}");
+    expect(filter).toHaveFocus();
     expect(router.state.location.search).not.toContain("buscar=");
     await user.type(filter, "2026 00143");
     await waitFor(() =>
@@ -649,7 +680,9 @@ describe("Libro de casos (HU-017)", () => {
     });
     const user = userEvent.setup();
     await openBook();
-    const search = await screen.findByRole("searchbox", { name: /Filtrar/ });
+    const search = await screen.findByRole("searchbox", {
+      name: "Buscar casos",
+    });
     await user.type(search, "torres");
     await waitFor(() =>
       expect(bookRequests().at(-1)?.get("search")).toBe("torres"),
@@ -659,9 +692,7 @@ describe("Libro de casos (HU-017)", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(
-          "Se cargó 1 caso más; 2 en total. 2 de 2 casos cargados coinciden.",
-        ),
+        screen.getByText("Se cargó 1 caso más; 2 en total."),
       ).toBeInTheDocument(),
     );
     expect(

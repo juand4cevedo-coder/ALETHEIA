@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useOutletContext, useParams } from "react-router";
 
 import { readEvidence, type Me } from "../api/generated";
@@ -29,25 +29,47 @@ export function EvidenceDetailPage() {
   const me = useOutletContext<Me>();
   const { caseId = "", evidenceId = "" } = useParams();
   const back = `${ROUTES.caseDetail(caseId)}#evidencias`;
+  const downloading = useRef(false);
   const [downloadBusy, setDownloadBusy] = useState(false);
-  const [downloadError, setDownloadError] = useState("");
+  const [downloadError, setDownloadError] = useState<
+    "session" | "start" | null
+  >(null);
+  const eventList = useRef<HTMLOListElement>(null);
+  const [eventFocus, setEventFocus] = useState<{
+    evidenceId: string;
+    seq?: number;
+  } | null>(null);
+  const [moreStatus, setMoreStatus] = useState<{
+    evidenceId: string;
+    message: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!eventFocus || eventFocus.evidenceId !== evidenceId) return;
+    const list = eventList.current;
+    const target = list?.querySelector<HTMLElement>(
+      `[data-event-seq="${eventFocus.seq}"]`,
+    );
+    (target ?? list)?.focus();
+  }, [eventFocus, evidenceId]);
 
   async function downloadOriginal() {
+    if (downloading.current) return;
+    downloading.current = true;
     setDownloadBusy(true);
-    setDownloadError("");
+    setDownloadError(null);
     try {
       if (!(await renewSession())) {
-        setDownloadError(
-          "Su sesión terminó. Ingrese de nuevo para descargar el archivo.",
-        );
+        setDownloadError("session");
         return;
       }
       window.location.assign(
         `/api/v1/cases/${caseId}/evidences/${evidenceId}/download`,
       );
     } catch {
-      setDownloadError("No pudimos iniciar la descarga. Inténtelo de nuevo.");
+      setDownloadError("start");
     } finally {
+      downloading.current = false;
       setDownloadBusy(false);
     }
   }
@@ -69,6 +91,31 @@ export function EvidenceDetailPage() {
       return status !== 404 && status !== 422 && count < 2;
     },
   });
+
+  async function loadMore(button: HTMLButtonElement) {
+    const hadFocus = document.activeElement === button;
+    const pageCount = detail.data?.pages.length ?? 0;
+    const response = await detail.fetchNextPage({ cancelRefetch: false });
+    if (response.isError) return;
+    const newEvents = response.data?.pages[pageCount]?.events ?? [];
+    if (newEvents.length > 0) {
+      setMoreStatus({
+        evidenceId,
+        message:
+          newEvents.length === 1
+            ? "Se cargó un evento más."
+            : `Se cargaron ${newEvents.length} eventos más.`,
+      });
+    }
+    if (
+      !response.hasNextPage &&
+      hadFocus &&
+      (document.activeElement === button ||
+        document.activeElement === document.body)
+    ) {
+      setEventFocus({ evidenceId, seq: newEvents[0]?.seq });
+    }
+  }
 
   if (detail.isPending) {
     return (
@@ -112,7 +159,10 @@ export function EvidenceDetailPage() {
   const evidence = detail.data.pages[0];
   const events = detail.data.pages.flatMap((page) => page.events);
   return (
-    <div className={styles.screen}>
+    <div
+      className={styles.screen}
+      data-long-filename={evidence.original_filename.length > 64 || undefined}
+    >
       <title>{pageTitle(evidence.original_filename)}</title>
       <meta name="robots" content="noindex" />
       <PageHeader
@@ -123,7 +173,8 @@ export function EvidenceDetailPage() {
             {me.organization?.role !== "assistant" && me.organization && (
               <Button
                 variant="secondary"
-                disabled={downloadBusy}
+                busy={downloadBusy}
+                keepFocusWhileBusy
                 onClick={() => void downloadOriginal()}
               >
                 {downloadBusy ? "Preparando descarga" : "Descargar original"}
@@ -137,7 +188,24 @@ export function EvidenceDetailPage() {
       />
       {downloadError && (
         <Notice tone="error">
-          <p role="alert">{downloadError}</p>
+          {downloadError === "session" ? (
+            <>
+              <p>
+                No pudimos verificar su sesión. Compruebe su conexión o ingrese
+                de nuevo para descargar el archivo.
+              </p>
+              <ButtonLink
+                to={ROUTES.signIn}
+                state={{ from: ROUTES.evidenceDetail(caseId, evidenceId) }}
+                variant="secondary"
+                size="sm"
+              >
+                Ingresar de nuevo
+              </ButtonLink>
+            </>
+          ) : (
+            <p>No pudimos iniciar la descarga. Inténtelo de nuevo.</p>
+          )}
         </Notice>
       )}
       <Panel title="Archivo y procedencia">
@@ -179,7 +247,6 @@ export function EvidenceDetailPage() {
       <TimestampPanel
         caseId={caseId}
         evidenceId={evidenceId}
-        filename={evidence.original_filename}
         sha256={evidence.sha256}
         status={evidence.tsa_status}
         time={evidence.tsa_time}
@@ -194,9 +261,12 @@ export function EvidenceDetailPage() {
         title="Eventos de esta evidencia"
         description="Los números indican su posición en la cadena de custodia del caso."
       >
-        <ol className={styles.events}>
+        <p className="visually-hidden" role="status">
+          {moreStatus?.evidenceId === evidenceId ? moreStatus.message : ""}
+        </p>
+        <ol ref={eventList} className={styles.events} tabIndex={-1}>
           {events.map((event) => (
-            <li key={event.seq}>
+            <li key={event.seq} tabIndex={-1} data-event-seq={event.seq}>
               <div>
                 <strong>
                   #{event.seq}: {custodyActionLabel(event.action)}
@@ -226,8 +296,9 @@ export function EvidenceDetailPage() {
         {detail.hasNextPage && (
           <Button
             variant="secondary"
-            disabled={detail.isFetchingNextPage}
-            onClick={() => void detail.fetchNextPage()}
+            busy={detail.isFetchingNextPage}
+            keepFocusWhileBusy
+            onClick={(event) => void loadMore(event.currentTarget)}
           >
             {detail.isFetchingNextPage ? "Cargando más" : "Ver más eventos"}
           </Button>

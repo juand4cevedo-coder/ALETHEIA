@@ -105,7 +105,14 @@
 
 .receiptEnd {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
   font-variant-numeric: lining-nums proportional-nums;
+}
+
+.receiptEnd a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
 }

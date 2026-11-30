@@ -9233,6 +9233,45 @@ export type DownloadReceiptResponses = {
 export type DownloadReceiptResponse =
   DownloadReceiptResponses[keyof DownloadReceiptResponses];
 
+export type ViewReceiptData = {
+  body?: never;
+  path: {
+    /**
+     * Receipt Id
+     */
+    receipt_id: string;
+  };
+  query?: never;
+  url: "/api/v1/billing/receipts/{receipt_id}/html";
+};
+
+export type ViewReceiptErrors = {
+  /**
+   * El rol no administra la facturación.
+   */
+  403: Problem;
+  /**
+   * No hay un comprobante así en este despacho.
+   */
+  404: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ViewReceiptError = ViewReceiptErrors[keyof ViewReceiptErrors];
+
+export type ViewReceiptResponses = {
+  /**
+   * Successful Response
+   */
+  200: string;
+};
+
+export type ViewReceiptResponse =
+  ViewReceiptResponses[keyof ViewReceiptResponses];
+
 export type CancelPaymentSourceData = {
   body?: never;
   path?: never;

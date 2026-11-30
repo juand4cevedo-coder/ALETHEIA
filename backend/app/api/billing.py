@@ -7,12 +7,14 @@ from typing import Annotated, Any, Final, Literal, cast
 
 import anyio.from_thread
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from app.adapters import wompi
 from app.api.deps import get_app_settings, get_client_ip, get_principal, get_session
 from app.core.config import Settings
 from app.core.permissions import has_permission
+from app.models import PaymentReceipt
 from app.schemas.billing import (
     BillingQuoteOption,
     BillingQuoteOut,
@@ -396,6 +398,20 @@ def list_receipts(
     ]
 
 
+def _required_receipt(
+    session: Session, principal: Principal, receipt_id: uuid.UUID
+) -> PaymentReceipt:
+    _may_see_receipts(principal)
+    receipt = receipts_service.get_for(session, principal, receipt_id)
+    if receipt is None:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            detail="No encontramos ese comprobante.",
+            headers=_NO_STORE,
+        )
+    return receipt
+
+
 @router.get(
     "/billing/receipts/{receipt_id}/pdf",
     summary="Descargar un comprobante de pago en PDF",
@@ -411,14 +427,7 @@ def download_receipt(
     principal: Annotated[Principal, Depends(get_principal)],
     session: Annotated[Session, Depends(get_session)],
 ) -> Response:
-    _may_see_receipts(principal)
-    receipt = receipts_service.get_for(session, principal, receipt_id)
-    if receipt is None:
-        raise HTTPException(
-            status.HTTP_404_NOT_FOUND,
-            detail="No encontramos ese comprobante.",
-            headers=_NO_STORE,
-        )
+    receipt = _required_receipt(session, principal, receipt_id)
     return Response(
         content=receipt_pdf.render(receipt),
         media_type="application/pdf",
@@ -426,6 +435,27 @@ def download_receipt(
             **_NO_STORE,
             "Content-Disposition": f'attachment; filename="comprobante-{receipt.number}.pdf"',
         },
+    )
+
+
+@router.get(
+    "/billing/receipts/{receipt_id}/html",
+    summary="Consultar un comprobante de pago en el navegador",
+    response_class=HTMLResponse,
+    responses={
+        status.HTTP_403_FORBIDDEN: {"description": "El rol no administra la facturación."},
+        status.HTTP_404_NOT_FOUND: {"description": "No hay un comprobante así en este despacho."},
+    },
+)
+def view_receipt(
+    receipt_id: uuid.UUID,
+    principal: Annotated[Principal, Depends(get_principal)],
+    session: Annotated[Session, Depends(get_session)],
+) -> HTMLResponse:
+    receipt = _required_receipt(session, principal, receipt_id)
+    return HTMLResponse(
+        receipt_pdf.render_html(receipt),
+        headers={**_NO_STORE, "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"},
     )
 
 

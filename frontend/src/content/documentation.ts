@@ -153,7 +153,7 @@ export const DOCUMENTATION: DocArticle[] = [
         paragraphs: [
           "files/ tiene los archivos originales, tal como se conservaron. Cada uno lleva como nombre su identificador; el nombre original está en el manifiesto.",
           "manifest.json relaciona cada archivo con su nombre original, su huella SHA-256 y su sello. timestamps/ tiene el sello de tiempo de cada archivo, en formato .tsr.",
-          "custody/events.json es la cadena de custodia completa del caso, y custody/head.tsr es el sello de tiempo de su último evento. report.pdf es un informe para quien recibe el paquete: explica qué contiene y qué alcance tiene.",
+          "custody/events.json contiene la cadena de custodia del caso. Si hay un anclaje externo, su sello está en custody/head.tsr. El informe report.pdf explica qué contiene el paquete y qué permite comprobar. Los paquetes nuevos también incluyen report.html, que puede abrir en el navegador sin conexión.",
         ],
       },
       {

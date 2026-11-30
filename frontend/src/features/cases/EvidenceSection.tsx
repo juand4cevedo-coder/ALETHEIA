@@ -1,10 +1,10 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { EvidenceSummaryOut } from "../../api/generated";
 import { listEvidencesInfiniteOptions } from "../../api/generated/@tanstack/react-query.gen.ts";
 import { Button } from "../../components/ui/Button.tsx";
-import { Field } from "../../components/ui/Field.tsx";
+import { SearchField } from "../../components/ui/SearchField.tsx";
 import { Hash } from "../../components/ui/Hash.tsx";
 import { StatusBadge } from "../../components/ui/StatusBadge.tsx";
 import { ButtonLink } from "../../components/ui/ButtonLink.tsx";
@@ -54,6 +54,7 @@ export function EvidenceSection({
   const [seal, setSeal] = useState<SealFilter>("all");
   const [type, setType] = useState<TypeFilter>("all");
   const [search, setSearch] = useState("");
+  const listTitle = useRef<HTMLHeadingElement>(null);
   const sealCounts = { pending: 0, stamped: 0, failed: 0 };
   let totalBytes = 0;
   for (const item of items) {
@@ -61,6 +62,7 @@ export function EvidenceSection({
     totalBytes += item.size_bytes;
   }
   const needle = normalize(search.trim());
+  const filtering = needle !== "" || type !== "all" || seal !== "all";
   const shown = items.filter(
     (item) =>
       (seal === "all" || item.tsa_status === seal) &&
@@ -71,6 +73,20 @@ export function EvidenceSection({
     Object.keys(TYPE_LABELS) as EvidenceSummaryOut["declared_type"][]
   ).filter((key) => items.some((item) => item.declared_type === key));
 
+  async function loadMore(button: HTMLButtonElement) {
+    const hadFocus = document.activeElement === button;
+    const result = await listing.fetchNextPage({ cancelRefetch: false });
+    if (
+      result.isSuccess &&
+      !result.hasNextPage &&
+      hadFocus &&
+      (document.activeElement === button ||
+        document.activeElement === document.body)
+    ) {
+      listTitle.current?.focus();
+    }
+  }
+
   return (
     <div className={styles.layout}>
       {canUpload && <EvidenceUploadForm caseId={caseId} />}
@@ -78,13 +94,20 @@ export function EvidenceSection({
         aria-labelledby="case-evidence-title"
         className={styles.listSection}
       >
-        <h2 id="case-evidence-title">Archivos conservados</h2>
+        <h2 id="case-evidence-title" ref={listTitle} tabIndex={-1}>
+          Archivos conservados
+        </h2>
         <p className={styles.intro}>
           El origen es una declaración de quien subió cada archivo. El tipo
           detectado se obtiene del contenido recibido.
         </p>
         {listing.isPending && <p role="status">Cargando evidencias</p>}
-        {listing.isError && (
+        {listing.isFetchNextPageError && (
+          <Notice tone="error">
+            <p>No pudimos cargar más evidencias. Puede intentarlo de nuevo.</p>
+          </Notice>
+        )}
+        {listing.isError && !listing.data && (
           <Notice tone="error">
             <p>No pudimos consultar las evidencias de este caso.</p>
             <Button
@@ -102,10 +125,11 @@ export function EvidenceSection({
           </p>
         )}
         {items.length > 0 && (
-          <div className={styles.summary} role="status">
+          <div className={styles.summary}>
             <strong>
               {items.length} {items.length === 1 ? "archivo" : "archivos"}
             </strong>
+            {listing.hasNextPage && <span>Cargados hasta ahora</span>}
             <span>{formatBytes(totalBytes)} en total</span>
             <span>{sealCounts.stamped} con sello obtenido</span>
             {sealCounts.pending > 0 && (
@@ -120,12 +144,16 @@ export function EvidenceSection({
         )}
         {items.length > 1 && (
           <div className={styles.toolbar}>
-            <Field
+            <SearchField
               label="Buscar por nombre de archivo"
-              type="text"
-              autoComplete="off"
+              help={
+                listing.hasNextPage
+                  ? "La búsqueda se aplica a los archivos cargados."
+                  : "Escriba parte del nombre, con o sin tildes."
+              }
+              maxLength={255}
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={setSearch}
             />
             <div
               className={styles.filters}
@@ -175,10 +203,22 @@ export function EvidenceSection({
             )}
           </div>
         )}
+        <p className="visually-hidden" role="status">
+          {filtering
+            ? shown.length === 0
+              ? "Sin coincidencias."
+              : shown.length === 1
+                ? "Una evidencia coincide."
+                : `${shown.length} evidencias coinciden.`
+            : items.length > 0
+              ? `${items.length} ${items.length === 1 ? "archivo cargado" : "archivos cargados"}.`
+              : ""}
+        </p>
         {items.length > 0 && shown.length === 0 && (
           <p className={styles.empty}>
-            Ninguna evidencia cargada coincide con el filtro. Si hay más,
-            cárguelas para buscar ahí.
+            Ninguna evidencia cargada coincide con el filtro.
+            {listing.hasNextPage &&
+              " Cargue más evidencias para ampliar la búsqueda."}
           </p>
         )}
         {shown.length > 0 && (
@@ -226,6 +266,7 @@ export function EvidenceSection({
                   to={ROUTES.evidenceDetail(caseId, item.id)}
                   variant="secondary"
                   size="sm"
+                  aria-label={`Ver detalle de ${item.original_filename}`}
                 >
                   Ver detalle
                 </ButtonLink>
@@ -237,8 +278,9 @@ export function EvidenceSection({
           <Button
             variant="secondary"
             size="sm"
-            disabled={listing.isFetchingNextPage}
-            onClick={() => void listing.fetchNextPage()}
+            busy={listing.isFetchingNextPage}
+            keepFocusWhileBusy
+            onClick={(event) => void loadMore(event.currentTarget)}
           >
             {listing.isFetchingNextPage ? "Cargando más" : "Ver más evidencias"}
           </Button>

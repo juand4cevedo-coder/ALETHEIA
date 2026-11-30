@@ -52,7 +52,8 @@
 }
 
 .choice:has(input:focus-visible) {
-  box-shadow: var(--ring-focus);
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: 2px;
 }
 
 /* El control mide 24 px (WCAG 2.5.8) y dibuja dentro un círculo de 18 px con el borde: al
@@ -110,5 +111,13 @@
   .choice,
   .choice input {
     transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .choice input,
+  .choice input:checked {
+    appearance: auto;
+    background: none;
   }
 }

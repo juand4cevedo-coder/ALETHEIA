@@ -1,6 +1,13 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { createQueryClient } from "../../api/queryClient.ts";
@@ -60,7 +67,9 @@ function renderForm() {
   vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
   return render(
     <QueryClientProvider client={createQueryClient({})}>
-      <EvidenceUploadForm caseId={CASE_ID} />
+      <MemoryRouter>
+        <EvidenceUploadForm caseId={CASE_ID} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -71,14 +80,12 @@ async function fillAndSubmit(user: ReturnType<typeof userEvent.setup>) {
     screen.getByLabelText("Archivo"),
     new File(["dato"], "registro.txt", { type: "text/plain" }),
   );
-  fireEvent.submit(
-    screen
-      .getByRole("button", { name: "Conservar evidencia" })
-      .closest("form")!,
-  );
+  const submit = screen.getByRole("button", { name: "Conservar evidencia" });
+  submit.focus();
+  fireEvent.submit(submit.closest("form")!);
 }
 
-it("envía tipo, origen y archivo en el orden que exige la API, y muestra el progreso de subida", async () => {
+it("envía tipo, origen y archivo en el orden que exige la API", async () => {
   FakeXMLHttpRequest.handle = (xhr) => {
     xhr.upload.onprogress?.(progressEvent(2, 4));
     xhr.status = 201;
@@ -94,9 +101,6 @@ it("envía tipo, origen y archivo en el orden que exige la API, y muestra el pro
   renderForm();
 
   await fillAndSubmit(user);
-
-  const fileInput = screen.getByLabelText("Archivo") as HTMLInputElement;
-  expect(fileInput.files?.[0]?.size).toBe(4);
 
   expect(
     await screen.findByText("Archivo conservado. La huella SHA-256 es:"),
@@ -114,6 +118,37 @@ it("envía tipo, origen y archivo en el orden que exige la API, y muestra el pro
   expect(fields[0]?.[1]).toBe("document");
   expect(fields[1]?.[1]).toBe("Cliente");
   expect(fields[2]?.[1]).toBeInstanceOf(File);
+  expect(screen.getByRole("status")).toHaveTextContent("Archivo conservado.");
+  expect(
+    screen.getByRole("link", { name: "Ver evidencia conservada" }),
+  ).toHaveAttribute(
+    "href",
+    `/app/casos/${CASE_ID}/evidencias/01890a5d-ac96-774b-bcce-b302099a8091`,
+  );
+});
+
+it("asocia el rechazo de un archivo vacío al selector antes de recibir el foco", async () => {
+  const user = userEvent.setup();
+  renderForm();
+  const input = screen.getByLabelText("Archivo");
+  await user.type(screen.getByLabelText("Origen declarado"), "Cliente");
+  await user.upload(input, new File([], "vacío.txt"));
+  const submit = screen.getByRole("button", { name: "Conservar evidencia" });
+  submit.focus();
+  let invalidOnFocus: string | null = null;
+  input.addEventListener("focus", () => {
+    invalidOnFocus = input.getAttribute("aria-invalid");
+  });
+  fireEvent.submit(submit.closest("form")!);
+  expect(input).toHaveFocus();
+  expect(invalidOnFocus).toBe("true");
+  expect(input).toHaveAccessibleDescription(
+    /Seleccione un archivo con contenido/,
+  );
+  expect(FakeXMLHttpRequest.last).toBeNull();
+
+  await user.upload(input, new File(["dato"], "válido.txt"));
+  expect(input).not.toHaveAttribute("aria-invalid");
 });
 
 it("un 413 explica que el archivo o el plan no tienen espacio", async () => {
@@ -132,6 +167,11 @@ it("un 413 explica que el archivo o el plan no tienen espacio", async () => {
       "El archivo supera el límite de tamaño o el espacio disponible del plan.",
     ),
   ).toBeVisible();
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(screen.getByLabelText("Origen declarado")).toHaveValue("Cliente");
+  expect(
+    screen.getByRole("button", { name: "Conservar evidencia" }),
+  ).toHaveFocus();
 });
 
 it("ante una falla de red no inventa un resultado", async () => {
@@ -150,9 +190,12 @@ it("ante una falla de red no inventa un resultado", async () => {
   ).toBeVisible();
 });
 
-it("no deja enviar dos veces mientras la carga está en curso", async () => {
+it("anuncia el avance por etapas y conserva el foco al impedir un envío duplicado", async () => {
   const pending: { resolve: (() => void) | null } = { resolve: null };
+  const sent = vi.fn();
   FakeXMLHttpRequest.handle = (xhr) => {
+    sent();
+    xhr.upload.onprogress?.(progressEvent(2, 4));
     pending.resolve = () => {
       xhr.status = 201;
       xhr.responseText = JSON.stringify({
@@ -169,12 +212,28 @@ it("no deja enviar dos veces mientras la carga está en curso", async () => {
 
   await fillAndSubmit(user);
 
-  await waitFor(() =>
-    expect(
-      screen.getByRole("button", { name: "Conservando archivo" }),
-    ).toBeDisabled(),
+  const submit = await screen.findByRole("button", {
+    name: "Conservando archivo",
+  });
+  expect(submit).toHaveAttribute("aria-disabled", "true");
+  expect(submit).toHaveFocus();
+  expect(screen.getByRole("progressbar")).toHaveAttribute(
+    "aria-valuenow",
+    "50",
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Subiendo el archivo.");
+  fireEvent.submit(submit.closest("form")!);
+  expect(sent).toHaveBeenCalledTimes(1);
+
+  act(() => FakeXMLHttpRequest.last?.upload.onprogress?.(progressEvent(4, 4)));
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Esperando confirmación.",
   );
 
   pending.resolve?.();
-  await screen.findByText("Archivo conservado. La huella SHA-256 es:");
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Archivo conservado."),
+  );
+  expect(submit).not.toHaveAttribute("aria-disabled");
+  expect(submit).toHaveFocus();
 });

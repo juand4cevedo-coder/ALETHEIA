@@ -121,7 +121,7 @@ it("explica qué ve el cliente y que todavía no hay nadie invitado", async () =
   expect(screen.getByText(/nada más/)).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Enviar invitación" }),
-  ).toBeDisabled();
+  ).toHaveAttribute("aria-disabled", "true");
 });
 
 it("no envía un correo mal escrito", async () => {
@@ -161,13 +161,20 @@ it("invita a un cliente, avisa a dónde llegó el enlace y lo lista", async () =
   );
   const enviar = screen.getByRole("button", { name: "Enviar invitación" });
   // Sin confirmar la autorización del cliente no se puede invitar (ADR-065).
-  expect(enviar).toBeDisabled();
+  expect(enviar).toHaveAttribute("aria-disabled", "true");
   await user.click(screen.getByRole("checkbox", { name: /me autorizó/ }));
   await user.click(enviar);
 
   expect(
     await screen.findByText(/Le enviamos el enlace a maria@example.com/),
   ).toBeInTheDocument();
+  expect(enviar).toHaveFocus();
+  expect(enviar).toHaveAttribute("aria-disabled", "true");
+  expect(
+    screen
+      .getAllByRole("status")
+      .filter((node) => node.textContent.includes("maria@example.com")),
+  ).toHaveLength(1);
   expect(
     await screen.findByRole("list", { name: "Clientes con acceso" }),
   ).toBeInTheDocument();
@@ -200,13 +207,25 @@ it("publica un aviso, vacía el campo y lo muestra", async () => {
     screen.getByRole("textbox", { name: "Nuevo aviso" }),
     "Se radicó la demanda",
   );
-  await user.click(screen.getByRole("button", { name: "Publicar aviso" }));
+  const publicar = screen.getByRole("button", { name: "Publicar aviso" });
+  publicar.focus();
+  await user.keyboard("{Enter}");
 
   expect(await screen.findByText("Se radicó la demanda")).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Nuevo aviso" })).toHaveValue("");
+  expect(publicar).toHaveFocus();
+  expect(publicar).toHaveAttribute("aria-disabled", "true");
+  expect(
+    screen
+      .getAllByRole("status")
+      .filter((node) =>
+        node.textContent.includes("El aviso ya está disponible"),
+      ),
+  ).toHaveLength(1);
 });
 
 it("en un caso archivado conserva lo compartido y no deja invitar ni publicar", async () => {
+  const user = userEvent.setup();
   serve({ accesses: [access()], updates: [] });
   renderPortal(false);
 
@@ -217,6 +236,12 @@ it("en un caso archivado conserva lo compartido y no deja invitar ni publicar", 
   expect(
     screen.queryByRole("button", { name: "Publicar aviso" }),
   ).not.toBeInTheDocument();
+
+  screen.getByRole("button", { name: "Cerrar este aviso" }).focus();
+  await user.keyboard("{Enter}");
+  expect(
+    screen.getByRole("heading", { name: "Portal del cliente" }),
+  ).toHaveFocus();
 });
 
 it("muestra los mensajes de clientes y los marca como leídos al abrir", async () => {

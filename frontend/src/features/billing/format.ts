@@ -8,6 +8,7 @@ const pesos = new Intl.NumberFormat("es-CO", {
 });
 const sizes = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 });
 
+const KIB = 1024;
 const MIB = 1024 ** 2;
 const GIB = 1024 ** 3;
 const TIB = 1024 ** 4;
@@ -21,7 +22,9 @@ export function formatCop(value: number): string {
 export function formatBytes(bytes: number): string {
   if (bytes >= TIB) return `${sizes.format(bytes / TIB)} TB`;
   if (bytes >= GIB) return `${sizes.format(bytes / GIB)} GB`;
-  return `${sizes.format(bytes / MIB)} MB`;
+  if (bytes >= MIB) return `${sizes.format(bytes / MIB)} MB`;
+  if (bytes >= KIB) return `${sizes.format(bytes / KIB)} KB`;
+  return `${sizes.format(bytes)} ${bytes === 1 ? "byte" : "bytes"}`;
 }
 
 /** Cuántos meses de precio mensual cobra el pago anual, si es un número exacto. */

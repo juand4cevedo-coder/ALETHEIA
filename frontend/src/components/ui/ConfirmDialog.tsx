@@ -40,8 +40,9 @@ export function ConfirmDialog({
           <Button
             variant="secondary"
             size="sm"
+            data-autofocus
             onClick={onCancel}
-            disabled={busy}
+            aria-disabled={busy || undefined}
           >
             Cancelar
           </Button>
@@ -49,6 +50,7 @@ export function ConfirmDialog({
             variant={destructive ? "danger" : "primary"}
             size="sm"
             busy={busy}
+            keepFocusWhileBusy
             onClick={onConfirm}
           >
             {confirmLabel}

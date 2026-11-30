@@ -35,7 +35,7 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(520px, 70%);
+  width: min(70%, clamp(116px, 28vw, 188px));
   translate: -50% -50%;
   opacity: 0.85;
 }
@@ -67,7 +67,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.42;
+  opacity: 0.12;
   animation: acercar-fondo 2400ms var(--ease-out) both;
 }
 
@@ -384,4 +384,26 @@
   .footer {
     display: none;
   }
+}
+
+.shell[data-client-portal] {
+  --radius-sm: 14px;
+
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  background: linear-gradient(var(--paper-sunken), var(--paper) 26rem);
+}
+
+.shell[data-client-portal] > :is(.header, .main, .footer) {
+  grid-column: 1;
+}
+
+.shell[data-client-portal] > .header {
+  border-bottom: 1px solid var(--ink-hairline);
+  background: var(--paper-raised);
+}
+
+.shell[data-client-portal] > .main {
+  max-width: 46rem;
+  padding-block-start: clamp(2rem, 5vw, 4.5rem);
 }

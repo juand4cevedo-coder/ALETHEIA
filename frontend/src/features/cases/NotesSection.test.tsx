@@ -78,6 +78,7 @@ it("agrega una nota, vacía el campo y vuelve a leer la lista", async () => {
 });
 
 it("en un caso archivado muestra las notas sin ofrecer escribir otra", async () => {
+  const user = userEvent.setup();
   fetchMock.mockImplementation(async () =>
     jsonResponse({ items: [note("n1", "Nota conservada")], next_cursor: null }),
   );
@@ -85,4 +86,8 @@ it("en un caso archivado muestra las notas sin ofrecer escribir otra", async () 
   expect(await screen.findByText("Nota conservada")).toBeInTheDocument();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.getByText(/El caso está archivado/)).toBeInTheDocument();
+
+  screen.getByRole("button", { name: "Cerrar este aviso" }).focus();
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("heading", { name: "Notas del caso" })).toHaveFocus();
 });

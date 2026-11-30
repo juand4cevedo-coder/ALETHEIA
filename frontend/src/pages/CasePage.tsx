@@ -192,7 +192,8 @@ function CaseView({
   me: Me;
 }) {
   const location = useLocation();
-  const [tab, setTab] = useState<TabKey>(
+  const [showOpeningNotice, setShowOpeningNotice] = useState(justOpened);
+  const [requestedTab, setTab] = useState<TabKey>(
     TAB_BY_HASH[location.hash] ?? "evidence",
   );
   // Un aviso o un enlace con ancla puede llevar a otra pestaña del mismo caso sin recargar la
@@ -212,6 +213,7 @@ function CaseView({
   const tabOrder = TAB_ORDER.filter(
     (key) => (key !== "export" || canExport) && (key !== "portal" || canPortal),
   );
+  const tab = tabOrder.includes(requestedTab) ? requestedTab : "evidence";
   const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({
     chain: null,
     team: null,
@@ -288,7 +290,7 @@ function CaseView({
       <title>{pageTitle(detail.title)}</title>
       <meta name="robots" content="noindex" />
 
-      {justOpened && (
+      {showOpeningNotice && detail.status === "open" && (
         <Notice tone="success">
           <p>Caso abierto. Su cadena de custodia comenzó.</p>
           <p>
@@ -311,7 +313,11 @@ function CaseView({
             {detail.court && <li className={styles.chip}>{detail.court}</li>}
             <li className={styles.chip}>{opened}</li>
           </ul>
-          <CaseLifecycle detail={detail} me={me} />
+          <CaseLifecycle
+            detail={detail}
+            me={me}
+            onClosed={() => setShowOpeningNotice(false)}
+          />
 
           <div
             className={styles.tabs}
@@ -467,7 +473,15 @@ function CaseView({
   );
 }
 
-function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
+function CaseLifecycle({
+  detail,
+  me,
+  onClosed,
+}: {
+  detail: CaseDetail;
+  me: Me;
+  onClosed: () => void;
+}) {
   const queryClient = useQueryClient();
   const role = me.organization?.role;
   const canManage = role === "owner" || role === "admin" || role === "lawyer";
@@ -489,6 +503,7 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
     ...closeCaseMutation(),
     onSuccess: async () => {
       setConfirming(false);
+      onClosed();
       setMessage("Caso cerrado y trasladado al archivo.");
       await refresh();
     },
@@ -545,7 +560,11 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => setConfirming(true)}
+          onClick={() => {
+            mutation.reset();
+            setMessage("");
+            setConfirming(true);
+          }}
         >
           {detail.status === "open" ? "Cerrar y archivar" : "Reabrir caso"}
         </Button>
@@ -555,6 +574,8 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
           variant="secondary"
           size="sm"
           onClick={() => {
+            retention.reset();
+            setMessage("");
             setRetentionBasis(detail.retention_basis ?? "organization_policy");
             setManagingRetention(true);
           }}
@@ -565,11 +586,12 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
       {detail.status === "closed" && canManageRetention && (
         <DeleteCaseDialog detail={detail} />
       )}
-      {message && (
-        <span className={styles.lifecycleMessage} role="status">
-          {message}
-        </span>
-      )}
+      <span
+        className={message ? styles.lifecycleMessage : "visually-hidden"}
+        role="status"
+      >
+        {message}
+      </span>
       <Dialog
         open={confirming}
         onClose={() => setConfirming(false)}
@@ -592,6 +614,7 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
               variant="secondary"
               size="sm"
               data-autofocus
+              aria-disabled={mutation.isPending || undefined}
               onClick={() => setConfirming(false)}
             >
               Cancelar
@@ -599,6 +622,7 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
             <Button
               size="sm"
               busy={mutation.isPending}
+              keepFocusWhileBusy
               onClick={() => mutation.mutate({ path })}
             >
               {detail.status === "open" ? "Cerrar y conservar" : "Reabrir"}
@@ -638,6 +662,7 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
               variant="secondary"
               size="sm"
               data-autofocus
+              aria-disabled={retention.isPending || undefined}
               onClick={() => setManagingRetention(false)}
             >
               Cancelar
@@ -645,6 +670,7 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
             <Button
               size="sm"
               busy={retention.isPending}
+              keepFocusWhileBusy
               onClick={() =>
                 retention.mutate({
                   path,

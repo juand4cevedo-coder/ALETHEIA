@@ -45,12 +45,21 @@ function colombianDate(value: string): string {
 // fragmento al servidor) para que recargar la página no lo bote del portal.
 export function ClientPortalPage() {
   const location = useLocation();
-  const [token] = useState(() => tokenFromHash(location.hash));
+  const incoming = tokenFromHash(location.hash);
+  const [token, setToken] = useState(incoming);
+  if (incoming && incoming !== token) setToken(incoming);
+  return <ClientPortalVisit key={token} token={token} />;
+}
+
+function ClientPortalVisit({ token }: { token: string | null }) {
   const [data, setData] = useState<PortalView | null>(null);
   const [problem, setProblem] = useState<Problem | null>(
     token ? null : { kind: "gone" },
   );
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const requested = useRef(false);
+  const sending = useRef(false);
 
   function fail(failure: unknown) {
     const { status, requestId } = apiProblem(failure);
@@ -69,41 +78,54 @@ export function ClientPortalPage() {
   });
   const accept = useMutation({
     ...acceptPortalNoticeMutation(),
-    onSuccess: () => {
-      if (token) view.mutate({ body: { token } });
+    onSuccess: async () => {
+      if (token)
+        await view.mutateAsync({ body: { token } }).catch(() => undefined);
     },
-    onError: fail,
+    onError: (error) => {
+      if (apiProblem(error).status === 404) fail(error);
+    },
   });
 
   const [text, setText] = useState("");
   const [sendError, setSendError] = useState("");
+  const [sendStatus, setSendStatus] = useState("");
   const send = useMutation({
     ...sendPortalMessageMutation(),
-    onSuccess: () => {
+    onSuccess: (message) => {
       setText("");
       setSendError("");
-      if (token) view.mutate({ body: { token } });
+      setSendStatus("Mensaje enviado al despacho.");
+      setData((current) =>
+        current
+          ? { ...current, messages: [message, ...current.messages] }
+          : current,
+      );
     },
     onError: (failure) => {
-      const { status, requestId } = apiProblem(failure);
+      const { status } = apiProblem(failure);
       if (status === 404) setProblem({ kind: "gone" });
       else if (status === 429)
         setSendError(
           "Envió muchos mensajes seguidos. Espere unos minutos para escribir otro.",
         );
       else if (status === 409) setSendError("Este caso ya no recibe mensajes.");
-      else setProblem({ kind: "system", requestId });
+      else setSendError("No pudimos enviar el mensaje. Inténtelo de nuevo.");
+    },
+    onSettled: () => {
+      sending.current = false;
     },
   });
 
   const renew = useMutation({
     ...renewPortalLinkMutation(),
-    onError: fail,
   });
 
   const { mutate: load } = view;
   useEffect(() => {
-    if (token) load({ body: { token } });
+    if (!token || requested.current) return;
+    requested.current = true;
+    load({ body: { token } });
   }, [token, load]);
 
   const stage =
@@ -118,7 +140,7 @@ export function ClientPortalPage() {
       <title>{pageTitle("Su espacio del caso")}</title>
       <meta name="robots" content="noindex" />
 
-      <div className={styles.screen}>
+      <div className={`${styles.screen} ${portal.screen}`}>
         {problem?.kind === "gone" && (
           <section className={styles.notice} aria-labelledby={TITLE_ID}>
             <VinculoIcon size={20} aria-hidden="true" />
@@ -134,21 +156,38 @@ export function ClientPortalPage() {
               Venció, el despacho lo reemplazó con uno nuevo o le quitó el
               acceso.
             </p>
-            {token && !renew.isSuccess && (
+            {token && (
               <>
-                <p>
-                  Si el acceso sigue vigente, le enviamos un enlace nuevo al
-                  correo con que lo invitaron.
-                </p>
+                {!renew.isSuccess && (
+                  <p>
+                    Si el acceso sigue vigente, le enviamos un enlace nuevo al
+                    correo con que lo invitaron.
+                  </p>
+                )}
                 <Button
                   type="button"
                   busy={renew.isPending}
+                  keepFocusWhileBusy
+                  aria-disabled={renew.isSuccess || undefined}
                   onClick={() => {
                     if (!renew.isPending) renew.mutate({ body: { token } });
                   }}
                 >
-                  {renew.isPending ? "Enviando" : "Pedir un enlace nuevo"}
+                  {renew.isSuccess
+                    ? "Solicitud enviada"
+                    : renew.isPending
+                      ? "Enviando"
+                      : "Pedir un enlace nuevo"}
                 </Button>
+                {renew.isError && (
+                  <Notice tone="error">
+                    <p>
+                      {apiProblem(renew.error).status === 429
+                        ? MESSAGES.tooManyAttempts
+                        : "No pudimos pedir un enlace nuevo. Inténtelo de nuevo."}
+                    </p>
+                  </Notice>
+                )}
               </>
             )}
             {renew.isSuccess && (
@@ -164,14 +203,31 @@ export function ClientPortalPage() {
         )}
 
         {problem?.kind === "tooManyAttempts" && (
-          <div className={styles.alert} role="alert">
+          <section className={styles.alert}>
+            <h1 ref={headingRef} tabIndex={-1}>
+              Espere antes de volver a entrar
+            </h1>
             <p>{MESSAGES.tooManyAttempts}</p>
-          </div>
+          </section>
         )}
         {problem?.kind === "system" && (
-          <div className={styles.alert} role="alert">
+          <section className={styles.alert}>
+            <h1 ref={headingRef} tabIndex={-1}>
+              No pudimos abrir su espacio
+            </h1>
             <SystemError requestId={problem.requestId} />
-          </div>
+            {token && (
+              <Button
+                variant="secondary"
+                size="sm"
+                busy={view.isPending}
+                keepFocusWhileBusy
+                onClick={() => view.mutate({ body: { token } })}
+              >
+                Intentar de nuevo
+              </Button>
+            )}
+          </section>
         )}
 
         {!problem && !data && <p role="status">Abriendo su espacio</p>}
@@ -224,14 +280,26 @@ export function ClientPortalPage() {
                 type="button"
                 block
                 busy={accept.isPending}
+                keepFocusWhileBusy
                 onClick={() => {
                   if (token && !accept.isPending)
                     accept.mutate({ body: { token } });
                 }}
               >
-                {accept.isPending ? "Guardando" : "Entiendo y quiero entrar"}
+                {accept.isPending
+                  ? "Abriendo su espacio"
+                  : "Entiendo y quiero entrar"}
               </Button>
             </div>
+            {accept.isError && (
+              <Notice tone="error">
+                <p>
+                  {apiProblem(accept.error).status === 429
+                    ? MESSAGES.tooManyAttempts
+                    : "No pudimos guardar su aceptación. Inténtelo de nuevo."}
+                </p>
+              </Notice>
+            )}
           </>
         )}
 
@@ -327,8 +395,13 @@ export function ClientPortalPage() {
                   onSubmit={(event) => {
                     event.preventDefault();
                     const body = text.trim();
-                    if (token && body && !send.isPending)
-                      send.mutate({ body: { token, body } });
+                    if (!token || !body || send.isPending || sending.current)
+                      return;
+                    sending.current = true;
+                    setSendStatus("");
+                    setSendError("");
+                    submitRef.current?.focus();
+                    send.mutate({ body: { token, body } });
                   }}
                 >
                   <Field
@@ -342,15 +415,23 @@ export function ClientPortalPage() {
                     onChange={(event) => setText(event.target.value)}
                   />
                   <Button
+                    ref={submitRef}
                     type="submit"
                     busy={send.isPending}
-                    disabled={text.trim() === ""}
+                    keepFocusWhileBusy
+                    aria-disabled={text.trim() === "" || undefined}
                   >
-                    Enviar mensaje
+                    {send.isPending ? "Enviando mensaje" : "Enviar mensaje"}
                   </Button>
+                  <p
+                    role="status"
+                    className={sendStatus ? portal.feedback : "visually-hidden"}
+                  >
+                    {sendStatus}
+                  </p>
                   {sendError && (
                     <Notice tone="error">
-                      <p role="alert">{sendError}</p>
+                      <p>{sendError}</p>
                     </Notice>
                   )}
                 </form>

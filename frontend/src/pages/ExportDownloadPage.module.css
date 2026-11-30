@@ -23,6 +23,7 @@
 
 .card p {
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .form {
@@ -34,9 +35,12 @@
 }
 
 .back {
-  display: inline-block;
-  margin-top: var(--space-8);
-  color: var(--ink-500);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-top: var(--space-6);
+  color: var(--brand-text-strong);
+  text-underline-offset: var(--underline-offset);
 }
 
 .back:focus-visible {
@@ -45,6 +49,10 @@
 }
 
 @media (max-width: 480px) {
+  .page {
+    padding: var(--space-8) var(--space-4);
+  }
+
   .card {
     padding: var(--space-6);
   }

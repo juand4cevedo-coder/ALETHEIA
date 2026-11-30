@@ -30,7 +30,7 @@ export function DocumentationPage() {
     <div className={styles.layout}>
       <CabeceraSeo meta={metaGuia(article)} />
       <aside className={styles.sidebar}>
-        <Link className={styles.docsBrand} to="/docs">
+        <Link className={styles.docsBrand} to="/docs/introduccion">
           Documentación
         </Link>
         <label className={styles.search}>

@@ -166,7 +166,7 @@
   min-height: 44px;
 }
 .kicker {
-  color: var(--seal);
+  color: var(--seal-strong);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -459,7 +459,8 @@
   justify-self: start;
 }
 .statusPanel button:disabled {
-  opacity: 0.5;
+  border-style: dashed;
+  color: var(--text-2);
   cursor: wait;
 }
 .docs {

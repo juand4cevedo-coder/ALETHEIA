@@ -2,7 +2,7 @@ import { CAPTCHA_HEADER } from "../captcha/captcha.ts";
 import { CaptchaNotice } from "../captcha/CaptchaNotice.tsx";
 import { useCaptcha } from "../captcha/useCaptcha.ts";
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import type { ResendVerificationError } from "../../api/generated";
 import { resendVerificationMutation } from "../../api/generated/@tanstack/react-query.gen.ts";
@@ -38,6 +38,7 @@ export function ResendVerification({
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string>();
   const [problem, setProblem] = useState<ResendProblem | null>(null);
+  const confirmationRef = useRef<HTMLParagraphElement>(null);
 
   const captcha = useCaptcha();
   const resend = useMutation({
@@ -45,11 +46,15 @@ export function ResendVerification({
     onError: (failure) => setProblem(problemFrom(failure)),
   });
 
+  useEffect(() => {
+    if (resend.isSuccess) confirmationRef.current?.focus();
+  }, [resend.isSuccess]);
+
   const email = sessionEmail ?? typed.trim();
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (resend.isPending) return;
+    if (resend.isPending || captcha.waiting) return;
     setProblem(null);
     if (
       sessionEmail === undefined &&
@@ -73,7 +78,7 @@ export function ResendVerification({
 
   if (resend.isSuccess) {
     return (
-      <p className={styles.sent} role="status">
+      <p className={styles.sent} ref={confirmationRef} tabIndex={-1}>
         {sessionEmail === undefined ? (
           <>
             Si hay una cuenta por verificar con <strong>{email}</strong>, le
@@ -123,7 +128,12 @@ export function ResendVerification({
           Llegará a <strong translate="no">{sessionEmail}</strong>.
         </p>
       )}
-      <Button type="submit" block busy={resend.isPending || captcha.waiting}>
+      <Button
+        type="submit"
+        block
+        busy={resend.isPending || captcha.waiting}
+        keepFocusWhileBusy
+      >
         {resend.isPending ? "Enviando el enlace" : "Enviarme un enlace nuevo"}
       </Button>
       <CaptchaNotice status={captcha.status} onRetry={captcha.retry} />

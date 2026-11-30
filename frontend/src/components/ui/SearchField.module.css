@@ -1,0 +1,86 @@
+.field {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.label {
+  color: var(--text);
+  font-size: var(--font-size-ui);
+  line-height: var(--line-height-ui);
+  font-weight: 600;
+}
+
+.control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  color: var(--text-2);
+}
+
+.icon {
+  position: absolute;
+  inset-inline-start: var(--space-3);
+  pointer-events: none;
+}
+
+.control input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--control-height);
+  padding-inline: calc(var(--space-3) + 16px + var(--space-2))
+    calc(var(--touch-target) + var(--space-2));
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-size-control-touch);
+  line-height: var(--line-height-ui);
+  appearance: none;
+}
+
+.control input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.control input[aria-invalid="true"] {
+  border-color: var(--err);
+}
+
+.clear {
+  position: absolute;
+  inset-inline-end: 2px;
+  display: grid;
+  place-items: center;
+  inline-size: var(--touch-target);
+  block-size: var(--touch-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.clear:hover {
+  background: var(--tint-1);
+  color: var(--text);
+}
+
+.clear:focus-visible {
+  outline-offset: -3px;
+}
+
+.help,
+.error {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--font-size-support);
+  line-height: var(--line-height-support);
+}
+
+.error {
+  color: var(--err);
+}

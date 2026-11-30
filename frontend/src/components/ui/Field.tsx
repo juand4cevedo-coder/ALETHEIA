@@ -89,6 +89,9 @@ export function Field({
             ref={ref as Ref<HTMLInputElement>}
             id={id}
             type={isPassword && revealed ? "text" : type}
+            spellCheck={isPassword ? false : inputProps.spellCheck}
+            autoCapitalize={isPassword ? "none" : inputProps.autoCapitalize}
+            autoCorrect={isPassword ? "off" : inputProps.autoCorrect}
             className={styles.input}
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}

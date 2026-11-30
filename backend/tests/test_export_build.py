@@ -108,6 +108,7 @@ def test_construccion_publica_zip_y_es_idempotente(
             "custody/head.tsr",
             "manifest.json",
             "report.pdf",
+            "report.html",
         }
         assert package.read("custody/head.tsr") == anchor_token
         manifest = json.loads(package.read("manifest.json"))

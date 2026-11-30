@@ -29,15 +29,15 @@ export function Checkbox({
 
   return (
     <div className={styles.check}>
-      <input
-        {...inputProps}
-        ref={ref}
-        id={id}
-        type="checkbox"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={errorId}
-      />
-      <label htmlFor={id}>
+      <label className={styles.label} htmlFor={id}>
+        <input
+          {...inputProps}
+          ref={ref}
+          id={id}
+          type="checkbox"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
+        />
         <span>{children}</span>
       </label>
       {error && (

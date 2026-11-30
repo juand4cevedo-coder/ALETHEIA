@@ -137,7 +137,6 @@
 
 .lifecycleMessage {
   flex-basis: 100%;
-  color: var(--ok);
 }
 
 /* El desplazamiento horizontal recorta lo que sale de la caja: el relleno deja sitio al anillo de
@@ -151,17 +150,13 @@
   padding: 0;
   border-bottom: 1px solid var(--ink-hairline);
   overflow-x: auto;
-  scrollbar-width: none;
-  /* En pantallas angostas las pestañas se desplazan de lado: el borde derecho se desvanece para
-     que se note que hay más y ninguna quede cortada en seco. */
-  mask: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-control) var(--paper-sunken);
   scroll-padding-inline: var(--space-4);
 }
 
-@media (min-width: 900px) {
-  .tabs {
-    mask: none;
-  }
+.tab:focus-visible {
+  outline-offset: -4px;
 }
 
 .tab {
@@ -200,7 +195,7 @@
   content: "";
   position: absolute;
   right: var(--space-3);
-  bottom: -1px;
+  bottom: 0;
   left: var(--space-3);
   height: 2px;
   border-radius: 2px;
@@ -211,6 +206,13 @@
 
 .tab[aria-selected="true"]::after {
   transform: scaleX(1);
+}
+
+@media (forced-colors: active) {
+  .tab[aria-selected="true"]::after {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
 }
 
 .count {

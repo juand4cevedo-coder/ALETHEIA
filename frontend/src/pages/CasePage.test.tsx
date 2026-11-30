@@ -177,7 +177,7 @@ describe("Página del caso (HU-015)", () => {
       }
       return original(input, init);
     });
-    await openCase();
+    await openCase({ justOpened: true });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Cerrar y archivar" }),
@@ -194,6 +194,9 @@ describe("Página del caso (HU-015)", () => {
       await screen.findByText("Caso cerrado y trasladado al archivo."),
     ).toBeVisible();
     expect(screen.getByText("Archivo de casos cerrados")).toBeVisible();
+    expect(
+      screen.queryByText(/Siga con la primera prueba/),
+    ).not.toBeInTheDocument();
     expect(
       fetchMock.mock.calls.some(
         ([input]) => (input as Request).method === "POST",
@@ -224,6 +227,63 @@ describe("Página del caso (HU-015)", () => {
     expect(
       screen.queryByRole("button", { name: "Cerrar y archivar" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("conserva el foco durante el cierre y retira el error al abrir otra confirmación", async () => {
+    serve(() => jsonResponse(DETAIL));
+    const original = fetchMock.getMockImplementation()!;
+    let finish!: (response: Response) => void;
+    const leaveOpen = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input as Request;
+      if (
+        request.method === "POST" &&
+        new URL(request.url).pathname.endsWith("/close")
+      ) {
+        return leaveOpen;
+      }
+      return original(input, init);
+    });
+    const user = userEvent.setup();
+    await openCase();
+    const trigger = screen.getByRole("button", { name: "Cerrar y archivar" });
+    await user.click(trigger);
+    const dialog = screen.getByRole("dialog", {
+      name: "Cerrar y archivar el caso",
+    });
+    const cancel = within(dialog).getByRole("button", { name: "Cancelar" });
+    const confirm = within(dialog).getByRole("button", {
+      name: "Cerrar y conservar",
+    });
+
+    expect(cancel).toHaveFocus();
+    await user.click(confirm);
+    expect(confirm).toHaveFocus();
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Enter}");
+    await user.click(cancel);
+    expect(dialog).toBeVisible();
+    expect(
+      fetchMock.mock.calls.filter(
+        ([input]) => (input as Request).method === "POST",
+      ),
+    ).toHaveLength(1);
+
+    finish(
+      jsonResponse(
+        { status: 409, detail: "El expediente se encuentra bloqueado." },
+        409,
+      ),
+    );
+    await within(dialog).findByText("El expediente se encuentra bloqueado.");
+    await user.click(cancel);
+    await user.click(trigger);
+    expect(
+      within(dialog).queryByText("El expediente se encuentra bloqueado."),
+    ).not.toBeInTheDocument();
+    expect(cancel).toHaveFocus();
   });
 
   it("el propietario gestiona el bloqueo jurídico y el abogado no", async () => {
@@ -639,7 +699,7 @@ describe("Página del caso (HU-015)", () => {
       description: TASK.description,
       priority: "high",
       assigned_to: ME.id,
-      due_at: new Date(dueInDays(7)).toISOString(),
+      due_at: `${dueInDays(7).slice(0, 10)}T22:00:00.000Z`,
     });
     expect(await screen.findByText(TASK.title)).toBeVisible();
     expect(screen.getByText("Prioridad alta")).toBeVisible();
@@ -1094,6 +1154,33 @@ describe("Página del caso (HU-015)", () => {
 });
 
 describe("Pestañas del caso por ancla", () => {
+  it.each([
+    ["assistant", "expediente"],
+    ["admin", "portal"],
+  ])(
+    "mantiene Pruebas disponible para %s al llegar a una sección restringida",
+    async (role, hash) => {
+      serve(() => jsonResponse(DETAIL));
+      const original = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) => {
+        if (new URL((input as Request).url).pathname === "/api/v1/me") {
+          return jsonResponse({
+            ...ME,
+            organization: { ...ME.organization, role },
+          });
+        }
+        return original(input, init);
+      });
+      await renderRoute(`/app/casos/${CASE_ID}#${hash}`);
+      const evidence = await screen.findByRole("tab", {
+        name: /^Pruebas/,
+        selected: true,
+      });
+      expect(evidence).toHaveAttribute("tabindex", "0");
+      expect(screen.getByRole("tabpanel", { name: /^Pruebas/ })).toBeVisible();
+    },
+  );
+
   it("cambia de pestaña cuando un aviso lleva a otra ancla del mismo caso", async () => {
     serve(() => jsonResponse(DETAIL));
     const { router } = await openCase();

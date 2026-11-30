@@ -1,20 +1,31 @@
 .check {
   --check-size: 24px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: start;
+  gap: var(--space-2);
   color: var(--text);
   font-size: var(--font-size-control-touch);
   line-height: var(--line-height-ui);
 }
 
-/* La casilla mide 24 px y la etiqueta, que también la activa, da el blanco táctil de 44 px. */
+.label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--touch-target);
+  min-inline-size: var(--touch-target);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.label span {
+  overflow-wrap: anywhere;
+}
+
 .check input {
   width: var(--check-size);
   height: var(--check-size);
-  /* Centrada en el alto táctil de la etiqueta: si ese alto cambia, la casilla lo sigue. */
-  margin: calc((var(--control-height-sm) - var(--check-size)) / 2) 0 0;
+  margin: 0;
   display: grid;
   place-content: center;
   border: 1.5px solid var(--line-control);
@@ -24,8 +35,7 @@
   cursor: pointer;
   transition:
     background-color 160ms var(--ease-standard),
-    border-color 160ms var(--ease-standard),
-    box-shadow var(--motion-base) var(--ease-out);
+    border-color 160ms var(--ease-standard);
 }
 
 /* La marca de verificación se dibuja con un recorte y entra creciendo desde el centro. */
@@ -54,7 +64,11 @@
 
 .check input:focus-visible {
   outline: none;
-  box-shadow: var(--ring-focus);
+}
+
+.label:has(input:focus-visible) {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: 2px;
 }
 
 .check input:disabled {
@@ -63,11 +77,8 @@
   cursor: not-allowed;
 }
 
-.check label {
-  display: flex;
-  align-items: center;
-  min-height: var(--control-height-sm);
-  cursor: pointer;
+.label:has(input:disabled) {
+  cursor: not-allowed;
 }
 
 .check input[aria-invalid="true"]:not(:focus-visible) {
@@ -76,8 +87,29 @@
 }
 
 .error {
-  grid-column: 2;
+  margin-inline-start: calc(var(--check-size) + var(--space-3));
   color: var(--err);
   font-size: var(--font-size-support);
   line-height: var(--line-height-support);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .check input,
+  .check input::before {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .check input,
+  .check input:checked,
+  .check input:disabled {
+    display: block;
+    appearance: auto;
+    background: none;
+  }
+
+  .check input::before {
+    content: none;
+  }
 }

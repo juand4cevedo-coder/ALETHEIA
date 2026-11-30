@@ -1,6 +1,7 @@
 import {
   type KeyboardEvent,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -37,6 +38,9 @@ export function CookiePanel({
   openedByVisitor,
   onClose,
 }: CookiePanelProps) {
+  const titleId = useId();
+  const analyticsId = useId();
+  const analyticsDescriptionId = useId();
   const [view, setView] = useState<"summary" | "settings">(
     openedByVisitor ? "settings" : "summary",
   );
@@ -55,7 +59,14 @@ export function CookiePanel({
     if (!panel) return;
     const property = "--cookie-bar-height";
     const root = document.documentElement.style;
-    const measure = () => root.setProperty(property, `${panel.offsetHeight}px`);
+    const measure = () => {
+      const inset = Number.parseFloat(getComputedStyle(panel).bottom) || 0;
+      // Reserva también el espacio bajo la tarjeta y el contorno de foco.
+      root.setProperty(
+        property,
+        `${Math.ceil(panel.offsetHeight + inset + 6)}px`,
+      );
+    };
     measure();
     const observer =
       typeof ResizeObserver === "undefined"
@@ -100,14 +111,14 @@ export function CookiePanel({
       ref={panelRef}
       className={styles.panel}
       data-view={view}
-      aria-labelledby="cookies-titulo"
+      aria-labelledby={titleId}
       onKeyDown={handleKeyDown}
     >
       {view === "summary" ? (
         <>
           <div className={styles.summary}>
             <p
-              id="cookies-titulo"
+              id={titleId}
               ref={titleRef}
               tabIndex={-1}
               className="visually-hidden"
@@ -149,7 +160,7 @@ export function CookiePanel({
         <>
           <div className={styles.head}>
             <p
-              id="cookies-titulo"
+              id={titleId}
               ref={titleRef}
               tabIndex={-1}
               className={styles.title}
@@ -179,16 +190,10 @@ export function CookiePanel({
             </li>
             <li className={styles.category}>
               <div>
-                <label
-                  htmlFor="cookies-analitica"
-                  className={styles.categoryName}
-                >
+                <label htmlFor={analyticsId} className={styles.categoryName}>
                   Analítica
                 </label>
-                <p
-                  id="cookies-analitica-detalle"
-                  className={styles.categoryText}
-                >
+                <p id={analyticsDescriptionId} className={styles.categoryText}>
                   Mide de forma anónima qué tan rápido carga y responde el
                   sitio, para corregir lo que vaya lento. No usa cookies y la
                   medida no queda ligada a su cuenta ni a su navegador. Si la
@@ -196,12 +201,12 @@ export function CookiePanel({
                 </p>
               </div>
               <input
-                id="cookies-analitica"
+                id={analyticsId}
                 type="checkbox"
                 role="switch"
                 className={styles.switch}
                 checked={analytics}
-                aria-describedby="cookies-analitica-detalle"
+                aria-describedby={analyticsDescriptionId}
                 onChange={(event) => setAnalytics(event.target.checked)}
               />
             </li>

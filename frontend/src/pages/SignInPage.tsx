@@ -184,7 +184,7 @@ export function SignInPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (signIn.isPending) return;
+    if (signIn.isPending || signedIn || captcha.waiting) return;
     setSubmitted(true);
     setProblem(null);
     const found = validateSignIn(values);
@@ -314,6 +314,7 @@ export function SignInPage() {
               type="submit"
               block
               busy={signIn.isPending || signedIn || captcha.waiting}
+              keepFocusWhileBusy
             >
               {signIn.isPending || signedIn ? "Ingresando" : "Ingresar"}
             </Button>

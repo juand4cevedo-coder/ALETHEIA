@@ -1,29 +1,46 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useRef } from "react";
 import { describe, expect, it } from "vitest";
 
 import { Notice } from "./Notice.tsx";
 
-describe("Notice que se puede cerrar", () => {
-  it("con dismissId se cierra y no vuelve a mostrarse en este navegador", async () => {
-    const user = userEvent.setup();
-    const first = render(
-      <Notice tone="info" dismissId="prueba-aviso">
+function Example() {
+  const title = useRef<HTMLHeadingElement>(null);
+  return (
+    <section>
+      <h2 ref={title} tabIndex={-1}>
+        Facturación
+      </h2>
+      <Notice tone="info" dismissId="prueba-aviso" dismissFocusRef={title}>
         <p>Solo la persona responsable puede pagar.</p>
-      </Notice>,
-    );
+      </Notice>
+      <a href="/precios">Consultar precios</a>
+    </section>
+  );
+}
 
-    await user.click(screen.getByRole("button", { name: "Cerrar este aviso" }));
+describe("Notice que se puede cerrar", () => {
+  it("mueve el foco al título al cerrar con teclado y guarda el cierre", async () => {
+    const user = userEvent.setup();
+    const first = render(<Example />);
+
+    await user.tab();
+    expect(
+      screen.getByRole("button", { name: "Cerrar este aviso" }),
+    ).toHaveFocus();
+    await user.keyboard("{Enter}");
 
     expect(
       screen.queryByText("Solo la persona responsable puede pagar."),
     ).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Facturación" })).toHaveFocus();
+    await user.tab();
+    expect(
+      screen.getByRole("link", { name: "Consultar precios" }),
+    ).toHaveFocus();
     first.unmount();
-    render(
-      <Notice tone="info" dismissId="prueba-aviso">
-        <p>Solo la persona responsable puede pagar.</p>
-      </Notice>,
-    );
+    render(<Example />);
     expect(
       screen.queryByText("Solo la persona responsable puede pagar."),
     ).not.toBeInTheDocument();

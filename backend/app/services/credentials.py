@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.passwords import check_password, hash_password, normalize
 from app.core.tokens import InvalidLinkError, LinkPurpose, issue_link, read_link, state_matches
+from app.db.locks import lock_second_factor
 from app.db.tenancy import TenantContext, set_tenant
 from app.models import AuditLog, User
 from app.repositories import accounts as accounts_repository
@@ -96,6 +97,7 @@ def reset_password(
     key = settings.signing_key()
     claims = read_link(key, LinkPurpose.ACCOUNT_RECOVERY, token)
     # El candado pone en fila dos envíos del mismo enlace: el segundo ve el stamp nuevo y falla.
+    lock_second_factor(session, claims.subject)
     user = session.get(User, claims.subject, with_for_update=True)
     if (
         user is None
@@ -132,11 +134,13 @@ def change_password(
     Exige la contraseña actual, con el mismo límite de intentos fallidos del ingreso: una
     sesión robada no sirve para adivinarla. Cierra las demás sesiones y conserva la actual.
     """
-    user = session.get(User, principal.user_id, with_for_update=True)
+    user = session.get(User, principal.user_id)
     if user is None:  # get_principal acaba de comprobar que existe y está activa.
         msg = "La persona de la sesión no existe"
         raise LookupError(msg)
     rate_limit.check(session, rate_limit.LOGIN_ACCOUNT, user.email)
+    lock_second_factor(session, user.id)
+    session.refresh(user, with_for_update=True)
     if not check_password(user.password_hash, current_password):
         rate_limit.record(session, rate_limit.LOGIN_ACCOUNT, user.email)
         session.commit()

@@ -4,7 +4,7 @@
    nunca solo con color. */
 .nav {
   --nav-pad: var(--space-3);
-  --item-height: 40px;
+  --item-height: var(--touch-target);
   --rail-width: 76px;
   display: flex;
   flex-direction: column;
@@ -69,7 +69,7 @@
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  min-height: 28px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-3);
   border: 0;
   border-radius: 8px;
@@ -230,7 +230,7 @@
   min-width: 22px;
   padding: 1px 7px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--ink-900) 12%, transparent);
+  background: var(--paper-sunken);
   color: var(--brand-text);
   font-size: 11px;
   font-weight: 650;

@@ -60,7 +60,7 @@ export function ForgotPasswordPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (request.isPending) return;
+    if (request.isPending || captcha.waiting) return;
     setProblem(null);
     const value = email.trim();
     if (value.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(value)) {
@@ -167,6 +167,7 @@ export function ForgotPasswordPage() {
                 type="submit"
                 block
                 busy={request.isPending || captcha.waiting}
+                keepFocusWhileBusy
               >
                 {request.isPending
                   ? "Enviando el enlace"

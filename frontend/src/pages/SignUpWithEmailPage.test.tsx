@@ -324,7 +324,9 @@ describe("Registro: el correo primero y Google como segunda opción", () => {
 
   it("la dirección anterior del registro con correo lleva al registro", async () => {
     const { router } = await renderRoute("/registro/correo?plan=firm");
-    expect(router.state.location.pathname).toBe("/registro");
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/registro"),
+    );
     expect(router.state.location.search).toBe("?plan=firm");
   });
 });

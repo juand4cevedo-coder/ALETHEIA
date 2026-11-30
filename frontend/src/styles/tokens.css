@@ -21,40 +21,43 @@
   --paper-warm: #eef2ea;
 
   /* Marca: botón principal, enlaces y superficies de marca a sangre completa. */
-  --ink-900: #0b6e4f;
-  --ink-700: #08573f;
-  --ink-500: #0a7a57;
+  --ink-900: #07573e;
+  --ink-700: #064a35;
+  --ink-500: #0b5943;
+  --action-fill: #07573e;
+  --action-fill-hover: #064a35;
 
   /* Esmeralda como texto: enlaces, íconos activos y etiquetas de marca. Es uno más hondo que el
      de relleno en el claro y un verde menta en el oscuro, donde el de relleno no alcanza 4,5 a 1. */
-  --brand-text: #0a6448;
+  --brand-text: #0b5943;
   --brand-text-strong: #074a35;
   /* Esmeralda profundo sobre superficies que siguen claras en los dos modos: el botón principal
      invertido sobre una superficie de marca. */
   --brand-on-light: #074a35;
 
   /* Acento: filetes, subrayados, anillo de foco y estado activo. */
-  --brass-600: #0a6448;
+  --brass-600: #0b5943;
   --brass-400: #bfe6d4;
 
   /* Latón: el sello y la custodia. Solo donde hay un sello de tiempo, una cadena verificada o
      una marca de integridad; nunca como adorno. */
   --seal: #86610f;
-  --seal-strong: #6a4c0b;
+  --seal-strong: #624609;
   --seal-tint: #f6eedb;
   --seal-line: #e3c98c;
 
   --text: #13201b;
   --text-2: #3e4d46;
-  --text-3: #56645e;
+  --text-3: #43514a;
 
   --on-ink: #f6fffb;
-  --on-ink-2: #d6f0e4;
+  --on-ink-2: #eafaf2;
 
   /* Los estados siempre van acompañados de texto: el color no es su único portador. */
-  --ok: #1f6b4a;
-  --warn: #8a5a18;
-  --err: #9b2226;
+  --ok: #18593d;
+  --warn: #69420e;
+  --err: #922125;
+  --danger-action-text: var(--err);
 
   --font-sans:
     "Schibsted Grotesk Variable", "Schibsted Grotesk Fallback", system-ui,
@@ -124,6 +127,7 @@
   /* Contorno de todo lo que se puede tocar: 3 a 1 como mínimo contra las tres superficies de papel. */
   --line-control: #798881;
 
+  --focus-outline-color: var(--brass-600);
   --ring-focus:
     0 0 0 1px var(--brass-600),
     0 0 0 4px color-mix(in srgb, var(--brass-600) 22%, transparent);
@@ -241,6 +245,8 @@
   --ink-900: #0e7d5b;
   --ink-700: #0b6a4d;
   --ink-500: #6edbb0;
+  --action-fill: #07573e;
+  --action-fill-hover: #064a35;
 
   --brand-text: #6edbb0;
   --brand-text-strong: #a6eccf;
@@ -262,7 +268,8 @@
 
   --ok: #7fd1a6;
   --warn: #e8bb6f;
-  --err: #ff9a9f;
+  --err: #ffa1a6;
+  --danger-action-text: #ffc4c8;
 
   --line-control: #8aa197;
   --ink-hairline: #33493f;

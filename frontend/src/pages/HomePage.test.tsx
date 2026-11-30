@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SIGN_UP_LABEL } from "../config/site.ts";
-import { seriousAxeViolations } from "../test/axe.ts";
+import { allAxeViolations } from "../test/axe.ts";
 import { CATALOG } from "../test/plans.ts";
 import { jsonResponse, renderRoute } from "../test/render.tsx";
 
@@ -100,7 +100,7 @@ describe("Página de inicio (HU-001)", () => {
     await user.keyboard("{Escape}");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveFocus();
-    expect(await seriousAxeViolations(container)).toEqual([]);
+    expect(await allAxeViolations(container)).toEqual([]);
   });
 
   it("los H2 siguen las preguntas del abogado, del beneficio al cierre", async () => {

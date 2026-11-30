@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { ShareLinkOut } from "../../api/generated";
 import {
@@ -53,7 +53,18 @@ export function ShareEvidencePanel({
   const [hours, setHours] = useState("24");
   const [label, setLabel] = useState("");
   const [created, setCreated] = useState<string>();
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
+  const copyButton = useRef<HTMLButtonElement>(null);
+  const newLinkButton = useRef<HTMLButtonElement>(null);
+  const [revokeMessage, setRevokeMessage] = useState("");
+
+  useEffect(() => {
+    if (created && open) copyButton.current?.focus();
+  }, [created, open]);
+
+  useEffect(() => {
+    if (revokeMessage) newLinkButton.current?.focus();
+  }, [revokeMessage]);
 
   async function refresh() {
     await queryClient.invalidateQueries({
@@ -65,14 +76,17 @@ export function ShareEvidencePanel({
     ...createShareLinkMutation(),
     onSuccess: async (data) => {
       setCreated(data.url);
-      setCopied(false);
+      setCopyStatus("");
       await refresh();
     },
   });
   const revoke = useMutation({
     ...revokeShareLinkMutation(),
-    onSuccess: refresh,
-    onSettled: () => setRevoking(null),
+    onSuccess: async () => {
+      await refresh();
+      setRevoking(null);
+      setRevokeMessage("Enlace revocado.");
+    },
   });
   const [revoking, setRevoking] = useState<string | null>(null);
 
@@ -81,29 +95,39 @@ export function ShareEvidencePanel({
     setCreated(undefined);
     setLabel("");
     setHours("24");
+    setCopyStatus("");
     create.reset();
   }
 
   async function copy(url: string) {
     try {
       await navigator.clipboard.writeText(url);
-      setCopied(true);
+      setCopyStatus("Enlace copiado.");
     } catch {
-      setCopied(false);
+      setCopyStatus("No pudimos copiar el enlace. Selecciónelo y cópielo.");
     }
   }
 
   const items = Array.isArray(links.data?.items) ? links.data.items : [];
+  const selectedLink = items.find((link) => link.id === revoking);
 
   return (
     <Panel
       title="Compartir con un enlace"
-      description="Un enlace a este único archivo, sin cuenta y con fecha de vencimiento. Quien lo recibe descarga el original ya verificado, y cada uso queda en la cadena de custodia."
+      description="Quien reciba el enlace puede descargar este archivo sin ingresar hasta que venza o se revoque. La creación, las descargas y la revocación quedan en la cadena de custodia."
     >
       <div className={styles.block}>
         <div>
-          <Button onClick={() => setOpen(true)}>Crear un enlace</Button>
+          <Button ref={newLinkButton} onClick={() => setOpen(true)}>
+            Crear un enlace
+          </Button>
         </div>
+        <p
+          role="status"
+          className={revokeMessage ? undefined : "visually-hidden"}
+        >
+          {revokeMessage}
+        </p>
         {links.isPending && <p role="status">Cargando los enlaces</p>}
         {links.isError && (
           <Notice tone="error">
@@ -142,7 +166,11 @@ export function ShareEvidencePanel({
                       variant="secondary"
                       size="sm"
                       busy={revoke.isPending}
-                      onClick={() => setRevoking(link.id)}
+                      onClick={() => {
+                        revoke.reset();
+                        setRevokeMessage("");
+                        setRevoking(link.id);
+                      }}
                     >
                       Revocar
                     </Button>
@@ -163,11 +191,12 @@ export function ShareEvidencePanel({
           created ? (
             <>
               <Button
+                ref={copyButton}
                 variant="secondary"
                 size="sm"
                 onClick={() => void copy(created)}
               >
-                {copied ? "Copiado" : "Copiar el enlace"}
+                Copiar el enlace
               </Button>
               <Button size="sm" onClick={close}>
                 Listo
@@ -175,12 +204,18 @@ export function ShareEvidencePanel({
             </>
           ) : (
             <>
-              <Button variant="secondary" size="sm" onClick={close}>
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-disabled={create.isPending || undefined}
+                onClick={close}
+              >
                 Cancelar
               </Button>
               <Button
                 size="sm"
                 busy={create.isPending}
+                keepFocusWhileBusy
                 onClick={() =>
                   create.mutate({
                     path,
@@ -212,6 +247,12 @@ export function ShareEvidencePanel({
               aria-label="Enlace para compartir"
               onFocus={(event) => event.currentTarget.select()}
             />
+            <p
+              className={copyStatus ? undefined : "visually-hidden"}
+              role="status"
+            >
+              {copyStatus}
+            </p>
           </div>
         ) : (
           <div className={styles.form}>
@@ -219,6 +260,7 @@ export function ShareEvidencePanel({
               label="Vigencia"
               value={hours}
               options={DURATIONS}
+              disabled={create.isPending}
               onChange={(event) => setHours(event.target.value)}
               help="Pasado ese tiempo el enlace deja de funcionar solo."
             />
@@ -226,6 +268,7 @@ export function ShareEvidencePanel({
               label="Nota (opcional)"
               value={label}
               maxLength={120}
+              disabled={create.isPending}
               onChange={(event) => setLabel(event.target.value)}
               help="Para recordar a quién se lo envió. Quien lo recibe no la ve."
             />
@@ -249,7 +292,19 @@ export function ShareEvidencePanel({
           revoking && revoke.mutate({ path: { ...path, link_id: revoking } })
         }
       >
+        {selectedLink && (
+          <p className={styles.confirmSummary}>
+            {selectedLink.label
+              ? `Va a revocar el enlace «${selectedLink.label}».`
+              : `Va a revocar el enlace que vence el ${formatColombiaTime(selectedLink.expires_at)}.`}
+          </p>
+        )}
         <p>Quien lo tenga ya no podrá descargar el archivo.</p>
+        {revoke.error && (
+          <Notice tone="error">
+            {apiProblem(revoke.error).detail ?? "No pudimos revocar el enlace."}
+          </Notice>
+        )}
       </ConfirmDialog>
     </Panel>
   );

@@ -39,9 +39,14 @@ import {
   loadPlatformConsole,
 } from "./lazyRoutes.ts";
 
-// Mientras llega el archivo de una pantalla que se abre directamente, la página queda con su
-// fondo oscuro; no hay un indicador que parpadee en una espera tan corta.
-const loading = <div aria-busy="true" data-route-loading="" />;
+// Anuncia la espera también cuando la ruta se abre directamente.
+const loading = (
+  <div data-route-loading="">
+    <span className="visually-hidden" role="status">
+      Cargando página
+    </span>
+  </div>
+);
 
 // Rutas del sitio. Caddy entrega index.html para cualquier ruta que no sea un archivo, y
 // React Router decide qué página mostrar. Las pruebas montan estas mismas rutas en memoria.

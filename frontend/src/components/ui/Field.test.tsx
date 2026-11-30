@@ -86,6 +86,9 @@ describe("Campo de texto", () => {
 
     await user.click(toggle);
     expect(input).toHaveAttribute("type", "text");
+    expect(input).toHaveAttribute("spellcheck", "false");
+    expect(input).toHaveAttribute("autocapitalize", "none");
+    expect(input).toHaveAttribute("autocorrect", "off");
     expect(toggle).toHaveAttribute("aria-pressed", "true");
 
     await user.click(toggle);

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -84,6 +84,9 @@ describe("Portal del cliente (ADR-054)", () => {
     expect(
       screen.queryByRole("button", { name: "Pedir un enlace nuevo" }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Solicitud enviada" }),
+    ).toHaveFocus();
   });
 
   it("pide aceptar el aviso de datos antes de mostrar el caso", async () => {
@@ -223,7 +226,7 @@ describe("Portal del cliente (ADR-054)", () => {
 
     expect(
       await screen.findByRole("button", { name: "Enviar mensaje" }),
-    ).toBeDisabled();
+    ).toHaveAttribute("aria-disabled", "true");
     await user.type(
       screen.getByRole("textbox", { name: "Su mensaje" }),
       "¿Cómo va mi caso?",
@@ -237,6 +240,65 @@ describe("Portal del cliente (ADR-054)", () => {
       token: TOKEN,
       body: "¿Cómo va mi caso?",
     });
+    expect(screen.getByRole("textbox", { name: "Su mensaje" })).toHaveValue("");
+    expect(
+      screen.getByRole("button", { name: "Enviar mensaje" }),
+    ).toHaveFocus();
+    expect(
+      screen.getByText("Mensaje enviado al despacho."),
+    ).toBeInTheDocument();
+    expect(requests(VIEW)).toHaveLength(1);
+  });
+
+  it("conserva el borrador y el acceso al caso cuando falla el envío", async () => {
+    serve({
+      [VIEW]: () =>
+        jsonResponse({
+          ...BASE_VIEW,
+          notice_accepted: true,
+          case_title: "Caso de María",
+          case_status: "open",
+        }),
+      [MESSAGES]: () => jsonResponse({ status: 503 }, 503),
+    });
+    const user = userEvent.setup();
+    await renderRoute(`${RUTA}#t=${TOKEN}`);
+    const field = await screen.findByRole("textbox", { name: "Su mensaje" });
+    await user.type(field, "Mensaje de prueba");
+    const send = screen.getByRole("button", { name: "Enviar mensaje" });
+    await user.click(send);
+    expect(
+      await screen.findByText(
+        "No pudimos enviar el mensaje. Inténtelo de nuevo.",
+      ),
+    ).toBeVisible();
+    expect(field).toHaveValue("Mensaje de prueba");
+    expect(send).toHaveFocus();
+    expect(
+      screen.getByRole("heading", { name: "Caso de María" }),
+    ).toBeVisible();
+  });
+
+  it("descarta el borrador y el caso anterior al abrir otro enlace en la misma pestaña", async () => {
+    fetchMock.mockImplementation(async (input) => {
+      const { token } = await (input as Request).json();
+      return jsonResponse({
+        ...BASE_VIEW,
+        notice_accepted: true,
+        case_title:
+          token === TOKEN ? "Primer expediente" : "Segundo expediente",
+        case_status: "open",
+      });
+    });
+    const user = userEvent.setup();
+    const { router } = await renderRoute(`${RUTA}#t=${TOKEN}`);
+    await screen.findByRole("heading", { name: "Primer expediente" });
+    const draft = screen.getByRole("textbox", { name: "Su mensaje" });
+    await user.type(draft, "Borrador del primer expediente");
+    await act(() => router.navigate(`${RUTA}#t=segundo-enlace`));
+    expect(
+      await screen.findByRole("heading", { name: "Segundo expediente" }),
+    ).toBeVisible();
     expect(screen.getByRole("textbox", { name: "Su mensaje" })).toHaveValue("");
   });
 

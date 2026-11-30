@@ -64,7 +64,7 @@
   block-size: 18px;
   padding-inline: 4px;
   border-radius: var(--radius-pill);
-  background: var(--ink-900);
+  background: var(--action-fill);
   box-shadow: 0 0 0 2px var(--paper);
   color: var(--on-ink);
   font-size: 11px;
@@ -133,7 +133,7 @@
 }
 
 .readAll {
-  min-height: 32px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-2);
   border: 0;
   border-radius: 8px;

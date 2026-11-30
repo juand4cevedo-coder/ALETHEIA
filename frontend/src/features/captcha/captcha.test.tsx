@@ -1,8 +1,17 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { encodeSolution, findNumber, type CaptchaChallenge } from "./solve.ts";
 import { useCaptcha } from "./useCaptcha.ts";
+import { CaptchaNotice } from "./CaptchaNotice.tsx";
 
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest(
@@ -72,5 +81,38 @@ describe("Gancho de la verificación", () => {
     act(() => result.current.retry());
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(solve).toHaveBeenCalledTimes(2);
+  });
+
+  it("reserva una sola solución cuando dos envíos la piden al mismo tiempo", async () => {
+    const { result } = renderHook(() => useCaptcha());
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    await act(async () => {
+      const first = result.current.take();
+      await expect(result.current.take()).rejects.toThrow(/Ya hay un envío/);
+      await expect(first).resolves.toBe("solucion-de-prueba");
+    });
+  });
+
+  it("conserva el foco en el estado al reintentar desde el teclado", async () => {
+    function Example() {
+      const [failed, setFailed] = useState(true);
+      return (
+        <CaptchaNotice
+          status={failed ? "failed" : "solving"}
+          onRetry={() => setFailed(false)}
+        />
+      );
+    }
+
+    const user = userEvent.setup();
+    render(<Example />);
+    const status = screen.getByRole("status");
+    await user.tab();
+    expect(
+      screen.getByRole("button", { name: "Intentar de nuevo" }),
+    ).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(status).toHaveFocus();
+    expect(status).toHaveTextContent("Comprobando en su navegador");
   });
 });

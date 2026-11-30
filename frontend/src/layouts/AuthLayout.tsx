@@ -48,6 +48,7 @@ export function AuthLayout() {
   const signingUp =
     pathname === ROUTES.signUp || pathname === ROUTES.signUpGoogle;
   const primaryAccess = pathname === ROUTES.signIn || signingUp;
+  const clientPortal = pathname === ROUTES.clientPortal;
   const {
     panel: cookiePanel,
     openPanel: openCookies,
@@ -82,7 +83,11 @@ export function AuthLayout() {
   }
 
   return (
-    <div className={styles.shell} data-signup={signingUp || undefined}>
+    <div
+      className={styles.shell}
+      data-signup={signingUp || undefined}
+      data-client-portal={clientPortal || undefined}
+    >
       <a className={styles.skipLink} href="#contenido">
         Saltar al contenido
       </a>
@@ -99,7 +104,7 @@ export function AuthLayout() {
         </Link>
       </header>
 
-      {!signingUp && (
+      {!signingUp && !clientPortal && (
         <section className={styles.visual} aria-label="ALETHEIA">
           <img
             className={styles.backdrop}
@@ -113,7 +118,7 @@ export function AuthLayout() {
             fetchPriority="high"
           />
           <div className={styles.emblem}>
-            <Emblema tamano={160} />
+            <Emblema tamano={160} leyenda={false} />
           </div>
           <div className={styles.visualCopy}>
             <p>Sus pruebas, listas para el juzgado.</p>

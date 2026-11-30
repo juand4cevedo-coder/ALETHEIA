@@ -555,7 +555,7 @@ it("Mi cuenta resume el plan y lleva a Plan y facturación", async () => {
   ).toHaveAttribute("href", "/app/facturacion");
 });
 
-it("Plan y facturación lista los comprobantes de pago con su descarga en PDF", async () => {
+it("Plan y facturación permite abrir el comprobante en el navegador y descargar el PDF", async () => {
   fetchMock.mockImplementation(async (input) => {
     const url = typeof input === "string" ? input : (input as Request).url;
     const path = new URL(url, "http://localhost").pathname;
@@ -587,7 +587,15 @@ it("Plan y facturación lista los comprobantes de pago con su descarga en PDF", 
   expect(screen.getByText(/plan Esencial, mensual, PSE/)).toBeInTheDocument();
   expect(
     screen.getByRole("link", {
-      name: "Descargar el comprobante CP-2026-000007 en PDF",
+      name: "Ver comprobante CP-2026-000007 en el navegador",
+    }),
+  ).toHaveAttribute(
+    "href",
+    "/api/v1/billing/receipts/01890a5d-ac96-774b-bcce-b302099a8201/html",
+  );
+  expect(
+    screen.getByRole("link", {
+      name: "Descargar PDF del comprobante CP-2026-000007",
     }),
   ).toHaveAttribute(
     "href",

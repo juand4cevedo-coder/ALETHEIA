@@ -415,6 +415,9 @@ import type {
   ViewPortalData,
   ViewPortalErrors,
   ViewPortalResponses,
+  ViewReceiptData,
+  ViewReceiptErrors,
+  ViewReceiptResponses,
   WompiTermsData,
   WompiTermsErrors,
   WompiTermsResponses,
@@ -3231,6 +3234,28 @@ export const downloadReceipt = <ThrowOnError extends boolean = false>(
       },
     ],
     url: "/api/v1/billing/receipts/{receipt_id}/pdf",
+    ...options,
+  });
+
+/**
+ * Consultar un comprobante de pago en el navegador
+ */
+export const viewReceipt = <ThrowOnError extends boolean = false>(
+  options: Options<ViewReceiptData, ThrowOnError>,
+): RequestResult<ViewReceiptResponses, ViewReceiptErrors, ThrowOnError> =>
+  (options.client ?? client).get<
+    ViewReceiptResponses,
+    ViewReceiptErrors,
+    ThrowOnError
+  >({
+    security: [
+      {
+        in: "cookie",
+        name: "__Host-aletheia_access",
+        type: "apiKey",
+      },
+    ],
+    url: "/api/v1/billing/receipts/{receipt_id}/html",
     ...options,
   });
 

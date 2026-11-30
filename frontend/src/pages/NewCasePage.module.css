@@ -122,6 +122,19 @@
   line-height: var(--line-height-support);
 }
 
+.review a,
+.backToForm {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
+  color: var(--brand-text-strong);
+  text-underline-offset: var(--underline-offset);
+}
+
+.backToForm {
+  margin-top: var(--space-3);
+}
+
 .buttons {
   display: flex;
   flex-wrap: wrap;
@@ -152,7 +165,7 @@
   }
 
   .buttons {
-    flex-direction: column-reverse;
+    flex-direction: column;
   }
 
   .buttons > * {
@@ -194,7 +207,7 @@
 }
 
 .legendNote {
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--font-size-support);
   font-weight: 500;
 }

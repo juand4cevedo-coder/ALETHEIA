@@ -4,6 +4,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -69,6 +70,9 @@ export function PublicLayout() {
   const menuRef = useRef<HTMLDialogElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileGroup, setMobileGroup] = useState<number | null>(null);
+  const previousGroup = useRef<number | null>(null);
+  const groupButtons = useRef<(HTMLButtonElement | null)[]>([]);
+  const backButton = useRef<HTMLButtonElement>(null);
   const {
     panel: cookiePanel,
     openPanel: openCookies,
@@ -78,6 +82,15 @@ export function PublicLayout() {
   useEffect(() => {
     menuRef.current?.close();
   }, [location]);
+  useLayoutEffect(() => {
+    if (!menuRef.current?.open) return;
+    if (mobileGroup !== null) {
+      backButton.current?.focus();
+    } else if (previousGroup.current !== null) {
+      groupButtons.current[previousGroup.current]?.focus();
+      previousGroup.current = null;
+    }
+  }, [mobileGroup]);
   const closeMenu = () => {
     menuRef.current?.close();
     setMobileGroup(null);
@@ -133,6 +146,7 @@ export function PublicLayout() {
         className={styles.sheet}
         aria-label="Menú"
         onClose={() => {
+          previousGroup.current = null;
           setMenuOpen(false);
           setMobileGroup(null);
         }}
@@ -143,6 +157,7 @@ export function PublicLayout() {
         <div className={styles.sheetHead}>
           {selectedGroup ? (
             <button
+              ref={backButton}
               className={styles.backButton}
               type="button"
               onClick={() => setMobileGroup(null)}
@@ -182,9 +197,15 @@ export function PublicLayout() {
             {GROUPS.map((group, index) => (
               <button
                 key={group.title}
+                ref={(button) => {
+                  groupButtons.current[index] = button;
+                }}
                 type="button"
                 style={{ "--i": index } as CSSProperties}
-                onClick={() => setMobileGroup(index)}
+                onClick={() => {
+                  previousGroup.current = index;
+                  setMobileGroup(index);
+                }}
               >
                 <span>
                   <strong>{group.title}</strong>
@@ -224,7 +245,7 @@ export function PublicLayout() {
       >
         <Outlet />
       </main>
-      <footer className={styles.footer}>
+      <footer className={`${styles.footer} on-ink`}>
         <div className={styles.footerEngraving} aria-hidden="true" />
         <div className={styles.footerInner}>
           <div className={styles.footerBrand}>

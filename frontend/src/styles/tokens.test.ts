@@ -13,19 +13,19 @@ const SEMANTIC_COLORS: Record<string, string> = {
   "--paper": "#F7F6F0",
   "--paper-raised": "#FFFFFF",
   "--paper-sunken": "#ECEEE6",
-  "--ink-900": "#0B6E4F",
-  "--ink-700": "#08573F",
-  "--ink-500": "#0A7A57",
-  "--brass-600": "#0A6448",
+  "--ink-900": "#07573E",
+  "--ink-700": "#064A35",
+  "--ink-500": "#0B5943",
+  "--brass-600": "#0B5943",
   "--brass-400": "#BFE6D4",
   "--text": "#13201B",
   "--text-2": "#3E4D46",
-  "--text-3": "#56645E",
+  "--text-3": "#43514A",
   "--on-ink": "#F6FFFB",
-  "--on-ink-2": "#D6F0E4",
-  "--ok": "#1F6B4A",
-  "--warn": "#8A5A18",
-  "--err": "#9B2226",
+  "--on-ink-2": "#EAFAF2",
+  "--ok": "#18593D",
+  "--warn": "#69420E",
+  "--err": "#922125",
 };
 
 function declaredValue(name: string): string | undefined {
@@ -61,14 +61,18 @@ function contrast(a: string, b: string): number {
 }
 
 describe("legibilidad de la identidad", () => {
-  it.each(["--paper", "--paper-raised", "--paper-sunken"])(
-    "el texto y los estados alcanzan AA sobre %s",
+  it.each(["--paper", "--paper-raised", "--paper-sunken", "--paper-warm"])(
+    "el texto y los estados alcanzan AAA sobre %s",
     (surface) => {
       for (const foreground of [
         "--text",
         "--text-2",
         "--text-3",
+        "--ink-900",
+        "--ink-700",
         "--ink-500",
+        "--brand-text",
+        "--brand-text-strong",
         "--brass-600",
         "--ok",
         "--warn",
@@ -77,7 +81,7 @@ describe("legibilidad de la identidad", () => {
         expect(
           contrast(foreground, surface),
           foreground,
-        ).toBeGreaterThanOrEqual(4.5);
+        ).toBeGreaterThanOrEqual(7);
       }
     },
   );
@@ -89,8 +93,8 @@ describe("legibilidad de la identidad", () => {
   );
   it("mantiene contraste sobre las superficies de tinta", () => {
     for (const surface of ["--ink-900", "--ink-700"]) {
-      expect(contrast("--on-ink", surface)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast("--on-ink-2", surface)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast("--on-ink", surface)).toBeGreaterThanOrEqual(7);
+      expect(contrast("--on-ink-2", surface)).toBeGreaterThanOrEqual(7);
       // El acento claro es decorativo (filetes y marcas sobre la marca): 3 a 1 basta.
       expect(contrast("--brass-400", surface)).toBeGreaterThanOrEqual(3);
     }
@@ -221,13 +225,23 @@ function ratio(a: string, b: string): number {
 }
 
 describe("legibilidad del modo oscuro", () => {
+  it("el texto del botón principal alcanza AAA en reposo y al apuntarlo", () => {
+    for (const fill of ["--action-fill", "--action-fill-hover"]) {
+      expect(
+        ratio(darkValue("--on-ink"), darkValue(fill)),
+      ).toBeGreaterThanOrEqual(7);
+      expect(
+        ratio(declaredValue("--on-ink")!, declaredValue(fill)!),
+      ).toBeGreaterThanOrEqual(7);
+    }
+  });
   it("declara su propia paleta", () => {
     expect(darkBlock).toMatch(/--paper:\s*#/);
     expect(darkBlock).toMatch(/color-scheme:\s*dark/);
   });
 
   it.each(["--paper", "--paper-raised", "--paper-sunken", "--paper-warm"])(
-    "el texto, los enlaces y los estados alcanzan AA sobre %s",
+    "el texto, los enlaces y los estados alcanzan AAA sobre %s",
     (surface) => {
       for (const foreground of [
         "--text",
@@ -244,7 +258,7 @@ describe("legibilidad del modo oscuro", () => {
         expect(
           ratio(darkValue(foreground), darkValue(surface)),
           `${foreground} sobre ${surface}`,
-        ).toBeGreaterThanOrEqual(4.5);
+        ).toBeGreaterThanOrEqual(7);
       }
     },
   );

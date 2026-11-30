@@ -3,7 +3,7 @@ import {
   useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import type { ArchiveSummaryData, ListCasesData } from "../api/generated";
@@ -15,17 +15,19 @@ import { listCases } from "../api/generated/sdk.gen.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { EmptyState } from "../components/ui/EmptyState.tsx";
 import { FilingNumber } from "../components/ui/FilingNumber.tsx";
+import { FilterPanel } from "../components/ui/FilterPanel.tsx";
 import { Notice } from "../components/ui/Notice.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
+import { SearchField } from "../components/ui/SearchField.tsx";
 import { Select } from "../components/ui/Select.tsx";
 import { StatusBadge } from "../components/ui/StatusBadge.tsx";
 import { SystemError } from "../components/ui/SystemError.tsx";
-import { BuscarIcon } from "../components/ui/icons.tsx";
 import { ROUTES } from "../config/routes.ts";
 import { pageTitle } from "../config/site.ts";
 import { apiProblem } from "../features/auth/apiProblem.ts";
 import { formatBytes } from "../features/billing/format.ts";
 import { formatColombiaDate } from "../features/cases/dates.ts";
+import { CASE_SEARCH_MAX, caseSearchError } from "../features/cases/search.ts";
 import {
   PRACTICE_AREA_LABELS,
   type PracticeArea,
@@ -61,9 +63,9 @@ function pick<T extends string>(
 // contenido de cada caso se abre desde el caso, con su cadena de custodia.
 export function ArchivePage() {
   const [params, setParams] = useSearchParams();
-  const searchId = useId();
   const [now] = useState(() => Date.now());
   const typed = params.get("q") ?? "";
+  const searchError = caseSearchError(typed);
   const [search, setSearch] = useState(typed.trim());
   const year = /^\d{4}$/.test(params.get("anio") ?? "")
     ? (params.get("anio") as string)
@@ -88,10 +90,14 @@ export function ArchivePage() {
     retention_review: review,
     legal_hold: hold,
   };
-  const filtering = Object.values(filters).some((value) => value !== undefined);
+  const filterCount = [year, area, basis, review, hold].filter(
+    (value) => value !== undefined,
+  ).length;
+  const filtering = typed.trim().length > 0 || filterCount > 0;
 
   const summary = useQuery({
     ...archiveSummaryOptions({ query: filters }),
+    enabled: !searchError,
     placeholderData: keepPreviousData,
   });
   // Los años del selector salen del archivo completo, no del filtro puesto.
@@ -102,6 +108,7 @@ export function ArchivePage() {
     ...filters,
   };
   const results = useInfiniteQuery({
+    enabled: !searchError,
     queryKey: [
       { ...listCasesQueryKey({ query: listQuery })[0], _archive: true },
     ],
@@ -118,6 +125,13 @@ export function ArchivePage() {
     placeholderData: keepPreviousData,
   });
   const items = results.data?.pages.flatMap((page) => page.items) ?? [];
+  const waiting =
+    !searchError &&
+    (typed.trim() !== search || results.isPending || results.isPlaceholderData);
+  const figures =
+    searchError || waiting || summary.isPlaceholderData
+      ? undefined
+      : summary.data;
 
   function setParam(name: string, value: string | undefined) {
     setParams(
@@ -132,28 +146,166 @@ export function ArchivePage() {
   }
 
   const exportQuery = new URLSearchParams(
-    Object.entries(filters)
+    Object.entries({ ...filters, search: typed.trim() || undefined })
       .filter(([, value]) => value !== undefined)
       .map(([key, value]) => [key, String(value)]),
   ).toString();
-  const total = summary.data?.cases;
+  const total = figures?.cases;
+  const list = useRef<HTMLUListElement>(null);
+  const status = useRef<HTMLParagraphElement>(null);
+  const currentSearch = useRef(exportQuery);
+  const [pageFocus, setPageFocus] = useState<{ caseId?: string } | null>(null);
+
+  useEffect(() => {
+    currentSearch.current = exportQuery;
+  }, [exportQuery]);
+
+  useEffect(() => {
+    if (pageFocus === null) return;
+    const firstLink = Array.from(
+      list.current?.querySelectorAll<HTMLAnchorElement>(
+        "a[data-archive-case]",
+      ) ?? [],
+    ).find((link) => link.dataset.archiveCase === pageFocus.caseId);
+    (firstLink ?? list.current)?.focus();
+  }, [pageFocus]);
+
+  async function loadMore(event: MouseEvent<HTMLButtonElement>) {
+    const button = event.currentTarget;
+    const hadFocus = document.activeElement === button;
+    const pageCount = results.data?.pages.length ?? 0;
+    const result = await results.fetchNextPage({ cancelRefetch: false });
+    const first = result.data?.pages[pageCount]?.items[0];
+    if (
+      hadFocus &&
+      currentSearch.current === exportQuery &&
+      !result.hasNextPage &&
+      !result.isError &&
+      (document.activeElement === button ||
+        document.activeElement === document.body)
+    ) {
+      setPageFocus({ caseId: first?.id });
+    }
+  }
 
   return (
     <div className={styles.screen}>
       <title>{pageTitle("Banco de datos")}</title>
       <PageHeader
         title="Banco de datos"
-        description="El archivo de sus casos cerrados: busque por título, radicado, nombre de un archivo o huella SHA-256, vea cuánto se conserva y hasta cuándo, y descargue el índice."
+        description="Consulte sus casos cerrados y revise sus plazos de conservación."
         actions={
-          <a
-            className={styles.export}
-            href={`/api/v1/archive/export${exportQuery ? `?${exportQuery}` : ""}`}
-            download
-          >
-            Descargar el índice (CSV)
-          </a>
+          searchError ? (
+            <Button variant="secondary" aria-disabled="true">
+              Descargar el índice (CSV)
+            </Button>
+          ) : (
+            <a
+              className={styles.export}
+              href={`/api/v1/archive/export${exportQuery ? `?${exportQuery}` : ""}`}
+              download
+            >
+              Descargar el índice (CSV)
+            </a>
+          )
         }
       />
+
+      <form
+        className={styles.tools}
+        role="search"
+        aria-label="Archivo histórico"
+        onSubmit={(event) => event.preventDefault()}
+      >
+        <SearchField
+          label="Buscar en el archivo"
+          help="Título, radicado, archivo o huella SHA-256"
+          value={typed}
+          maxLength={CASE_SEARCH_MAX}
+          error={searchError}
+          onChange={(value) => setParam("q", value)}
+        />
+        <FilterPanel
+          label="Filtros del archivo"
+          active={filterCount}
+          collapsibleOnDesktop
+        >
+          <div className={styles.filters}>
+            <Select
+              label="Año de cierre"
+              value={year ?? ""}
+              onChange={(event) => setParam("anio", event.target.value)}
+              options={[
+                { value: "", label: "Todos" },
+                ...(everything.data?.by_year ?? []).map((entry) => ({
+                  value: String(entry.year),
+                  label: `${entry.year} (${entry.cases})`,
+                })),
+              ]}
+            />
+            <Select
+              label="Especialidad"
+              value={area ?? ""}
+              onChange={(event) => setParam("area", event.target.value)}
+              options={[
+                { value: "", label: "Todas" },
+                ...AREAS.map((option) => ({
+                  value: option,
+                  label: PRACTICE_AREA_LABELS[option],
+                })),
+              ]}
+            />
+            <Select
+              label="Base de conservación"
+              value={basis ?? ""}
+              onChange={(event) => setParam("base", event.target.value)}
+              options={[
+                { value: "", label: "Todas" },
+                ...BASES.map((option) => ({
+                  value: option,
+                  label: BASIS_LABELS[option],
+                })),
+              ]}
+            />
+            <Select
+              label="Plazo de conservación"
+              value={review ?? ""}
+              onChange={(event) => setParam("plazo", event.target.value)}
+              options={[
+                { value: "", label: "Todos" },
+                ...(Object.keys(REVIEW_LABELS) as Review[]).map((option) => ({
+                  value: option,
+                  label: REVIEW_LABELS[option],
+                })),
+              ]}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-disabled={filterCount === 0}
+              onClick={() => {
+                setParams(
+                  (current) => {
+                    const next = new URLSearchParams(current);
+                    for (const key of [
+                      "anio",
+                      "area",
+                      "base",
+                      "plazo",
+                      "bloqueo",
+                    ])
+                      next.delete(key);
+                    return next;
+                  },
+                  { replace: true },
+                );
+              }}
+            >
+              Quitar los filtros
+            </Button>
+          </div>
+        </FilterPanel>
+      </form>
 
       {summary.isError ? (
         <Notice tone="error">
@@ -165,20 +317,15 @@ export function ArchivePage() {
         </Notice>
       ) : (
         <section aria-label="Cifras del archivo" className={styles.figures}>
-          <Figure label="Casos archivados" value={summary.data?.cases} />
-          <Figure
-            label="Evidencias conservadas"
-            value={summary.data?.evidences}
-          />
+          <Figure label="Casos archivados" value={figures?.cases} />
+          <Figure label="Evidencias conservadas" value={figures?.evidences} />
           <Figure
             label="Tamaño conservado"
-            text={
-              summary.data ? formatBytes(summary.data.stored_bytes) : undefined
-            }
+            text={figures ? formatBytes(figures.stored_bytes) : undefined}
           />
           <Figure
             label="Plazo vencido"
-            value={summary.data?.review_due}
+            value={figures?.review_due}
             hint="Casos listos para revisar su conservación"
             onSelect={() =>
               setParam("plazo", review === "due" ? undefined : "due")
@@ -187,111 +334,44 @@ export function ArchivePage() {
           />
           <Figure
             label="Con bloqueo por litigio"
-            value={summary.data?.legal_hold}
+            value={figures?.legal_hold}
             onSelect={() => setParam("bloqueo", hold ? undefined : "si")}
             active={hold === true}
           />
         </section>
       )}
 
-      <form
-        className={styles.tools}
-        role="search"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <div className={styles.search}>
-          <label htmlFor={searchId} className="visually-hidden">
-            Buscar en el archivo
-          </label>
-          <BuscarIcon
-            size={16}
-            aria-hidden="true"
-            className={styles.searchIcon}
-          />
-          <input
-            id={searchId}
-            type="search"
-            value={typed}
-            placeholder="Título, radicado, archivo o huella SHA-256"
-            onChange={(event) => setParam("q", event.target.value || undefined)}
-          />
-        </div>
-        <Select
-          label="Año de cierre"
-          value={year ?? ""}
-          onChange={(event) => setParam("anio", event.target.value)}
-          options={[
-            { value: "", label: "Todos" },
-            ...(everything.data?.by_year ?? []).map((entry) => ({
-              value: String(entry.year),
-              label: `${entry.year} (${entry.cases})`,
-            })),
-          ]}
-        />
-        <Select
-          label="Especialidad"
-          value={area ?? ""}
-          onChange={(event) => setParam("area", event.target.value)}
-          options={[
-            { value: "", label: "Todas" },
-            ...AREAS.map((option) => ({
-              value: option,
-              label: PRACTICE_AREA_LABELS[option],
-            })),
-          ]}
-        />
-        <Select
-          label="Base de conservación"
-          value={basis ?? ""}
-          onChange={(event) => setParam("base", event.target.value)}
-          options={[
-            { value: "", label: "Todas" },
-            ...BASES.map((option) => ({
-              value: option,
-              label: BASIS_LABELS[option],
-            })),
-          ]}
-        />
-        <Select
-          label="Plazo de conservación"
-          value={review ?? ""}
-          onChange={(event) => setParam("plazo", event.target.value)}
-          options={[
-            { value: "", label: "Todos" },
-            ...(Object.keys(REVIEW_LABELS) as Review[]).map((option) => ({
-              value: option,
-              label: REVIEW_LABELS[option],
-            })),
-          ]}
-        />
-        {filtering && (
+      <p ref={status} className={styles.count} role="status" tabIndex={-1}>
+        {searchError
+          ? "Revise los datos de búsqueda"
+          : waiting
+            ? "Buscando en el archivo"
+            : results.isError && !items.length
+              ? "No pudimos consultar el archivo"
+              : total === undefined
+                ? ""
+                : total === 1
+                  ? "1 caso archivado coincide"
+                  : `${total} casos archivados coinciden`}
+      </p>
+
+      {waiting || searchError ? null : results.isError && !items.length ? (
+        <div className={styles.failure}>
+          <Notice tone="error">
+            <p>No pudimos consultar el archivo.</p>
+            <SystemError requestId={apiProblem(results.error).requestId} />
+          </Notice>
           <Button
             variant="secondary"
             size="sm"
             onClick={() => {
-              setParams({}, { replace: true });
-              setSearch("");
+              status.current?.focus();
+              void results.refetch();
             }}
           >
-            Quitar los filtros
+            Intentar de nuevo
           </Button>
-        )}
-      </form>
-
-      <p className={styles.count} role="status">
-        {results.isPending
-          ? "Buscando en el archivo"
-          : total === undefined
-            ? ""
-            : total === 1
-              ? "1 caso archivado coincide"
-              : `${total} casos archivados coinciden`}
-      </p>
-
-      {results.isError ? (
-        <Notice tone="error">
-          <SystemError requestId={apiProblem(results.error).requestId} />
-        </Notice>
+        </div>
       ) : results.isSuccess && items.length === 0 ? (
         <EmptyState
           title={
@@ -306,13 +386,19 @@ export function ArchivePage() {
           }
         />
       ) : (
-        <ul className={styles.list} aria-label="Casos archivados">
+        <ul
+          ref={list}
+          className={styles.list}
+          aria-label="Casos archivados"
+          tabIndex={-1}
+        >
           {items.map((item) => (
             <li key={item.id} className={styles.row}>
               <div className={styles.main}>
                 <Link
                   className={styles.title}
                   to={ROUTES.caseDetail(item.id)}
+                  data-archive-case={item.id}
                   translate="no"
                 >
                   {item.title}
@@ -369,12 +455,18 @@ export function ArchivePage() {
         </ul>
       )}
 
-      {results.hasNextPage && (
-        <div>
+      {!waiting && !searchError && results.hasNextPage && (
+        <div className={styles.failure}>
+          {results.isFetchNextPageError && (
+            <Notice tone="error">
+              <p>No pudimos cargar más casos. Puede volver a intentarlo.</p>
+            </Notice>
+          )}
           <Button
             variant="secondary"
             busy={results.isFetchingNextPage}
-            onClick={() => void results.fetchNextPage()}
+            keepFocusWhileBusy
+            onClick={(event) => void loadMore(event)}
           >
             Cargar más casos
           </Button>

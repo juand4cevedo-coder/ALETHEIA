@@ -1,11 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
 import { signInSecondFactorMutation } from "../../api/generated/@tanstack/react-query.gen.ts";
 import { Button } from "../../components/ui/Button.tsx";
 import { Field } from "../../components/ui/Field.tsx";
-import { Notice } from "../../components/ui/Notice.tsx";
 import { ROUTES } from "../../config/routes.ts";
 import { apiProblem } from "./apiProblem.ts";
 import styles from "./AccessScreen.module.css";
@@ -23,6 +22,17 @@ export function SecondFactorStep({
 }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string>();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (error) codeRef.current?.focus();
+  }, [error]);
+
   const verify = useMutation({
     ...signInSecondFactorMutation(),
     onSuccess: async () => {
@@ -44,7 +54,10 @@ export function SecondFactorStep({
     if (verify.isPending) return;
     const trimmed = code.trim();
     if (trimmed.length < 6) {
-      setError("Escriba el código de 6 dígitos de su aplicación.");
+      if (error) codeRef.current?.focus();
+      setError(
+        "Escriba el código de 6 dígitos o uno de sus códigos de respaldo.",
+      );
       return;
     }
     setError(undefined);
@@ -54,12 +67,17 @@ export function SecondFactorStep({
   return (
     <div className={styles.screen}>
       <header className={styles.intro}>
-        <h1 id={TITLE_ID} className={styles.title}>
+        <h1
+          id={TITLE_ID}
+          className={styles.title}
+          ref={headingRef}
+          tabIndex={-1}
+        >
           Verificación en dos pasos
         </h1>
         <p className={styles.lead}>
-          Escriba el código de 6 dígitos que muestra su aplicación de
-          autenticación.
+          Use el código de su aplicación de autenticación o un código de
+          respaldo.
         </p>
       </header>
       <form
@@ -71,26 +89,31 @@ export function SecondFactorStep({
         <fieldset className={styles.fields}>
           <legend className="visually-hidden">Código de verificación</legend>
           <Field
+            ref={codeRef}
             label="Código"
             name="codigo"
             autoComplete="one-time-code"
-            inputMode="numeric"
+            inputMode="text"
+            autoCapitalize="none"
             spellCheck={false}
             required
             maxLength={32}
             value={code}
             error={error}
-            help="Si perdió el acceso a la aplicación, escriba uno de sus códigos de respaldo."
-            onChange={(event) => setCode(event.target.value)}
+            help="Puede pegar el código completo en este campo."
+            onChange={(event) => {
+              setCode(event.target.value);
+              setError(undefined);
+            }}
           />
         </fieldset>
-        {verify.isError && !error && (
-          <Notice tone="error">
-            <p>No pudimos verificar el código.</p>
-          </Notice>
-        )}
         <div className={styles.submit}>
-          <Button type="submit" block busy={verify.isPending}>
+          <Button
+            type="submit"
+            block
+            busy={verify.isPending}
+            keepFocusWhileBusy
+          >
             {verify.isPending ? "Verificando" : "Verificar"}
           </Button>
         </div>

@@ -1,4 +1,4 @@
-"""Comprobante de pago de ALETHEIA en PDF, una página A4.
+"""Comprobante de pago de ALETHEIA en PDF, en formato A4.
 
 Lleva el formato de una factura profesional (quién emite, quién paga, detalle, totales y datos
 del pago), pero se llama comprobante de pago: el vendedor es persona natural no responsable de
@@ -16,6 +16,7 @@ import datetime
 import io
 import math
 from collections.abc import Iterable
+from html import escape
 from pathlib import Path
 from typing import Final, cast
 from zoneinfo import ZoneInfo
@@ -28,6 +29,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
 from app.models import PaymentReceipt
+from app.services.pdf_structure import PDFStructure
 from app.services.receipts import CYCLES, NOT_AN_INVOICE, cop, method_label
 
 _BOGOTA: Final = ZoneInfo("America/Bogota")
@@ -56,20 +58,19 @@ SELLER_ADDRESS: Final = "Avenida 40 # 62-56, Bello, Antioquia, Colombia"
 SELLER_EMAIL: Final = "contacto@aletheia.sbs"
 SELLER_SITE: Final = "aletheia.sbs"
 
-# Paleta esmeralda y oro, versión impresa: el texto es casi negro con un punto de verde, los
-# grises son cálidos y todos los pares de texto pasan 4,5:1 sobre el papel y sobre el tinte.
-INK: Final = HexColor("#0b6e4f")
+# Colores del comprobante. El texto usa al menos 7:1 sobre el fondo en el que se imprime.
+INK: Final = HexColor("#07573e")
 INK_DEEP: Final = HexColor("#074a35")
 TEXT: Final = HexColor("#13201b")
-MUTED: Final = HexColor("#56645e")
+MUTED: Final = HexColor("#43514a")
 HAIRLINE: Final = HexColor("#dde4dc")
 TINT: Final = HexColor("#f2f6f0")
 WATERMARK: Final = HexColor("#e6f0ea")
-BRASS: Final = HexColor("#86610f")
+BRASS: Final = HexColor("#624609")
 BRASS_LIGHT: Final = HexColor("#c8962e")
-OK: Final = HexColor("#1f6b4a")
+OK: Final = HexColor("#18593d")
 OK_TINT: Final = HexColor("#e8f3ed")
-ON_INK_2: Final = HexColor("#d6f0e4")
+ON_INK_2: Final = HexColor("#eafaf2")
 
 PAGE_W, PAGE_H = A4
 MARGIN: Final = 52
@@ -194,6 +195,22 @@ def _emblem_watermark(pdf: canvas.Canvas, cx: float, cy: float, radius: float) -
 # Texto ----------------------------------------------------------------------------------------
 
 
+def _lines(value: str, font: str, size: float, width: float) -> list[str]:
+    lines: list[str] = []
+    for line in simpleSplit(value, font, size, width):
+        start = 0
+        used = 0.0
+        for index, character in enumerate(line):
+            advance = pdfmetrics.stringWidth(character, font, size)
+            if used + advance > width and index > start:
+                lines.append(line[start:index])
+                start = index
+                used = 0.0
+            used += advance
+        lines.append(line[start:])
+    return lines
+
+
 def _label(
     pdf: canvas.Canvas,
     x: float,
@@ -233,7 +250,7 @@ def _text(
     """Escribe un texto que puede ocupar varias líneas y devuelve dónde queda la siguiente."""
     pdf.setFont(font, size)
     pdf.setFillColor(color)
-    for segment in simpleSplit(value, font, size, width):
+    for segment in _lines(value, font, size, width):
         pdf.drawString(x, y, segment)
         y -= leading
     return y
@@ -288,96 +305,148 @@ def _line_items(receipt: PaymentReceipt) -> Iterable[tuple[str, str, str, str, s
 
 
 def render(receipt: PaymentReceipt) -> bytes:
-    """El comprobante en una página A4, listo para descargar o adjuntar."""
+    """Genera el comprobante y añade páginas cuando los datos requieren más espacio."""
     _register_fonts()
     buffer = io.BytesIO()
-    pdf = canvas.Canvas(buffer, pagesize=A4, invariant=1, pageCompression=1)
+    pdf = canvas.Canvas(
+        buffer, pagesize=A4, invariant=1, pageCompression=1, pdfVersion=(1, 7), lang="es-CO"
+    )
+    structure = PDFStructure(pdf)
     pdf.setTitle(f"Comprobante de pago {receipt.number}")
+    pdf.setViewerPreference("DisplayDocTitle", "true")
     pdf.setAuthor("ALETHEIA")
     pdf.setSubject(f"Pago del plan {receipt.plan_name}")
     pdf.setCreator("ALETHEIA")
     right = PAGE_W - MARGIN
+    page_number = 1
+    top = PAGE_H - 50
+    y = top
+    foot = MARGIN + 6
+
+    def footer() -> None:
+        with structure.artifact():
+            _text(
+                pdf,
+                MARGIN,
+                foot + 30,
+                "Gracias por confiar en ALETHEIA para custodiar su evidencia.",
+                font=SERIF_ITALIC,
+                size=10,
+                color=INK_DEEP,
+                width=CONTENT_W,
+            )
+            _hairline(pdf, foot + 18)
+            pdf.setFont(SANS, 7.5)
+            pdf.setFillColor(MUTED)
+            pdf.drawString(MARGIN, foot + 4, f"ALETHEIA     {SELLER_SITE}     {SELLER_EMAIL}")
+            pdf.setFont(MONO, 7.5)
+            pdf.drawRightString(right, foot + 4, f"{receipt.number}     Página {page_number}")
+
+    def reserve(height: float) -> None:
+        nonlocal y, page_number
+        if y - height >= foot + 40:
+            return
+        footer()
+        pdf.showPage()
+        page_number += 1
+        with structure.artifact():
+            y = _text(pdf, MARGIN, top, f"Comprobante de pago {receipt.number}", font=SANS_BOLD)
+        y -= 20
 
     # Fondo: el emblema como marca de agua, cortado por el borde derecho, y la franja de tinta
     # con su filete de latón en el borde superior.
-    _emblem_watermark(pdf, PAGE_W - 30, PAGE_H - 150, 150)
-    pdf.setFillColor(INK)
-    pdf.rect(0, PAGE_H - 6, PAGE_W, 6, stroke=0, fill=1)
-    pdf.setFillColor(BRASS_LIGHT)
-    pdf.rect(0, PAGE_H - 7.2, PAGE_W, 1.2, stroke=0, fill=1)
+    with structure.artifact():
+        _emblem_watermark(pdf, PAGE_W - 30, PAGE_H - 150, 150)
+        pdf.setFillColor(INK)
+        pdf.rect(0, PAGE_H - 6, PAGE_W, 6, stroke=0, fill=1)
+        pdf.setFillColor(BRASS_LIGHT)
+        pdf.rect(0, PAGE_H - 7.2, PAGE_W, 1.2, stroke=0, fill=1)
+        _symbol(pdf, MARGIN, top + 2, 34)
+        _logotype(pdf, MARGIN + 42, top - 19.5, 11)
+        pdf.setFont(SANS, 7.5)
+        pdf.setFillColor(MUTED)
+        pdf.drawString(MARGIN + 42, top - 30, "Preservación de evidencia digital")
+        _label(pdf, right, top - 4, "Documento de pago", color=BRASS, right=True)
 
-    # Encabezado: la marca a la izquierda, el documento a la derecha.
-    top = PAGE_H - 50
-    _symbol(pdf, MARGIN, top + 2, 34)
-    _logotype(pdf, MARGIN + 42, top - 19.5, 11)
-    pdf.setFont(SANS, 7.5)
-    pdf.setFillColor(MUTED)
-    pdf.drawString(MARGIN + 42, top - 30, "Preservación de evidencia digital")
-
-    _label(pdf, right, top - 4, "Documento de pago", color=BRASS, right=True)
-    _right(pdf, right, top - 28, "Comprobante de pago", font=SERIF, size=23, color=TEXT)
-    _right(pdf, right, top - 44, f"N.º {receipt.number}", font=MONO, size=9.5, color=INK)
+    with structure.text("H1"):
+        _right(pdf, right, top - 28, "Comprobante de pago", font=SERIF, size=23, color=TEXT)
+    with structure.text("P"):
+        _right(pdf, right, top - 44, f"N.º {receipt.number}", font=MONO, size=9.5, color=INK)
 
     # Resumen: lo que la persona busca primero, en una franja con tinte.
     y = top - 78
     band_h = 66
-    pdf.setFillColor(TINT)
-    pdf.setStrokeColor(HAIRLINE)
-    pdf.setLineWidth(0.7)
-    pdf.roundRect(MARGIN, y - band_h, CONTENT_W, band_h, 10, stroke=1, fill=1)
+    with structure.artifact():
+        pdf.setFillColor(TINT)
+        pdf.setStrokeColor(HAIRLINE)
+        pdf.setLineWidth(0.7)
+        pdf.roundRect(MARGIN, y - band_h, CONTENT_W, band_h, 10, stroke=1, fill=1)
     cells = (MARGIN + 18, MARGIN + 210, MARGIN + 322)
     label_y = y - 20
     value_y = y - 46
-    _label(pdf, cells[0], label_y, "Total pagado")
-    _text(pdf, cells[0], value_y, cop(receipt.amount_cop), font=SERIF, size=19, color=INK_DEEP)
-    _label(pdf, cells[1], label_y, "Fecha del pago")
-    _text(pdf, cells[1], value_y + 2, _day(receipt.issued_at), font=MONO, size=9.5)
-    _label(pdf, cells[2], label_y, "Periodo")
-    _text(
-        pdf,
-        cells[2],
-        value_y + 2,
-        f"{_day(receipt.period_start)} al {_day(receipt.period_end)}",
-        font=MONO,
-        size=9.5,
-        width=160,
-    )
+    with structure.text("P"):
+        _label(pdf, cells[0], label_y, "Total pagado")
+        _text(pdf, cells[0], value_y, cop(receipt.amount_cop), font=SERIF, size=19, color=INK_DEEP)
+    with structure.text("P"):
+        _label(pdf, cells[1], label_y, "Fecha del pago")
+        _text(pdf, cells[1], value_y + 2, _day(receipt.issued_at), font=MONO, size=9.5)
+    with structure.text("P"):
+        _label(pdf, cells[2], label_y, "Periodo")
+        _text(
+            pdf,
+            cells[2],
+            value_y + 2,
+            f"{_day(receipt.period_start)} al {_day(receipt.period_end)}",
+            font=MONO,
+            size=9.5,
+            width=160,
+        )
     # El estado, como una ficha en la esquina: el verde queda para lo que el sistema comprobó,
     # y Wompi confirmó este pago.
     chip_w, chip_h = 62, 18
     chip_x, chip_y = right - 14 - chip_w, y - 14 - chip_h
-    pdf.setFillColor(OK_TINT)
-    pdf.roundRect(chip_x, chip_y, chip_w, chip_h, chip_h / 2, stroke=0, fill=1)
-    pdf.setFillColor(OK)
-    pdf.circle(chip_x + 11, chip_y + chip_h / 2, 2.4, stroke=0, fill=1)
+    with structure.artifact():
+        pdf.setFillColor(OK_TINT)
+        pdf.roundRect(chip_x, chip_y, chip_w, chip_h, chip_h / 2, stroke=0, fill=1)
+        pdf.setFillColor(OK)
+        pdf.circle(chip_x + 11, chip_y + chip_h / 2, 2.4, stroke=0, fill=1)
     pdf.setFont(SANS_BOLD, 7.5)
-    pdf.drawString(chip_x + 19, chip_y + 6.2, "PAGADO")
+    with structure.text("P"):
+        pdf.drawString(chip_x + 19, chip_y + 6.2, "PAGADO")
 
     # Partes: quien emite y quien paga, en dos columnas con un filete de latón.
-    y -= band_h + 34
+    y -= band_h + 28
     column = CONTENT_W / 2
-    for x in (MARGIN, MARGIN + column):
-        pdf.setFillColor(BRASS_LIGHT)
-        pdf.rect(x, y + 10, 14, 1.4, stroke=0, fill=1)
-    _label(pdf, MARGIN, y, "Emitido por")
-    _label(pdf, MARGIN + column, y, "Recibido de")
-    y_left = _text(pdf, MARGIN, y - 17, SELLER_NAME, font=SANS_BOLD, size=10.5)
+    with structure.artifact():
+        for x in (MARGIN, MARGIN + column):
+            pdf.setFillColor(BRASS_LIGHT)
+            pdf.rect(x, y + 10, 14, 1.4, stroke=0, fill=1)
+    with structure.text("H2"):
+        _label(pdf, MARGIN, y, "Emitido por")
+    with structure.text("P"):
+        y_left = _text(pdf, MARGIN, y - 17, SELLER_NAME, font=SANS_BOLD, size=10.5)
     for value in (SELLER_ID, SELLER_TAX, SELLER_ADDRESS, SELLER_EMAIL):
-        y_left = _text(pdf, MARGIN, y_left, value, color=MUTED, size=9)
-    y_right = _text(
-        pdf, MARGIN + column, y - 17, receipt.buyer_name, font=SANS_BOLD, size=10.5, width=230
-    )
+        with structure.text("P"):
+            y_left = _text(pdf, MARGIN, y_left, value, color=MUTED, size=9)
+    with structure.text("H2"):
+        _label(pdf, MARGIN + column, y, "Recibido de")
+    with structure.text("P"):
+        y_right = _text(
+            pdf, MARGIN + column, y - 17, receipt.buyer_name, font=SANS_BOLD, size=10.5, width=230
+        )
     if receipt.buyer_email:
-        y_right = _text(pdf, MARGIN + column, y_right, receipt.buyer_email, color=MUTED, size=9)
-    y_right = _text(
-        pdf,
-        MARGIN + column,
-        y_right,
-        f"Emitido el {_long_day(receipt.issued_at)}",
-        color=MUTED,
-        size=9,
-    )
-    y = min(y_left, y_right) - 22
+        with structure.text("P"):
+            y_right = _text(pdf, MARGIN + column, y_right, receipt.buyer_email, color=MUTED, size=9)
+    with structure.text("P"):
+        y_right = _text(
+            pdf,
+            MARGIN + column,
+            y_right,
+            f"Emitido el {_long_day(receipt.issued_at)}",
+            color=MUTED,
+            size=9,
+        )
+    y = min(y_left, y_right) - 18
 
     # Detalle: encabezado con filete de tinta y una fila por concepto.
     columns = {
@@ -386,43 +455,88 @@ def render(receipt: PaymentReceipt) -> bytes:
         "unit": MARGIN + 400,
         "value": right,
     }
-    _label(pdf, columns["description"], y, "Descripción")
-    _label(pdf, columns["quantity"], y, "Cant.", right=True)
-    _label(pdf, columns["unit"], y, "Valor unitario", right=True)
-    _label(pdf, columns["value"], y, "Valor", right=True)
-    y -= 9
-    _hairline(pdf, y, color=INK, width=1)
-    for description, note, quantity, unit, value in _line_items(receipt):
-        y -= 20
-        _text(pdf, columns["description"], y, description, font=SANS_MEDIUM, size=10, width=280)
-        _text(pdf, columns["description"], y - 14, note, color=MUTED, size=8.5, width=280)
-        _right(pdf, columns["quantity"], y, quantity, font=MONO, size=9.5, color=TEXT)
-        _right(pdf, columns["unit"], y, unit, font=MONO, size=9.5, color=MUTED)
-        _right(pdf, columns["value"], y, value, font=MONO, size=9.5, color=TEXT)
-        y -= 26
-        _hairline(pdf, y + 4)
+    items = list(_line_items(receipt))
+    detail_height = 9 + sum(
+        20
+        + 13.5
+        * (len(_lines(description, SANS_MEDIUM, 10, 280)) + len(_lines(note, SANS, 8.5, 280)))
+        for description, note, _, _, _ in items
+    )
+    reserve(detail_height + 16)
+    with structure.text("H2"):
+        _text(pdf, MARGIN, y, "Detalle del pago", font=SANS_BOLD, size=11, color=INK_DEEP)
+    y -= 16
+    with structure.group("Table"):
+        with structure.group("TR"):
+            for key, label in (
+                ("description", "Descripción"),
+                ("quantity", "Cantidad"),
+                ("unit", "Valor unitario"),
+                ("value", "Valor"),
+            ):
+                with structure.text("TH", scope="Column"):
+                    _label(pdf, columns[key], y, label, right=key != "description")
+        y -= 9
+        with structure.artifact():
+            _hairline(pdf, y, color=INK, width=1)
+        for description, note, quantity, unit, value in items:
+            y -= 20
+            with structure.group("TR"):
+                with structure.text("TD"):
+                    following = _text(
+                        pdf,
+                        columns["description"],
+                        y,
+                        description,
+                        font=SANS_MEDIUM,
+                        size=10,
+                        width=280,
+                    )
+                    following = _text(
+                        pdf,
+                        columns["description"],
+                        following,
+                        note,
+                        color=MUTED,
+                        size=8.5,
+                        width=280,
+                    )
+                for key, text, color in (
+                    ("quantity", quantity, TEXT),
+                    ("unit", unit, MUTED),
+                    ("value", value, TEXT),
+                ):
+                    with structure.text("TD"):
+                        _right(pdf, columns[key], y, text, font=MONO, size=9.5, color=color)
+            y = following
+            with structure.artifact():
+                _hairline(pdf, y + 4)
 
     # Totales, alineados a la derecha como en una factura; el total va sobre tinta.
-    y -= 18
+    reserve(116)
+    y -= 14
     labels_x = right - 236
 
     def total_row(label: str, value: str) -> None:
         nonlocal y
-        _text(pdf, labels_x, y, label, color=MUTED, size=9.5)
-        _right(pdf, right, y, value, font=MONO, size=9.5, color=TEXT)
+        with structure.text("P"):
+            _text(pdf, labels_x, y, label, color=MUTED, size=9.5)
+            _right(pdf, right, y, value, font=MONO, size=9.5, color=TEXT)
         y -= 19
 
     total_row("Subtotal", cop(receipt.amount_cop))
     total_row("IVA", "No aplica")
     total_h = 38
     y -= total_h - 12
-    pdf.setFillColor(INK)
-    pdf.roundRect(labels_x - 14, y, right - labels_x + 14, total_h, 8, stroke=0, fill=1)
-    _text(pdf, labels_x, y + 15, "Total pagado", font=SANS_BOLD, size=10, color=white)
-    _right(pdf, right - 14, y + 13, cop(receipt.amount_cop), font=SERIF, size=16, color=white)
-    pdf.setFont(SANS, 7)
-    pdf.setFillColor(ON_INK_2)
-    pdf.drawString(labels_x, y + 5, "Pesos colombianos")
+    with structure.artifact():
+        pdf.setFillColor(INK)
+        pdf.roundRect(labels_x - 14, y, right - labels_x + 14, total_h, 8, stroke=0, fill=1)
+    with structure.text("P"):
+        _text(pdf, labels_x, y + 15, "Total pagado", font=SANS_BOLD, size=10, color=white)
+        _right(pdf, right - 14, y + 13, cop(receipt.amount_cop), font=SERIF, size=16, color=white)
+        pdf.setFont(SANS, 7)
+        pdf.setFillColor(ON_INK_2)
+        pdf.drawString(labels_x, y + 5, "Pesos colombianos")
     y -= 34
 
     # El pago: medio, transacción y fecha, con un filete de latón a la izquierda.
@@ -432,57 +546,134 @@ def render(receipt: PaymentReceipt) -> bytes:
         ("Fecha del pago", _long_day(receipt.issued_at), SANS),
         ("Referencia", receipt.number, MONO),
     )
-    box_h = 34 + 16 * len(facts)
-    pdf.setFillColor(white)
-    pdf.setStrokeColor(HAIRLINE)
-    pdf.setLineWidth(0.7)
-    pdf.roundRect(MARGIN, y - box_h, CONTENT_W, box_h, 10, stroke=1, fill=1)
-    pdf.setFillColor(BRASS_LIGHT)
-    pdf.rect(MARGIN, y - box_h + 12, 2.4, box_h - 24, stroke=0, fill=1)
+    value_width = CONTENT_W - 190
+    rows = [
+        (label, value, font, len(_lines(value, font, 9, value_width)))
+        for label, value, font in facts
+    ]
+    box_h = 34 + 16 * sum(max(1, line_count) for _, _, _, line_count in rows)
+    reserve(box_h)
+    with structure.artifact():
+        pdf.setFillColor(white)
+        pdf.setStrokeColor(HAIRLINE)
+        pdf.setLineWidth(0.7)
+        pdf.roundRect(MARGIN, y - box_h, CONTENT_W, box_h, 10, stroke=1, fill=1)
+        pdf.setFillColor(BRASS_LIGHT)
+        pdf.rect(MARGIN, y - box_h + 12, 2.4, box_h - 24, stroke=0, fill=1)
     inner = y - 22
-    _label(pdf, MARGIN + 20, inner, "Datos del pago")
+    with structure.text("H2"):
+        _label(pdf, MARGIN + 20, inner, "Datos del pago")
     row = inner - 19
-    for label, value, font in facts:
-        _text(pdf, MARGIN + 20, row, label, color=MUTED, size=9)
-        _text(pdf, MARGIN + 170, row, value, font=font, size=9, width=CONTENT_W - 190)
-        row -= 16
-    y -= box_h + 26
+    for label, value, font, line_count in rows:
+        with structure.text("P"):
+            _text(pdf, MARGIN + 20, row, label, color=MUTED, size=9)
+            _text(pdf, MARGIN + 170, row, value, font=font, size=9, width=value_width)
+        row -= 16 * max(1, line_count)
+    y -= box_h + 22
 
     # Nota legal y contacto.
-    y = _text(pdf, MARGIN, y, NOT_AN_INVOICE, color=MUTED, size=8, width=CONTENT_W, leading=11.5)
-    y -= 5
-    _text(
-        pdf,
-        MARGIN,
-        y,
+    consumer_notice = (
         "Conserve este comprobante. Sus derechos como consumidor están en los términos y "
         "condiciones de aletheia.sbs y ante la Superintendencia de Industria y Comercio "
-        "(www.sic.gov.co).",
-        color=MUTED,
-        size=8,
-        width=CONTENT_W,
-        leading=11.5,
+        "(www.sic.gov.co)."
     )
-
-    # Pie de página: una línea de agradecimiento en serif y los datos de contacto.
-    foot = MARGIN + 6
-    _text(
-        pdf,
-        MARGIN,
-        foot + 30,
-        "Gracias por confiar en ALETHEIA para custodiar su evidencia.",
-        font=SERIF_ITALIC,
-        size=10,
-        color=INK_DEEP,
-        width=CONTENT_W,
+    reserve(
+        5
+        + 11.5
+        * sum(len(_lines(text, SANS, 8, CONTENT_W)) for text in (NOT_AN_INVOICE, consumer_notice))
     )
-    _hairline(pdf, foot + 18)
-    pdf.setFont(SANS, 7.5)
-    pdf.setFillColor(MUTED)
-    pdf.drawString(MARGIN, foot + 4, f"ALETHEIA     {SELLER_SITE}     {SELLER_EMAIL}")
-    pdf.setFont(MONO, 7.5)
-    pdf.drawRightString(right, foot + 4, f"{receipt.number}     Página 1 de 1")
+    with structure.text("P"):
+        y = _text(
+            pdf, MARGIN, y, NOT_AN_INVOICE, color=MUTED, size=8, width=CONTENT_W, leading=11.5
+        )
+    with structure.text("P"):
+        _text(
+            pdf, MARGIN, y - 5, consumer_notice, color=MUTED, size=8, width=CONTENT_W, leading=11.5
+        )
 
+    footer()
     pdf.showPage()
+    structure.finish()
     pdf.save()
     return buffer.getvalue()
+
+
+def render_html(receipt: PaymentReceipt) -> str:
+    """Presenta el comprobante con encabezados y etiquetas de lectura en el navegador."""
+
+    def definitions(rows: Iterable[tuple[str, str]]) -> str:
+        return (
+            "<dl>"
+            + "".join(f"<dt>{escape(label)}</dt><dd>{escape(value)}</dd>" for label, value in rows)
+            + "</dl>"
+        )
+
+    total = cop(receipt.amount_cop)
+    payment_date = _long_day(receipt.issued_at)
+    summary = definitions(
+        (
+            ("Número", receipt.number),
+            ("Estado", "Pagado"),
+            ("Total pagado", total),
+            ("Fecha del pago", payment_date),
+            ("Periodo", f"{_day(receipt.period_start)} al {_day(receipt.period_end)}"),
+        )
+    )
+    seller = "".join(
+        f"<p>{escape(value)}</p>"
+        for value in (SELLER_NAME, SELLER_ID, SELLER_TAX, SELLER_ADDRESS, SELLER_EMAIL)
+    )
+    buyer = f"<p>{escape(receipt.buyer_name)}</p>"
+    if receipt.buyer_email:
+        buyer += f"<p>{escape(receipt.buyer_email)}</p>"
+    items = []
+    for description, note, quantity, unit, value in _line_items(receipt):
+        values = definitions((("Cantidad", quantity), ("Valor unitario", unit), ("Valor", value)))
+        items.append(
+            f"<li><strong>{escape(description)}</strong><p>{escape(note)}</p>{values}</li>"
+        )
+    detail = "".join(items)
+    totals = definitions((("Subtotal", total), ("IVA", "No aplica")))
+    facts = definitions(
+        (
+            ("Medio de pago", method_label(receipt.payment_method)),
+            ("Transacción en Wompi", receipt.gateway_transaction_id),
+            ("Fecha del pago", payment_date),
+            ("Referencia", receipt.number),
+        )
+    )
+    return f"""<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Comprobante de pago {escape(receipt.number)} | ALETHEIA</title>
+<link rel="stylesheet" href="/documento.css">
+</head>
+<body>
+<main>
+<h1>Comprobante de pago</h1>
+{summary}
+<h2>Emitido por</h2>
+{seller}
+<h2>Recibido de</h2>
+{buyer}
+<p>Emitido el {escape(payment_date)}</p>
+<h2>Detalle del pago</h2>
+<ul>{detail}</ul>
+{totals}
+<h2>Datos del pago</h2>
+{facts}
+<p>{escape(NOT_AN_INVOICE)}</p>
+<p>Conserve este comprobante. Consulte sus derechos como consumidor en los
+<a href="/legal/terminos">términos y condiciones de ALETHEIA</a> y ante la
+<a href="https://www.sic.gov.co/">Superintendencia de Industria y Comercio</a>.</p>
+<nav aria-label="Acciones del comprobante">
+<a href="/api/v1/billing/receipts/{receipt.id}/pdf">Descargar este comprobante en PDF</a>
+<a href="/app/facturacion">Volver a facturación</a>
+</nav>
+</main>
+</body>
+</html>
+"""

@@ -257,7 +257,12 @@ export function RecoverTwoFactorPage() {
                 />
               </fieldset>
               <div className={styles.submit}>
-                <Button type="submit" block busy={request.isPending}>
+                <Button
+                  type="submit"
+                  block
+                  busy={request.isPending}
+                  keepFocusWhileBusy
+                >
                   {request.isPending ? "Enviando" : "Enviarme los pasos"}
                 </Button>
               </div>
@@ -333,7 +338,12 @@ export function RecoverTwoFactorPage() {
                 />
               </fieldset>
               <div className={styles.submit}>
-                <Button type="submit" block busy={confirm.isPending}>
+                <Button
+                  type="submit"
+                  block
+                  busy={confirm.isPending}
+                  keepFocusWhileBusy
+                >
                   {confirm.isPending
                     ? "Confirmando"
                     : "Confirmar y empezar la espera"}
@@ -392,6 +402,7 @@ export function RecoverTwoFactorPage() {
                   type="button"
                   block
                   busy={cancel.isPending}
+                  keepFocusWhileBusy
                   onClick={() => {
                     if (cancelToken && !cancel.isPending) {
                       setProblem(null);
@@ -474,7 +485,12 @@ export function RecoverTwoFactorPage() {
                 />
               </fieldset>
               <div className={styles.submit}>
-                <Button type="submit" block busy={complete.isPending}>
+                <Button
+                  type="submit"
+                  block
+                  busy={complete.isPending}
+                  keepFocusWhileBusy
+                >
                   {complete.isPending
                     ? "Terminando"
                     : "Terminar la recuperación"}

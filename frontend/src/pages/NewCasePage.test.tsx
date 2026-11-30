@@ -227,7 +227,7 @@ describe("Abrir un caso (HU-015)", () => {
     expect(preview).not.toHaveTextContent(/certific|valida la prueba/i);
   });
 
-  it("deshabilita el botón mientras se abre el caso", async () => {
+  it("conserva el foco e impide otro envío mientras se abre el caso", async () => {
     let release: (response: Response) => void = () => {};
     serve("owner", {
       "POST /api/v1/cases": () =>
@@ -236,20 +236,21 @@ describe("Abrir un caso (HU-015)", () => {
         }),
     });
     const user = userEvent.setup();
-    await renderRoute("/app/casos/nuevo");
-
-    await user.type(
-      await screen.findByLabelText("Título del caso"),
-      "Sucesión Gómez Pardo",
-    );
+    const { router } = await renderRoute("/app/casos/nuevo");
+    const field = await screen.findByLabelText("Título del caso");
+    await user.type(field, "Sucesión Gómez Pardo");
     const button = screen.getByRole("button", { name: "Abrir el caso" });
     await user.dblClick(button);
 
     const busy = await screen.findByRole("button", {
       name: "Abriendo el caso",
     });
-    expect(busy).toBeDisabled();
-    await user.click(busy);
+    expect(busy).toHaveAttribute("aria-disabled", "true");
+    expect(busy).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(field).toBeDisabled();
+    await user.click(screen.getByRole("link", { name: "Cancelar" }));
+    expect(router.state.location.pathname).toBe("/app/casos/nuevo");
     expect(posts()).toHaveLength(1);
     release(jsonResponse(CREATED, 201));
   });
@@ -274,10 +275,15 @@ describe("Abrir un caso (HU-015)", () => {
     await user.type(title, "Sucesión Gómez Pardo");
     const filing = screen.getByLabelText(/Número de radicación/);
     await user.type(filing, RADICADO);
+    let invalidOnFocus: string | null = null;
+    filing.addEventListener("focus", () => {
+      invalidOnFocus = filing.getAttribute("aria-invalid");
+    });
     await user.click(screen.getByRole("button", { name: "Abrir el caso" }));
 
     await waitFor(() => expect(filing).toHaveFocus());
     expect(filing).toHaveAttribute("aria-invalid", "true");
+    expect(invalidOnFocus).toBe("true");
     expect(filing).toHaveAccessibleDescription(
       expect.stringContaining(
         "Ya hay un caso con este número de radicación en su organización",

@@ -237,6 +237,11 @@ describe("Plan y facturación con usuarios adicionales", () => {
     const list = await screen.findByRole("list", {
       name: "Comprobantes de pago",
     });
+    expect(
+      within(list).getByRole("link", {
+        name: `Ver comprobante ${RECEIPT.number} en el navegador`,
+      }),
+    ).toHaveAttribute("href", `/api/v1/billing/receipts/${RECEIPT.id}/html`);
     await waitFor(() =>
       expect(
         within(list).getByText(

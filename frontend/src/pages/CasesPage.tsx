@@ -20,12 +20,14 @@ import { listCases } from "../api/generated/sdk.gen.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { Select } from "../components/ui/Select.tsx";
 import { Field } from "../components/ui/Field.tsx";
+import { FilterPanel } from "../components/ui/FilterPanel.tsx";
 import { ButtonLink } from "../components/ui/ButtonLink.tsx";
 import { ChainStrip } from "../components/ui/ChainStrip.tsx";
 import { EmptyState } from "../components/ui/EmptyState.tsx";
 import { FilingNumber } from "../components/ui/FilingNumber.tsx";
 import { Notice } from "../components/ui/Notice.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
+import { SearchField } from "../components/ui/SearchField.tsx";
 import { StatusBadge } from "../components/ui/StatusBadge.tsx";
 import { SystemError } from "../components/ui/SystemError.tsx";
 import { useMediaQuery } from "../components/ui/useMediaQuery.ts";
@@ -38,10 +40,10 @@ import { formatRecentActivity } from "../features/cases/dates.ts";
 import { describeEvidenceByType } from "../features/cases/evidenceTypes.ts";
 import { PRACTICE_AREA_LABELS } from "../features/cases/practiceAreas.ts";
 import { canOpenCases } from "../features/cases/roles.ts";
+import { CASE_SEARCH_MAX, caseSearchError } from "../features/cases/search.ts";
 import { VerifyEmailDialog } from "../features/cases/VerifyEmailDialog.tsx";
 import styles from "./CasesPage.module.css";
 import {
-  BuscarIcon,
   CargandoIcon,
   ChevronDerechaIcon,
   MasIcon,
@@ -148,12 +150,6 @@ function loadedMessage(count: number, total: number): string {
     : `Se cargaron ${count} casos más; ${total} en total.`;
 }
 
-function matchMessage(count: number, loaded: number): string {
-  return count === 1
-    ? `1 de ${loaded} casos cargados coincide.`
-    : `${count} de ${loaded} casos cargados coinciden.`;
-}
-
 // Libro de casos (HU-017, maquetas 01 y 04): la franja de la custodia, los segmentos por estado
 // con su conteo, un filtro local y la lista de los casos en los que la persona es miembro,
 // ordenados por su última actividad. Sin casos, la pantalla «Antes del primer caso».
@@ -178,6 +174,12 @@ export function CasesPage() {
   const retentionReview = retentionReviewFromUrl(
     searchParams.get(RETENTION_REVIEW_PARAM),
   );
+  const searchError = caseSearchError(filter);
+  const dateError =
+    status === "closed" && closedFrom && closedTo && closedFrom > closedTo
+      ? "La fecha final debe ser igual o posterior a la inicial."
+      : undefined;
+  const invalidFilters = Boolean(searchError || dateError);
   const [serverSearch, setServerSearch] = useState(normalizedFilter);
   const [loadedNote, setLoadedNote] = useState("");
   const [verifying, setVerifying] = useState(false);
@@ -185,7 +187,6 @@ export function CasesPage() {
   const bookRef = useRef<HTMLDivElement>(null);
   // Casos recién cargados que deben recibir el foco cuando el botón desaparece.
   const pendingFocus = useRef<string[] | null>(null);
-  const filterId = useId();
   const archiveQuery: CaseListQuery =
     status === "closed"
       ? {
@@ -201,6 +202,12 @@ export function CasesPage() {
     search: serverSearch || undefined,
     ...archiveQuery,
   };
+  const criteria = JSON.stringify({ ...listQuery, search: normalizedFilter });
+  const currentCriteria = useRef(criteria);
+
+  useEffect(() => {
+    currentCriteria.current = criteria;
+  }, [criteria]);
 
   // La dirección cambia de inmediato, pero la consulta espera una pausa breve: escribir una
   // palabra no debe disparar una solicitud por cada tecla.
@@ -230,6 +237,7 @@ export function CasesPage() {
   });
 
   const book = useInfiniteQuery({
+    enabled: !invalidFilters,
     queryKey: [
       {
         ...listCasesQueryKey({
@@ -289,52 +297,11 @@ export function CasesPage() {
     />
   );
 
-  if (book.isPending) {
-    return (
-      <div className={styles.screen}>
-        {head}
-        {header()}
-        <p className={styles.loading} role="status">
-          <CargandoIcon
-            className={styles.spinner}
-            size={16}
-            aria-hidden="true"
-          />
-          Cargando sus casos
-        </p>
-      </div>
-    );
-  }
-
-  if (book.isError && !book.data) {
-    const { requestId } = apiProblem(book.error);
-    return (
-      <div className={styles.screen}>
-        {head}
-        {header()}
-        <div className={styles.failure}>
-          <Notice tone="error">
-            <SystemError requestId={requestId} />
-          </Notice>
-          <div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void book.refetch()}
-            >
-              Intentar de nuevo
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const pages = book.data.pages;
-  const totals = pages.at(-1)!.totals;
+  const pages = book.data?.pages ?? [];
+  const totals = pages.at(-1)?.totals;
 
   // Antes del primer caso (maqueta 04).
-  if (totals.open + totals.closed === 0) {
+  if (totals && totals.open + totals.closed === 0) {
     return (
       <div className={styles.screen}>
         {head}
@@ -360,19 +327,33 @@ export function CasesPage() {
 
   const loaded = pages.flatMap((page) => page.items);
   const loadingSegment =
-    book.isPlaceholderData || normalizedFilter !== serverSearch;
-  const visible = loaded;
-  const archiveFiltering =
-    status === "closed" &&
-    Boolean(
-      closedFrom ||
-      closedTo ||
-      retentionBasis ||
-      legalHold !== undefined ||
-      retentionReview,
-    );
-  const filtering = normalizedFilter.length > 0 || archiveFiltering;
+    !invalidFilters &&
+    (book.isPending ||
+      book.isPlaceholderData ||
+      normalizedFilter !== serverSearch);
+  const loadError = book.isError && !book.data;
+  const archiveFilterCount = Object.values(archiveQuery).filter(
+    (value) => value !== undefined,
+  ).length;
+  const filtering = normalizedFilter.length > 0 || archiveFilterCount > 0;
   const caption = CAPTIONS[status];
+  const resultMessage = invalidFilters
+    ? (dateError ?? "Revise los datos de búsqueda")
+    : loadingSegment
+      ? filtering
+        ? "Buscando casos"
+        : "Cargando sus casos"
+      : loadedNote ||
+        (filtering && !loadError
+          ? loaded.length === 0
+            ? "Sin coincidencias"
+            : casesCount(loaded.length) +
+              (book.hasNextPage
+                ? loaded.length === 1
+                  ? " cargado"
+                  : " cargados"
+                : "")
+          : "");
 
   function setArchiveFilter(name: string, value: string) {
     setSearchParams(
@@ -387,13 +368,25 @@ export function CasesPage() {
     setLoadedNote("");
   }
 
-  async function loadMore() {
-    const result = await book.fetchNextPage();
+  async function loadMore(trigger: HTMLButtonElement) {
+    const moveFocus = document.activeElement === trigger;
+    const result = await book.fetchNextPage({ cancelRefetch: false });
     const pages = result.data?.pages;
     const page = pages?.at(-1);
-    if (result.isError || !pages || !page) return;
+    if (
+      currentCriteria.current !== criteria ||
+      result.isError ||
+      !pages ||
+      !page
+    )
+      return;
     const total = pages.reduce((sum, current) => sum + current.items.length, 0);
-    if (!result.hasNextPage) {
+    if (
+      !result.hasNextPage &&
+      moveFocus &&
+      (document.activeElement === trigger ||
+        document.activeElement === document.body)
+    ) {
       pendingFocus.current = page.items.map((item) => item.id);
     }
     setLoadedNote(loadedMessage(page.items.length, total));
@@ -404,16 +397,15 @@ export function CasesPage() {
       {head}
       {header(mayOpen ? openCase("Abrir un caso") : undefined)}
 
-      <CustodyStrip totals={totals} />
-
-      {status === "closed" && (
-        <p className={styles.archiveNote}>
-          Los casos cerrados permanecen cifrados y consultables con su cadena de
-          custodia. Cerrarlos no elimina archivos ni eventos.
-        </p>
-      )}
-
       <div className={styles.tools}>
+        <SearchField
+          label="Buscar casos"
+          help="Título, radicado, referencia, despacho, archivo o huella SHA-256"
+          value={filter}
+          maxLength={CASE_SEARCH_MAX}
+          error={searchError}
+          onChange={(value) => setArchiveFilter(SEARCH_PARAM, value)}
+        />
         <div
           className={styles.segments}
           role="radiogroup"
@@ -447,48 +439,18 @@ export function CasesPage() {
               />
               <span>{segment.label}</span>
               {/* El número se ve; el lector de pantalla oye «Abiertos, 3 casos». */}
-              <span className={styles.segmentCount} aria-hidden="true">
-                {segment.count(totals)}
-              </span>
-              <span className="visually-hidden">
-                {`, ${casesCount(segment.count(totals))}`}
-              </span>
+              {totals && (
+                <>
+                  <span className={styles.segmentCount} aria-hidden="true">
+                    {segment.count(totals)}
+                  </span>
+                  <span className="visually-hidden">
+                    {`, ${casesCount(segment.count(totals))}`}
+                  </span>
+                </>
+              )}
             </label>
           ))}
-        </div>
-
-        <div className={styles.filter}>
-          <label htmlFor={filterId} className="visually-hidden">
-            Filtrar los casos cargados por título, radicado o despacho
-          </label>
-          <BuscarIcon
-            className={styles.filterIcon}
-            size={16}
-            aria-hidden="true"
-          />
-          <input
-            id={filterId}
-            type="search"
-            className={styles.filterInput}
-            placeholder="Título, radicado o despacho"
-            autoComplete="off"
-            spellCheck={false}
-            value={filter}
-            onChange={(event) => {
-              const value = event.target.value;
-              setSearchParams(
-                (current) => {
-                  const next = new URLSearchParams(current);
-                  if (value) next.set(SEARCH_PARAM, value);
-                  else next.delete(SEARCH_PARAM);
-                  return next;
-                },
-                { replace: true },
-              );
-              // Al escribir solo cambia el número de coincidencias: la carga ya se anunció.
-              setLoadedNote("");
-            }}
-          />
         </div>
 
         <p className={styles.order}>
@@ -497,99 +459,151 @@ export function CasesPage() {
       </div>
 
       {status === "closed" && (
-        <fieldset className={styles.archiveFilters}>
-          <legend>Filtrar archivo histórico</legend>
-          <Field
-            label="Cierre desde"
-            type="date"
-            value={closedFrom}
-            max={closedTo || undefined}
-            onChange={(event) =>
-              setArchiveFilter(CLOSED_FROM_PARAM, event.target.value)
-            }
-          />
-          <Field
-            label="Cierre hasta"
-            type="date"
-            value={closedTo}
-            min={closedFrom || undefined}
-            onChange={(event) =>
-              setArchiveFilter(CLOSED_TO_PARAM, event.target.value)
-            }
-          />
-          <Select
-            label="Fundamento"
-            value={retentionBasis ?? ""}
-            onChange={(event) =>
-              setArchiveFilter(RETENTION_BASIS_PARAM, event.target.value)
-            }
-            options={[
-              { value: "", label: "Todos" },
-              ...RETENTION_BASES.map((basis) => ({
-                value: basis,
-                label: RETENTION_BASIS_LABELS[basis],
-              })),
-            ]}
-          />
-          <Select
-            label="Bloqueo jurídico"
-            value={legalHoldValue ?? ""}
-            onChange={(event) =>
-              setArchiveFilter(LEGAL_HOLD_PARAM, event.target.value)
-            }
-            options={[
-              { value: "", label: "Todos" },
-              { value: "si", label: "Con bloqueo" },
-              { value: "no", label: "Sin bloqueo" },
-            ]}
-          />
-          <Select
-            label="Revisión de conservación"
-            value={retentionReview ?? ""}
-            onChange={(event) =>
-              setArchiveFilter(RETENTION_REVIEW_PARAM, event.target.value)
-            }
-            options={[
-              { value: "", label: "Todas" },
-              { value: "upcoming", label: "Conservación vigente" },
-              { value: "due", label: "Requiere revisión" },
-            ]}
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!archiveFiltering}
-            onClick={() => {
-              setSearchParams(
-                (current) => {
-                  const next = new URLSearchParams(current);
-                  ARCHIVE_PARAMS.forEach((parameter) => next.delete(parameter));
-                  return next;
-                },
-                { replace: true },
-              );
-              setLoadedNote("");
-            }}
-          >
-            Limpiar filtros
-          </Button>
-        </fieldset>
+        <p className={styles.archiveNote}>
+          Los casos cerrados permanecen cifrados y consultables con su cadena de
+          custodia. Cerrarlos no elimina archivos ni eventos.
+        </p>
       )}
+
+      {status === "closed" && (
+        <FilterPanel
+          label="Filtros del archivo"
+          active={archiveFilterCount}
+          collapsibleOnDesktop
+        >
+          <fieldset className={styles.archiveFilters}>
+            <legend className="visually-hidden">
+              Criterios del archivo histórico
+            </legend>
+            <Field
+              label="Cierre desde"
+              type="date"
+              value={closedFrom}
+              max={closedTo || undefined}
+              onChange={(event) =>
+                setArchiveFilter(CLOSED_FROM_PARAM, event.target.value)
+              }
+            />
+            <Field
+              label="Cierre hasta"
+              type="date"
+              value={closedTo}
+              error={dateError}
+              min={closedFrom || undefined}
+              onChange={(event) =>
+                setArchiveFilter(CLOSED_TO_PARAM, event.target.value)
+              }
+            />
+            <Select
+              label="Fundamento"
+              value={retentionBasis ?? ""}
+              onChange={(event) =>
+                setArchiveFilter(RETENTION_BASIS_PARAM, event.target.value)
+              }
+              options={[
+                { value: "", label: "Todos" },
+                ...RETENTION_BASES.map((basis) => ({
+                  value: basis,
+                  label: RETENTION_BASIS_LABELS[basis],
+                })),
+              ]}
+            />
+            <Select
+              label="Bloqueo jurídico"
+              value={legalHoldValue ?? ""}
+              onChange={(event) =>
+                setArchiveFilter(LEGAL_HOLD_PARAM, event.target.value)
+              }
+              options={[
+                { value: "", label: "Todos" },
+                { value: "si", label: "Con bloqueo" },
+                { value: "no", label: "Sin bloqueo" },
+              ]}
+            />
+            <Select
+              label="Revisión de conservación"
+              value={retentionReview ?? ""}
+              onChange={(event) =>
+                setArchiveFilter(RETENTION_REVIEW_PARAM, event.target.value)
+              }
+              options={[
+                { value: "", label: "Todas" },
+                { value: "upcoming", label: "Conservación vigente" },
+                { value: "due", label: "Requiere revisión" },
+              ]}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              aria-disabled={archiveFilterCount === 0}
+              onClick={() => {
+                setSearchParams(
+                  (current) => {
+                    const next = new URLSearchParams(current);
+                    ARCHIVE_PARAMS.forEach((parameter) =>
+                      next.delete(parameter),
+                    );
+                    return next;
+                  },
+                  { replace: true },
+                );
+                setLoadedNote("");
+              }}
+            >
+              Limpiar filtros
+            </Button>
+          </fieldset>
+        </FilterPanel>
+      )}
+
+      <p
+        className={resultMessage ? styles.loading : "visually-hidden"}
+        role="status"
+      >
+        {loadingSegment && (
+          <CargandoIcon
+            className={styles.spinner}
+            size={16}
+            aria-hidden="true"
+          />
+        )}
+        {resultMessage}
+      </p>
 
       <div
         ref={bookRef}
         className={styles.book}
+        role="region"
+        aria-label="Resultados de casos"
+        tabIndex={-1}
         aria-busy={loadingSegment || undefined}
       >
-        {loadingSegment ? (
-          <p className={styles.loading} role="status">
-            <CargandoIcon
-              className={styles.spinner}
-              size={16}
-              aria-hidden="true"
-            />
-            Cargando sus casos
-          </p>
+        {loadingSegment || invalidFilters ? null : loadError ? (
+          <div className={styles.failure}>
+            <Notice tone="error">
+              <p>No pudimos consultar los casos.</p>
+              <SystemError requestId={apiProblem(book.error).requestId} />
+            </Notice>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={(event) => {
+                const trigger = event.currentTarget;
+                void book.refetch().then((result) => {
+                  if (
+                    result.isSuccess &&
+                    currentCriteria.current === criteria &&
+                    (document.activeElement === trigger ||
+                      document.activeElement === document.body)
+                  ) {
+                    bookRef.current?.focus();
+                  }
+                });
+              }}
+            >
+              Intentar de nuevo
+            </Button>
+          </div>
         ) : filtering && loaded.length === 0 ? (
           <p className={styles.none} tabIndex={-1} data-book-focus="">
             {normalizedFilter
@@ -600,26 +614,18 @@ export function CasesPage() {
           <p className={styles.none}>{NONE_IN_SEGMENT[status]}</p>
         ) : cards ? (
           <CaseCards
-            items={visible}
+            items={loaded}
             caption={caption}
             showRetention={status === "closed"}
           />
         ) : (
           <CaseTable
-            items={visible}
+            items={loaded}
             caption={caption}
             showRetention={status === "closed"}
           />
         )}
       </div>
-
-      <p className="visually-hidden" role="status">
-        {filtering && !loadingSegment
-          ? [loadedNote, matchMessage(visible.length, loaded.length)]
-              .filter(Boolean)
-              .join(" ")
-          : loadedNote}
-      </p>
 
       {book.isFetchNextPageError && (
         <Notice tone="error">
@@ -627,19 +633,21 @@ export function CasesPage() {
         </Notice>
       )}
 
-      {book.hasNextPage && !loadingSegment && (
+      {book.hasNextPage && !loadingSegment && !invalidFilters && (
         <div className={styles.more}>
           <Button
             variant="secondary"
             size="sm"
             busy={book.isFetchingNextPage}
-            onClick={() => void loadMore()}
+            keepFocusWhileBusy
+            onClick={(event) => void loadMore(event.currentTarget)}
           >
             Cargar más casos
           </Button>
         </div>
       )}
 
+      {totals && <CustodyStrip totals={totals} />}
       {dialog}
     </div>
   );

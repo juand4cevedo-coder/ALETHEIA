@@ -17,7 +17,7 @@ from app.services.export_manifest import (
     EvidenceFile,
     build_manifest,
 )
-from app.services.export_report import render_report
+from app.services.export_report import render_report, render_report_html
 
 
 class PackageIntegrityError(Exception):
@@ -109,6 +109,7 @@ def build_package(
     )
     if report_pdf is None:
         report_pdf = render_report(manifest)
+    report_html = render_report_html(manifest)
 
     with zipfile.ZipFile(target, mode="w", allowZip64=True) as archive:
         for entry in files:
@@ -131,5 +132,6 @@ def build_package(
         if anchor_token is not None:
             archive.writestr(_entry("custody/head.tsr"), anchor_token)
         archive.writestr(_entry("report.pdf"), report_pdf)
+        archive.writestr(_entry("report.html"), report_html)
         archive.writestr(_entry("manifest.json"), manifest.content)
     return manifest

@@ -36,10 +36,6 @@
   line-height: 1.02;
 }
 
-.title:focus {
-  outline: none;
-}
-
 .lead {
   color: var(--text-2);
   font-size: var(--font-size-ui);
@@ -123,10 +119,6 @@
   line-height: var(--line-height-ui);
 }
 
-.alert:focus {
-  outline: none;
-}
-
 /* Enlace para recuperar la contraseña, alineado a la derecha bajo su campo. */
 .forgot {
   justify-self: end;
@@ -164,10 +156,6 @@
   font-weight: 500;
   letter-spacing: var(--tracking-subtitle);
   line-height: var(--line-height-subtitle);
-}
-
-.noticeTitle:focus {
-  outline: none;
 }
 
 .notice p {

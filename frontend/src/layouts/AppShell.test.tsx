@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LEGAL_VERSION } from "../config/legal.ts";
-import { seriousAxeViolations } from "../test/axe.ts";
+import { allAxeViolations, seriousAxeViolations } from "../test/axe.ts";
 import { jsonResponse, renderRoute } from "../test/render.tsx";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -187,7 +187,7 @@ describe("Espacio de trabajo protegido (API-014)", () => {
     expect(
       screen.getByRole("heading", { name: "Verifique su correo" }),
     ).toBeInTheDocument();
-    expect(await seriousAxeViolations(container)).toEqual([]);
+    expect(await allAxeViolations(container)).toEqual([]);
   });
 
   it("pide el enlace nuevo al correo de la sesión, sin volver a preguntarlo", async () => {
@@ -214,9 +214,13 @@ describe("Espacio de trabajo protegido (API-014)", () => {
       within(notice).getByRole("button", { name: "Enviarme un enlace nuevo" }),
     );
 
-    expect(await within(notice).findByRole("status")).toHaveTextContent(
+    const confirmation = await within(notice).findByText(
+      /Le enviamos un enlace nuevo a/,
+    );
+    expect(confirmation).toHaveTextContent(
       `Le enviamos un enlace nuevo a ${ME.email}.`,
     );
+    expect(confirmation).toHaveFocus();
     const resend = fetchMock.mock.calls
       .map(([input]) => input as Request)
       .find((request) => request.url.endsWith("/verify-email/resend"))!;

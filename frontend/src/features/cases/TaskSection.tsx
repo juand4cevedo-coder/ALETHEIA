@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { CaseMemberOut, CaseTaskOut } from "../../api/generated";
 import {
@@ -19,11 +19,13 @@ import { Button } from "../../components/ui/Button.tsx";
 import { Dialog } from "../../components/ui/Dialog.tsx";
 import { Field } from "../../components/ui/Field.tsx";
 import { Notice } from "../../components/ui/Notice.tsx";
+import { SearchField } from "../../components/ui/SearchField.tsx";
 import { Select } from "../../components/ui/Select.tsx";
 import { StatusBadge } from "../../components/ui/StatusBadge.tsx";
 import { apiProblem } from "../auth/apiProblem.ts";
 import { formatColombiaTime } from "./dates.ts";
-import { DUE_SHORTCUTS, dueInDays } from "./dueShortcuts.ts";
+import { colombiaDeadline, DUE_SHORTCUTS, dueInDays } from "./dueShortcuts.ts";
+import { CASE_SEARCH_MAX, caseSearchError } from "./search.ts";
 import styles from "./TaskSection.module.css";
 
 type TaskStatus = CaseTaskOut["status"];
@@ -70,7 +72,7 @@ export function TaskSection({
   const [serverSearch, setServerSearch] = useState("");
   const [status, setStatus] = useState<TaskStatus | "">("");
   const [assignee, setAssignee] = useState("");
-  const searchId = useId();
+  const searchError = caseSearchError(search);
   const query = {
     status: status || undefined,
     assigned_to: assignee || undefined,
@@ -78,6 +80,7 @@ export function TaskSection({
     limit: 25,
   };
   const listing = useInfiniteQuery({
+    enabled: !searchError,
     ...listCaseTasksInfiniteOptions({
       path: { case_id: caseId },
       query,
@@ -86,6 +89,8 @@ export function TaskSection({
     getNextPageParam: (lastPage) => lastPage.next_cursor,
   });
   const tasks = listing.data?.pages.flatMap((page) => page.items) ?? [];
+  const waiting =
+    !searchError && (search.trim() !== serverSearch || listing.isPending);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setServerSearch(search.trim()), 300);
@@ -111,16 +116,14 @@ export function TaskSection({
       </div>
 
       <div className={styles.filters} aria-label="Filtros de tareas">
-        <div className={styles.search}>
-          <label htmlFor={searchId}>Buscar tarea</label>
-          <input
-            id={searchId}
-            type="search"
-            value={search}
-            placeholder="Título de la tarea"
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
+        <SearchField
+          label="Buscar tarea"
+          help="Por título"
+          value={search}
+          onChange={setSearch}
+          maxLength={CASE_SEARCH_MAX}
+          error={searchError}
+        />
         <Select
           label="Estado"
           value={status}
@@ -144,8 +147,10 @@ export function TaskSection({
         />
       </div>
 
-      {listing.isPending && <p role="status">Cargando tareas</p>}
-      {listing.isError && (
+      <p role="status" className={waiting ? styles.empty : "visually-hidden"}>
+        {waiting ? (search.trim() ? "Buscando tareas" : "Cargando tareas") : ""}
+      </p>
+      {!waiting && !searchError && listing.isError && (
         <Notice tone="error">
           <p>No pudimos consultar las tareas de este caso.</p>
           <Button
@@ -157,14 +162,14 @@ export function TaskSection({
           </Button>
         </Notice>
       )}
-      {listing.isSuccess && tasks.length === 0 && (
+      {!waiting && !searchError && listing.isSuccess && tasks.length === 0 && (
         <p className={styles.empty}>
           {search || status || assignee
             ? "Ninguna tarea coincide con estos filtros."
             : "Este caso todavía no tiene tareas asignadas."}
         </p>
       )}
-      {tasks.length > 0 && (
+      {!waiting && !searchError && tasks.length > 0 && (
         <ol className={styles.list} aria-label="Tareas del caso">
           {tasks.map((task) => (
             <TaskCard
@@ -178,12 +183,13 @@ export function TaskSection({
           ))}
         </ol>
       )}
-      {listing.hasNextPage && (
+      {!waiting && !searchError && listing.hasNextPage && (
         <Button
           variant="secondary"
           size="sm"
           busy={listing.isFetchingNextPage}
-          onClick={() => void listing.fetchNextPage()}
+          keepFocusWhileBusy
+          onClick={() => void listing.fetchNextPage({ cancelRefetch: false })}
         >
           Cargar más tareas
         </Button>
@@ -323,6 +329,9 @@ function CreateTask({
   });
   const titleError =
     title.length > 160 ? "Use máximo 160 caracteres." : undefined;
+  const deadline = dueAt ? colombiaDeadline(dueAt) : null;
+  const dueError =
+    dueAt && !deadline ? "Ingrese una fecha y hora válidas." : undefined;
 
   return (
     <>
@@ -346,7 +355,9 @@ function CreateTask({
             <Button
               size="sm"
               busy={mutation.isPending}
-              disabled={!title.trim() || !assignedTo || Boolean(titleError)}
+              disabled={
+                !title.trim() || !assignedTo || Boolean(titleError || dueError)
+              }
               onClick={() =>
                 mutation.mutate({
                   path: { case_id: caseId },
@@ -355,7 +366,7 @@ function CreateTask({
                     description: description.trim() || null,
                     priority,
                     assigned_to: assignedTo,
-                    due_at: dueAt ? new Date(dueAt).toISOString() : null,
+                    due_at: deadline,
                   },
                 })
               }
@@ -406,7 +417,8 @@ function CreateTask({
             type="datetime-local"
             value={dueAt}
             onChange={(event) => setDueAt(event.target.value)}
-            help="Opcional. Se guarda en hora de Colombia."
+            help="Opcional. Ingrese la fecha y hora de Colombia."
+            error={dueError}
           />
           <div
             className={styles.shortcuts}

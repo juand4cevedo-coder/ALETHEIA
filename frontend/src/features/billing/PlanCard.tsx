@@ -49,7 +49,7 @@ export function PlanCard({
 
   return (
     <article
-      className={styles.card}
+      className={recommended ? `${styles.card} on-ink` : styles.card}
       data-reveal
       data-recommended={recommended || undefined}
       aria-labelledby={headingId}

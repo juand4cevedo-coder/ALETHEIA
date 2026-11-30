@@ -1,0 +1,56 @@
+html {
+  background: #fff;
+  color: #14241d;
+  color-scheme: light dark;
+}
+
+body {
+  max-width: 68ch;
+  margin: 2rem auto;
+  padding-inline: 1rem;
+  font:
+    1rem / 1.65 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+dt {
+  font-weight: 700;
+}
+
+dd {
+  margin: 0 0 0.75rem;
+}
+
+a {
+  color: #084a3b;
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    background: #14241d;
+    color: #f1f7f3;
+  }
+
+  a {
+    color: #a6eccf;
+  }
+}

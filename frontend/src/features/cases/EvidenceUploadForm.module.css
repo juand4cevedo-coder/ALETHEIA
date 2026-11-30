@@ -30,6 +30,10 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+.form button[type="submit"][aria-disabled="true"] {
+  cursor: progress;
+}
+
 .hash {
   display: block;
   overflow-wrap: anywhere;

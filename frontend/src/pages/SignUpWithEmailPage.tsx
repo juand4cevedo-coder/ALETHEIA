@@ -83,8 +83,8 @@ export function SignUpWithEmailPage() {
   const captcha = useCaptcha();
   const register = useMutation({
     ...registerAccountMutation(),
-    onSuccess: () => {
-      setSentTo(values.email.trim());
+    onSuccess: (_, variables) => {
+      setSentTo(variables.body.email);
       // La contraseña no se queda en la memoria de la página una vez enviada.
       setValues(EMPTY);
     },
@@ -125,7 +125,7 @@ export function SignUpWithEmailPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (register.isPending) return;
+    if (register.isPending || captcha.waiting) return;
     setSubmitted(true);
     setProblem(null);
     const found = validateSignUp(values);
@@ -275,6 +275,7 @@ export function SignUpWithEmailPage() {
                 type="submit"
                 block
                 busy={register.isPending || captcha.waiting}
+                keepFocusWhileBusy
               >
                 {register.isPending ? "Creando la cuenta" : "Crear la cuenta"}
               </Button>

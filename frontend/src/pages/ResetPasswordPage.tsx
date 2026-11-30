@@ -163,7 +163,12 @@ export function ResetPasswordPage() {
               </fieldset>
 
               <div className={styles.submit}>
-                <Button type="submit" block busy={reset.isPending}>
+                <Button
+                  type="submit"
+                  block
+                  busy={reset.isPending}
+                  keepFocusWhileBusy
+                >
                   {reset.isPending
                     ? "Guardando la contraseña"
                     : "Guardar la contraseña"}

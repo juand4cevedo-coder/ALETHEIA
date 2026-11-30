@@ -328,6 +328,18 @@ def complete_sign_in(
         )
     ):
         raise InvalidChallengeError
+    # La recuperación puede desactivar el factor mientras este desafío espera. El candado
+    # precede a las filas del factor y de la recuperación en ambos caminos.
+    lock_second_factor(session, user.id)
+    session.refresh(user)
+    if user.status != "active" or not state_matches(
+        settings.signing_key(),
+        LinkPurpose.TWO_FACTOR_CHALLENGE,
+        claims,
+        str(user.security_stamp),
+    ):
+        session.rollback()
+        raise InvalidChallengeError
     verify(session, settings, user.id, code, client_ip=client_ip, user_agent=user_agent)
     # Si la persona encontró su teléfono, una recuperación pendiente ya no hace falta.
     two_factor_recovery.cancel_open_for(session, user.id)

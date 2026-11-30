@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import {
   listCasesQueryKey,
@@ -8,11 +8,13 @@ import {
 } from "../../api/generated/@tanstack/react-query.gen.ts";
 import { sessionUpload } from "../../api/sessionFetch.ts";
 import { Button } from "../../components/ui/Button.tsx";
+import { ButtonLink } from "../../components/ui/ButtonLink.tsx";
 import { Field } from "../../components/ui/Field.tsx";
 import { FileDropzone } from "../../components/ui/FileDropzone.tsx";
 import fieldStyles from "../../components/ui/Field.module.css";
 import { Notice } from "../../components/ui/Notice.tsx";
 import { Select } from "../../components/ui/Select.tsx";
+import { ROUTES } from "../../config/routes.ts";
 import styles from "./EvidenceUploadForm.module.css";
 
 type Result = {
@@ -36,33 +38,49 @@ const TYPE_OPTIONS = TYPES.map(([value, label]) => ({ value, label }));
 export function EvidenceUploadForm({ caseId }: { caseId: string }) {
   const queryClient = useQueryClient();
   const form = useRef<HTMLFormElement>(null);
+  const submitButton = useRef<HTMLButtonElement>(null);
+  const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [fileError, setFileError] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [progress, setProgress] = useState<{
     loaded: number;
     total: number;
   } | null>(null);
   const fileId = useId();
+  const fileLabelId = useId();
   const fileHelpId = useId();
+  const fileErrorId = useId();
+
+  useEffect(() => {
+    if (!fileError) return;
+    form.current
+      ?.querySelector<HTMLInputElement>('input[type="file"]')
+      ?.focus();
+  }, [fileError]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
-    setBusy(true);
+    if (submitting.current) return;
     setError("");
     setResult(null);
+    const fields = event.currentTarget.elements;
+    const type = fields.namedItem("tipo") as HTMLSelectElement | null;
+    const origin = fields.namedItem("origen") as HTMLInputElement | null;
+    const fileInput = fields.namedItem("archivo") as HTMLInputElement | null;
+    const file = fileInput?.files?.[0];
+    if (!type || !origin || !file || file.size === 0) {
+      if (fileError) fileInput?.focus();
+      setFileError(true);
+      return;
+    }
+    setFileError(false);
+    submitting.current = true;
+    submitButton.current?.focus();
+    setBusy(true);
     setProgress(null);
     try {
-      const fields = event.currentTarget.elements;
-      const type = fields.namedItem("tipo") as HTMLSelectElement | null;
-      const origin = fields.namedItem("origen") as HTMLInputElement | null;
-      const fileInput = fields.namedItem("archivo") as HTMLInputElement | null;
-      const file = fileInput?.files?.[0];
-      if (!type || !origin || !file || file.size === 0) {
-        setError("Seleccione un archivo con contenido.");
-        return;
-      }
       const body = new FormData();
       body.append("tipo", type.value);
       body.append("origen", origin.value);
@@ -110,6 +128,7 @@ export function EvidenceUploadForm({ caseId }: { caseId: string }) {
         "Se interrumpió la carga. Compruebe su conexión e inténtelo de nuevo.",
       );
     } finally {
+      submitting.current = false;
       setBusy(false);
       setProgress(null);
     }
@@ -117,8 +136,15 @@ export function EvidenceUploadForm({ caseId }: { caseId: string }) {
 
   const percent =
     progress && progress.total > 0
-      ? Math.round((progress.loaded / progress.total) * 100)
+      ? Math.min(100, Math.round((progress.loaded / progress.total) * 100))
       : null;
+  const announcement = result
+    ? "Archivo conservado. La huella SHA-256 está disponible debajo del formulario."
+    : busy
+      ? percent === 100
+        ? "Archivo enviado. Esperando confirmación."
+        : "Subiendo el archivo."
+      : "";
 
   return (
     <section className={styles.box} aria-labelledby="evidence-upload-title">
@@ -126,6 +152,9 @@ export function EvidenceUploadForm({ caseId }: { caseId: string }) {
       <p>
         Indique qué recibe y de dónde proviene. El origen queda registrado como
         su declaración.
+      </p>
+      <p className="visually-hidden" role="status">
+        {announcement}
       </p>
       <form
         ref={form}
@@ -149,44 +178,68 @@ export function EvidenceUploadForm({ caseId }: { caseId: string }) {
           help="Por ejemplo: entregado por el cliente."
         />
         <div className={fieldStyles.field}>
-          <label htmlFor={fileId} className={fieldStyles.label}>
+          <label
+            htmlFor={fileId}
+            id={fileLabelId}
+            className={fieldStyles.label}
+          >
             Archivo
           </label>
           <FileDropzone
             id={fileId}
             name="archivo"
+            labelledBy={fileLabelId}
             required
             disabled={busy}
-            describedBy={fileHelpId}
+            describedBy={
+              fileError ? `${fileHelpId} ${fileErrorId}` : fileHelpId
+            }
+            invalid={fileError}
+            onFileChange={() => setFileError(false)}
             progress={percent}
           />
           <p id={fileHelpId} className={fieldStyles.help}>
             Cualquier tipo de archivo, hasta el límite de su plan.
           </p>
+          {fileError && (
+            <p id={fileErrorId} className={fieldStyles.error}>
+              Seleccione un archivo con contenido.
+            </p>
+          )}
         </div>
-        <Button type="submit" busy={busy}>
+        <Button ref={submitButton} type="submit" busy={busy} keepFocusWhileBusy>
           {busy ? "Conservando archivo" : "Conservar evidencia"}
         </Button>
         {percent !== null && (
-          <p role="status">Subiendo el archivo: {percent} %</p>
+          <p aria-hidden="true">
+            {percent === 100
+              ? "Esperando confirmación"
+              : `Subiendo el archivo: ${percent} %`}
+          </p>
         )}
       </form>
       {error && (
         <Notice tone="error">
-          <p role="alert">{error}</p>
+          <p>{error}</p>
         </Notice>
       )}
       {result && (
-        <Notice tone="success">
-          <p role="status">Archivo conservado. La huella SHA-256 es:</p>
+        <Notice tone="success" announce={false}>
+          <p>Archivo conservado. La huella SHA-256 es:</p>
           <code className={styles.hash} translate="no">
             {result.sha256}
           </code>
           <p>
             Si alguien cambia un solo dato del archivo, la huella deja de
-            coincidir. El sello de tiempo de la autoridad certificadora llega en
-            unos minutos y lo verá en la lista.
+            coincidir. Consulte el estado del sello de tiempo en el detalle.
           </p>
+          <ButtonLink
+            to={ROUTES.evidenceDetail(caseId, result.id)}
+            variant="secondary"
+            size="sm"
+          >
+            Ver evidencia conservada
+          </ButtonLink>
         </Notice>
       )}
     </section>

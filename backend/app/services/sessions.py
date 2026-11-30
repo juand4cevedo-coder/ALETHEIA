@@ -39,6 +39,7 @@ from app.core.tokens import (
     opaque_token_hash,
     read_access_token,
 )
+from app.db.locks import lock_second_factor
 from app.db.tenancy import TenantContext, set_tenant
 from app.models import AuditLog, Membership, Organization, RefreshToken, User, UserTwoFactor
 from app.repositories import accounts as accounts_repository
@@ -178,6 +179,14 @@ def sign_in(
     if user is None or not password_matches:
         _record_failure(session, user, email, client_ip=client_ip, user_agent=user_agent)
         raise InvalidCredentialsError
+    # La activación del factor y los cambios de contraseña se coordinan con el ingreso.
+    lock_second_factor(session, user.id)
+    session.refresh(user)
+    if password_hash != user.password_hash:
+        password_hash = user.password_hash
+        if not check_password(password_hash, password):
+            _record_failure(session, user, email, client_ip=client_ip, user_agent=user_agent)
+            raise InvalidCredentialsError
     if user.status != "active":
         # Quien llega aquí ya demostró la contraseña: decirle que la cuenta está bloqueada no
         # revela nada a un extraño.
@@ -191,8 +200,9 @@ def sign_in(
     rate_limit.clear(session, rate_limit.LOGIN_ACCOUNT, email)
     if has_second_factor(session, user.id):
         # La contraseña quedó comprobada: se guarda el nuevo hash y se pide el segundo paso.
+        challenge = second_factor_challenge(settings, user)
         session.commit()
-        raise SecondFactorRequiredError(second_factor_challenge(settings, user))
+        raise SecondFactorRequiredError(challenge)
     membership = _enter_organization(session, user.id)
     organization_id = membership.organization_id if membership is not None else None
 

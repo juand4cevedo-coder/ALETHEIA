@@ -56,6 +56,7 @@
 
 .body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   padding: var(--space-6);
   color: var(--text-2);
@@ -90,9 +91,8 @@
   margin-top: var(--space-3);
 }
 
-/* En el celular el diálogo es una hoja anclada abajo: ocupa todo el ancho, deja ver la
-   página velada por encima, lleva el asa de arrastre de las hojas del sistema y respeta la
-   zona segura del borde inferior. Los botones van a todo el ancho. */
+/* En el celular el diálogo se ancla al borde inferior y respeta la zona segura. Los botones
+   ocupan todo el ancho y conservan el orden del teclado. */
 @media (max-width: 560px) {
   .dialog {
     width: 100%;
@@ -127,19 +127,8 @@
       calc(var(--space-6) + env(safe-area-inset-bottom));
   }
 
-  .body::before {
-    content: "";
-    justify-self: center;
-    width: 40px;
-    height: 4px;
-    margin-top: calc(-1 * var(--space-3));
-    margin-bottom: var(--space-2);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--text) 18%, transparent);
-  }
-
   .actions {
-    flex-direction: column-reverse;
+    flex-direction: column;
   }
 
   .actions > * {
@@ -150,7 +139,7 @@
 @media (prefers-reduced-motion: reduce) {
   .dialog,
   .dialog::backdrop {
-    transition-duration: 1ms;
+    transition-property: none;
   }
 
   .dialog {

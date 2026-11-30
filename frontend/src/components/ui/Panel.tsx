@@ -1,10 +1,11 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { useId } from "react";
 
 import styles from "./Panel.module.css";
 
 type PanelProps = {
   title?: string;
+  titleRef?: Ref<HTMLHeadingElement>;
   description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
@@ -16,6 +17,7 @@ type PanelProps = {
 // la profundidad, nunca una sombra. Un título es opcional porque no todo panel necesita uno.
 export function Panel({
   title,
+  titleRef,
   description,
   actions,
   children,
@@ -32,7 +34,12 @@ export function Panel({
         <div className={styles.head}>
           <div className={styles.headText}>
             {title && (
-              <h2 id={titleId} className={styles.title}>
+              <h2
+                id={titleId}
+                className={styles.title}
+                ref={titleRef}
+                tabIndex={titleRef ? -1 : undefined}
+              >
                 {title}
               </h2>
             )}

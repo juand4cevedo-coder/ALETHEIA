@@ -316,7 +316,7 @@
   position: absolute;
   top: calc(var(--space-12) + 0.1em);
   right: calc(100% + 18px);
-  color: var(--seal);
+  color: var(--seal-strong);
   font-family: var(--font-editorial);
   font-size: 22px;
   font-style: italic;

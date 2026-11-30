@@ -14,7 +14,10 @@ type FileDropzoneProps = {
   name: string;
   required?: boolean;
   disabled?: boolean;
+  labelledBy: string;
   describedBy?: string;
+  invalid?: boolean;
+  onFileChange?: () => void;
   /** Avance de la subida, de 0 a 100. Con null no se muestra la barra. */
   progress?: number | null;
 };
@@ -35,7 +38,10 @@ export function FileDropzone({
   name,
   required,
   disabled,
+  labelledBy,
   describedBy,
+  invalid,
+  onFileChange,
   progress = null,
 }: FileDropzoneProps) {
   const input = useRef<HTMLInputElement>(null);
@@ -53,6 +59,7 @@ export function FileDropzone({
 
   function onChange(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null);
+    onFileChange?.();
   }
 
   function onDrop(event: DragEvent<HTMLLabelElement>) {
@@ -66,11 +73,13 @@ export function FileDropzone({
     transfer.items.add(dropped[0]!);
     input.current.files = transfer.files;
     setFile(dropped[0]!);
+    onFileChange?.();
   }
 
   function clear() {
     if (input.current) input.current.value = "";
     setFile(null);
+    onFileChange?.();
     input.current?.focus();
   }
 
@@ -113,7 +122,9 @@ export function FileDropzone({
         type="file"
         required={required}
         disabled={disabled}
+        aria-labelledby={labelledBy}
         aria-describedby={describedBy}
+        aria-invalid={invalid || undefined}
         className={styles.input}
         onChange={onChange}
       />

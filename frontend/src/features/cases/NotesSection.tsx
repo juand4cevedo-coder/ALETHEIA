@@ -3,7 +3,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 
 import {
   createCaseNoteMutation,
@@ -35,6 +35,7 @@ export function NotesSection({
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
   const countId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const query = { limit: 20 };
   const listing = useInfiniteQuery({
     ...listCaseNotesInfiniteOptions({ path: { case_id: caseId }, query }),
@@ -72,7 +73,13 @@ export function NotesSection({
   return (
     <section aria-labelledby="case-notes-title" className={styles.section}>
       <div className={styles.heading}>
-        <h2 id="case-notes-title">Notas del caso</h2>
+        <h2
+          id="case-notes-title"
+          ref={titleRef}
+          tabIndex={caseOpen ? undefined : -1}
+        >
+          Notas del caso
+        </h2>
         <p>
           Apuntes internos del equipo. No forman parte de la cadena de custodia,
           no se editan ni se borran: si algo cambia, agregue una nota nueva.
@@ -104,7 +111,11 @@ export function NotesSection({
           </Button>
         </form>
       ) : (
-        <Notice tone="info" dismissId="caso-archivado-notas">
+        <Notice
+          tone="info"
+          dismissId="caso-archivado-notas"
+          dismissFocusRef={titleRef}
+        >
           <p>El caso está archivado: sus notas se conservan en consulta.</p>
         </Notice>
       )}

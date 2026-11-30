@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 import { useOutletContext } from "react-router";
 
 import type { Me } from "../api/generated";
@@ -30,6 +31,7 @@ export function BillingPage() {
   const me = useOutletContext<Me>();
   const subscription = me.subscription;
   const mayPay = me.permissions.includes("billing.manage");
+  const planTitleRef = useRef<HTMLHeadingElement>(null);
 
   return (
     <div className={styles.screen}>
@@ -42,7 +44,10 @@ export function BillingPage() {
       />
 
       {subscription ? (
-        <Panel title="Plan del despacho">
+        <Panel
+          title="Plan del despacho"
+          titleRef={mayPay ? undefined : planTitleRef}
+        >
           <dl className={styles.record}>
             <div className={styles.row}>
               <dt>Plan</dt>
@@ -71,7 +76,11 @@ export function BillingPage() {
           {mayPay ? (
             <CheckoutCard me={me} />
           ) : (
-            <Notice tone="info" dismissId="facturacion-solo-responsable">
+            <Notice
+              tone="info"
+              dismissId="facturacion-solo-responsable"
+              dismissFocusRef={planTitleRef}
+            >
               Solo la persona responsable del despacho puede pagar o cambiar el
               plan.
             </Notice>
@@ -136,9 +145,15 @@ function Receipts() {
               <div className={styles.receiptEnd}>
                 <span>{formatCop(receipt.amount_cop)}</span>
                 <a
+                  href={`/api/v1/billing/receipts/${receipt.id}/html`}
+                  aria-label={`Ver comprobante ${receipt.number} en el navegador`}
+                >
+                  Ver comprobante
+                </a>
+                <a
                   href={`/api/v1/billing/receipts/${receipt.id}/pdf`}
                   download
-                  aria-label={`Descargar el comprobante ${receipt.number} en PDF`}
+                  aria-label={`Descargar PDF del comprobante ${receipt.number}`}
                 >
                   Descargar PDF
                 </a>
