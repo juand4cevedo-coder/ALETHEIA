@@ -80,6 +80,7 @@ def status(session: Session, user_id: uuid.UUID) -> Status:
 
 def begin_setup(session: Session, settings: Settings, user: User) -> Setup:
     """Crea (o reemplaza) el secreto de una activación a medias y lo entrega una vez."""
+    lock_second_factor(session, user.id)
     record = session.get(UserTwoFactor, user.id, with_for_update=True)
     if record is not None and record.enabled_at is not None:
         raise TwoFactorAlreadyEnabledError
@@ -255,6 +256,7 @@ def disable(
     user_agent: str | None,
 ) -> None:
     """Quita el segundo factor: pide un código vigente, para que una sesión robada no baste."""
+    lock_second_factor(session, user.id)
     membership = _enter_organization(session, user.id)
     if membership is not None and session.scalar(
         select(Organization.require_two_factor).where(Organization.id == membership.organization_id)
@@ -286,6 +288,7 @@ def regenerate_codes(
     user_agent: str | None,
 ) -> list[str]:
     """Reemplaza los códigos de respaldo; los anteriores dejan de valer."""
+    lock_second_factor(session, user.id)
     verify(session, settings, user.id, code, client_ip=client_ip, user_agent=user_agent)
     codes = _new_codes(session, settings, user.id)
     membership = _enter_organization(session, user.id)

@@ -276,13 +276,14 @@ def _existing_account(
         session.rollback()
         raise MemberElsewhereError
     rate_limit.check(session, rate_limit.LOGIN_ACCOUNT, user.email)
+    # La recuperación y el cambio de contraseña usan este mismo candado.
+    lock_second_factor(session, user.id)
+    session.refresh(user)
     if user.status != "active" or not check_password(user.password_hash, password):
         rate_limit.record(session, rate_limit.LOGIN_ACCOUNT, user.email)
         session.commit()
         raise WrongPasswordError
     rate_limit.clear(session, rate_limit.LOGIN_ACCOUNT, user.email)
-    # La activación usa el mismo candado antes de cambiar el estado de MFA.
-    lock_second_factor(session, user.id)
     return user
 
 
