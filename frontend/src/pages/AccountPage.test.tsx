@@ -491,12 +491,17 @@ it("si el pago no se completó lo dice y deja intentarlo de nuevo", async () => 
   const user = userEvent.setup();
   await renderRoute("/app/facturacion?id=1292-1602113476-10985");
 
-  expect(await screen.findByText(/El pago no se completó/)).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Intentar de nuevo" }));
+  expect(await screen.findByText(/el pago no se completó/)).toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: "Volver a elegir un plan" }),
+  );
 
   expect(
     await screen.findByRole("button", { name: "Ir a pagar" }),
   ).toBeInTheDocument();
+  expect(
+    await screen.findByRole("combobox", { name: "Plan que quiere pagar" }),
+  ).toHaveFocus();
 });
 
 it("un pago pendiente, como PSE, se sigue consultando y avisa que puede tardar", async () => {
