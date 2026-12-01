@@ -9958,7 +9958,7 @@ export type CreateSalesInquiryData = {
 
 export type CreateSalesInquiryErrors = {
   /**
-   * Falta la verificación de persona.
+   * Falta la comprobación de seguridad.
    */
   400: Problem;
   /**

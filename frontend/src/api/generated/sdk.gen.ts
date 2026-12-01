@@ -465,7 +465,7 @@ export const listPlans = <ThrowOnError extends boolean = false>(
   >({ url: "/api/v1/plans", ...options });
 
 /**
- * Reto de la verificación de persona
+ * Reto de protección contra envíos automatizados
  */
 export const captchaChallenge = <ThrowOnError extends boolean = false>(
   options?: Options<CaptchaChallengeData, ThrowOnError>,

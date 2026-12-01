@@ -404,8 +404,8 @@ function QuoteForm() {
               {problem.kind === "tooMany" && <p>{MESSAGES.tooManyAttempts}</p>}
               {problem.kind === "captcha" && (
                 <p>
-                  No pudimos comprobar que es una persona. Espere a que termine
-                  la verificación e inténtelo de nuevo.
+                  No pudimos completar la comprobación de seguridad. Espere a
+                  que termine la verificación e inténtelo de nuevo.
                 </p>
               )}
               {problem.kind === "system" && (

@@ -76,7 +76,7 @@
         "tags": [
           "acceso"
         ],
-        "summary": "Reto de la verificación de persona",
+        "summary": "Reto de protección contra envíos automatizados",
         "operationId": "captcha_challenge",
         "responses": {
           "200": {
@@ -9216,7 +9216,7 @@
             }
           },
           "400": {
-            "description": "Falta la verificación de persona.",
+            "description": "Falta la comprobación de seguridad.",
             "content": {
               "application/problem+json": {
                 "schema": {

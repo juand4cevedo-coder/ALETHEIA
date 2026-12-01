@@ -19,7 +19,7 @@ router = APIRouter(tags=["comercial"])
     status_code=status.HTTP_201_CREATED,
     summary="Pedir una cotización del plan Corporativo",
     responses={
-        status.HTTP_400_BAD_REQUEST: {"description": "Falta la verificación de persona."},
+        status.HTTP_400_BAD_REQUEST: {"description": "Falta la comprobación de seguridad."},
         status.HTTP_429_TOO_MANY_REQUESTS: {"description": "Demasiadas solicitudes."},
     },
 )

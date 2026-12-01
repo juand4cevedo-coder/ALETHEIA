@@ -654,7 +654,7 @@ export const captchaChallengeQueryKey = (
 ) => createQueryKey("captchaChallenge", options);
 
 /**
- * Reto de la verificación de persona
+ * Reto de protección contra envíos automatizados
  */
 export const captchaChallengeOptions = (
   options?: Options<CaptchaChallengeData>,

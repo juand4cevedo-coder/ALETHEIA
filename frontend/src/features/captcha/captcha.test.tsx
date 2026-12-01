@@ -113,6 +113,6 @@ describe("Gancho de la verificación", () => {
     ).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(status).toHaveFocus();
-    expect(status).toHaveTextContent("Comprobando en su navegador");
+    expect(status).toHaveTextContent("Preparando la comprobación de seguridad");
   });
 });

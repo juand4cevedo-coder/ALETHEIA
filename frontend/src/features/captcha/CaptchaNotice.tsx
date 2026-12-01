@@ -37,7 +37,7 @@ export function CaptchaNotice({
               aria-hidden="true"
               className={styles.spin}
             />
-            Comprobando en su navegador que es una persona
+            Preparando la comprobación de seguridad
           </>
         )}
         {status === "ready" && (

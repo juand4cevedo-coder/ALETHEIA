@@ -103,7 +103,7 @@ it("seguridad cuenta los controles que existen", async () => {
     "Un paquete que se verifica sin ALETHEIA",
     "Doble factor y códigos de recuperación",
     "Auditoría para quien responde por el despacho",
-    "Verificación de persona en los accesos",
+    "Protección frente a envíos automáticos",
   ]) {
     expect(main.getByRole("heading", { name: control })).toBeInTheDocument();
   }

@@ -107,8 +107,8 @@ const PAGES: Record<
         text: "El propietario y los administradores consultan los eventos de seguridad del despacho: ingresos, intentos fallidos, cambios de rol, invitaciones y cambios del doble factor.",
       },
       {
-        title: "Verificación de persona en los accesos",
-        text: "Al crear una cuenta, ingresar o recuperar la contraseña, el navegador resuelve un pequeño cálculo en segundo plano. Frena los intentos automáticos sin pedirle que reconozca imágenes y sin enviar sus datos a otro sitio.",
+        title: "Protección frente a envíos automáticos",
+        text: "Al crear una cuenta, ingresar o recuperar la contraseña, el navegador resuelve un cálculo en segundo plano. Esto aumenta el costo de los intentos automatizados sin pedirle que reconozca imágenes ni enviar sus datos a otro sitio.",
       },
       {
         title: "Contraseñas y sesiones",
