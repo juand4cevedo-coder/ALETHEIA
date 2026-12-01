@@ -87,6 +87,9 @@ jobs:
       - name: Tipos con mypy
         run: uv run mypy
 
+      - name: Comprobar el cálculo de métricas
+        run: bash ../infra/tests/test-metricas.sh
+
       - name: Crear los usuarios de la base
         # El mismo script que usa el contenedor de desarrollo; psql viene en la imagen.
         env:
