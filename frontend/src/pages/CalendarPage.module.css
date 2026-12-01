@@ -3,6 +3,12 @@
   gap: var(--space-6);
 }
 
+.failure {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -120,6 +126,16 @@
   box-shadow: inset 0 0 0 2px var(--ink-900);
 }
 
+@media (forced-colors: active) {
+  .cell[aria-selected="true"] {
+    border: 2px solid Highlight;
+  }
+
+  .cell[data-today] .number {
+    border: 2px solid CanvasText;
+  }
+}
+
 .number {
   display: inline-grid;
   place-items: center;
@@ -131,8 +147,14 @@
 }
 
 .cell[data-today] .number {
-  background: var(--ink-900);
+  background: var(--action-fill);
   color: var(--on-ink);
+}
+
+@media (max-width: 340px) {
+  .grid {
+    margin-inline: calc(-1 * var(--space-3));
+  }
 }
 
 /* En pantalla ancha cada día lista sus plazos; en la angosta solo muestra puntos y el detalle
@@ -156,12 +178,12 @@
 
 .chip[data-priority="urgent"] {
   background: color-mix(in srgb, var(--err) 14%, var(--paper-raised));
-  color: var(--err);
+  color: var(--text);
 }
 
 .chip[data-priority="high"] {
   background: color-mix(in srgb, var(--warn) 16%, var(--paper-raised));
-  color: var(--warn);
+  color: var(--text);
 }
 
 .chip[data-done] {
@@ -281,12 +303,12 @@
 
 .tag[data-priority="urgent"] {
   background: color-mix(in srgb, var(--err) 12%, var(--paper-raised));
-  color: var(--err);
+  color: var(--text);
 }
 
 .tag[data-priority="high"] {
   background: color-mix(in srgb, var(--warn) 14%, var(--paper-raised));
-  color: var(--warn);
+  color: var(--text);
 }
 
 @media (min-width: 760px) {

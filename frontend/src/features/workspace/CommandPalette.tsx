@@ -153,7 +153,15 @@ export function CommandPalette({
       items: entries.filter((entry) => entry.group === name),
     }))
     .filter((group) => group.items.length > 0);
-  const searching = term.length >= 2 && cases.isFetching;
+  const searching =
+    canSearchCases &&
+    query.trim().length >= 2 &&
+    (query.trim() !== term || cases.isFetching);
+  const searchFailed =
+    canSearchCases &&
+    term.length >= 2 &&
+    query.trim() === term &&
+    cases.isError;
 
   return (
     <dialog
@@ -171,6 +179,7 @@ export function CommandPalette({
           ref={input}
           type="text"
           role="combobox"
+          aria-label="Buscar una pantalla o un caso"
           aria-expanded="true"
           aria-controls={listId}
           aria-autocomplete="list"
@@ -190,47 +199,65 @@ export function CommandPalette({
         />
         <kbd className={styles.key}>Esc</kbd>
       </div>
-      <div className={styles.results} id={listId} role="listbox">
-        {groups.map((group) => (
-          <div key={group.name} role="presentation">
-            <p className={styles.heading}>{group.name}</p>
-            {group.items.map((entry) => {
-              const index = entries.indexOf(entry);
-              const Icon = entry.icon;
-              return (
-                <div
-                  key={entry.key}
-                  id={`${listId}-${index}`}
-                  role="option"
-                  aria-selected={index === activeIndex}
-                  data-active={index === activeIndex}
-                  className={styles.option}
-                  onPointerMove={() => setActive(index)}
-                  onClick={() => choose(entry)}
-                >
-                  <span className={styles.icon} aria-hidden="true">
-                    <Icon size={18} />
-                  </span>
-                  <span className={styles.label}>
-                    <strong>{entry.label}</strong>
-                    {entry.detail && <small>{entry.detail}</small>}
-                  </span>
-                  <FlechaDerechaIcon
-                    className={styles.go}
-                    size={16}
-                    aria-hidden="true"
-                  />
-                </div>
-              );
-            })}
-          </div>
-        ))}
-        {entries.length === 0 && (
+      <div className={styles.results}>
+        <div id={listId} role="listbox" aria-label="Resultados de búsqueda">
+          {groups.map((group) => (
+            <div key={group.name} role="group" aria-label={group.name}>
+              <p className={styles.heading} aria-hidden="true">
+                {group.name}
+              </p>
+              {group.items.map((entry) => {
+                const index = entries.indexOf(entry);
+                const Icon = entry.icon;
+                return (
+                  <div
+                    key={entry.key}
+                    id={`${listId}-${index}`}
+                    role="option"
+                    aria-selected={index === activeIndex}
+                    data-active={index === activeIndex}
+                    className={styles.option}
+                    onPointerMove={() => setActive(index)}
+                    onClick={() => choose(entry)}
+                  >
+                    <span className={styles.icon} aria-hidden="true">
+                      <Icon size={18} />
+                    </span>
+                    <span className={styles.label}>
+                      <strong>{entry.label}</strong>
+                      {entry.detail && <small>{entry.detail}</small>}
+                    </span>
+                    <FlechaDerechaIcon
+                      className={styles.go}
+                      size={16}
+                      aria-hidden="true"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        {(searching || searchFailed || entries.length === 0) && (
           <p className={styles.empty} role="status">
             {searching
               ? "Buscando casos"
-              : "No encontramos nada con ese texto."}
+              : searchFailed
+                ? "No pudimos buscar casos. Inténtelo de nuevo."
+                : "No encontramos nada con ese texto."}
           </p>
+        )}
+        {searchFailed && !searching && (
+          <button
+            type="button"
+            className={styles.retry}
+            onClick={() => {
+              input.current?.focus();
+              void cases.refetch();
+            }}
+          >
+            Intentar de nuevo
+          </button>
         )}
       </div>
       <p className={styles.hint}>

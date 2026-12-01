@@ -400,12 +400,13 @@ describe("Sesión del espacio de trabajo (HU-009)", () => {
     const user = userEvent.setup();
     const { router } = await renderRoute("/app");
 
-    await openMenu(user);
+    const trigger = await openMenu(user);
     await user.click(
       screen.getByRole("button", { name: /Cerrar todas las sesiones/ }),
     );
     await user.click(screen.getByRole("button", { name: "Cancelar" }));
 
+    await waitFor(() => expect(trigger).toHaveFocus());
     expect(requests("/api/v1/auth/logout-all")).toHaveLength(0);
     expect(router.state.location.pathname).toBe("/app");
   });

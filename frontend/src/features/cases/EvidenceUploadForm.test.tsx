@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   act,
   fireEvent,
@@ -11,6 +11,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { createQueryClient } from "../../api/queryClient.ts";
+import { readCaseQueryKey } from "../../api/generated/@tanstack/react-query.gen.ts";
 import { EvidenceUploadForm } from "./EvidenceUploadForm.tsx";
 
 const CASE_ID = "01890a5d-ac96-774b-bcce-b302099a8090";
@@ -63,10 +64,10 @@ afterEach(() => {
   FakeXMLHttpRequest.last = null;
 });
 
-function renderForm() {
+function renderForm(client = createQueryClient({})) {
   vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
   return render(
-    <QueryClientProvider client={createQueryClient({})}>
+    <QueryClientProvider client={client}>
       <MemoryRouter>
         <EvidenceUploadForm caseId={CASE_ID} />
       </MemoryRouter>
@@ -185,7 +186,7 @@ it("ante una falla de red no inventa un resultado", async () => {
 
   expect(
     await screen.findByText(
-      "Se interrumpió la carga. Compruebe su conexión e inténtelo de nuevo.",
+      "No recibimos la confirmación. Revise la lista de evidencias antes de volver a intentarlo.",
     ),
   ).toBeVisible();
 });
@@ -225,6 +226,14 @@ it("anuncia el avance por etapas y conserva el foco al impedir un envío duplica
   fireEvent.submit(submit.closest("form")!);
   expect(sent).toHaveBeenCalledTimes(1);
 
+  act(() =>
+    FakeXMLHttpRequest.last?.upload.onprogress?.(progressEvent(199, 200)),
+  );
+  expect(screen.getByRole("progressbar")).toHaveAttribute(
+    "aria-valuenow",
+    "99",
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Subiendo el archivo.");
   act(() => FakeXMLHttpRequest.last?.upload.onprogress?.(progressEvent(4, 4)));
   expect(screen.getByRole("status")).toHaveTextContent(
     "Esperando confirmación.",
@@ -236,4 +245,50 @@ it("anuncia el avance por etapas y conserva el foco al impedir un envío duplica
   );
   expect(submit).not.toHaveAttribute("aria-disabled");
   expect(submit).toHaveFocus();
+});
+
+it("conserva la confirmación si falla la actualización de otras consultas", async () => {
+  FakeXMLHttpRequest.handle = (xhr) => {
+    xhr.status = 201;
+    xhr.responseText = JSON.stringify({
+      id: "01890a5d-ac96-774b-bcce-b302099a8091",
+      sha256: "a".repeat(64),
+      size_bytes: 4,
+      tsa_status: "pending",
+    });
+    xhr.onload?.();
+  };
+  const client = createQueryClient({ queries: { retry: false } });
+  const query = vi
+    .fn()
+    .mockResolvedValueOnce("Datos iniciales")
+    .mockRejectedValue(new Error("No disponible"));
+  function ActiveCase() {
+    const result = useQuery({
+      queryKey: readCaseQueryKey({ path: { case_id: CASE_ID } }),
+      queryFn: query,
+    });
+    return <p>{result.data}</p>;
+  }
+  render(
+    <QueryClientProvider client={client}>
+      <ActiveCase />
+    </QueryClientProvider>,
+  );
+  await screen.findByText("Datos iniciales");
+  const user = userEvent.setup();
+  renderForm(client);
+  await fillAndSubmit(user);
+  expect(
+    await screen.findByText("Archivo conservado. La huella SHA-256 es:"),
+  ).toBeVisible();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Conservar evidencia" }),
+    ).not.toHaveAttribute("aria-disabled"),
+  );
+  expect(
+    screen.getByText(/El archivo se conservó, pero algunos datos/),
+  ).toBeVisible();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

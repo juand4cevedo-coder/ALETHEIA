@@ -130,6 +130,19 @@
   transition: inline-size 200ms var(--ease-standard);
 }
 
+@media (max-width: 480px) {
+  .zone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .icon {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .zone,
   .bar span {

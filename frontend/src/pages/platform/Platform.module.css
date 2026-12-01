@@ -313,7 +313,6 @@
 
 .filterField :is(input, select):focus-visible {
   border-color: var(--ink-900);
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 

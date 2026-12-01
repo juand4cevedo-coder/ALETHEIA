@@ -81,23 +81,47 @@ export function ClientPortalSection({
       }),
   });
   const fileForm = useRef<HTMLFormElement>(null);
+  const uploadButton = useRef<HTMLButtonElement>(null);
+  const uploadInFlight = useRef(false);
+  const documentsTitle = useRef<HTMLHeadingElement>(null);
+  const accessesTitle = useRef<HTMLHeadingElement>(null);
+  const messagesTitle = useRef<HTMLHeadingElement>(null);
+  const updatesTitle = useRef<HTMLHeadingElement>(null);
   const documentFileId = useId();
+  const documentErrorId = useId();
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [uploadFailure, setUploadFailure] = useState("");
+  const [fileInvalid, setFileInvalid] = useState(false);
+  const [uploadSuccess, setUploadSuccess] = useState(false);
+  const [refreshWarning, setRefreshWarning] = useState(false);
+
+  useEffect(() => {
+    if (fileInvalid)
+      fileForm.current
+        ?.querySelector<HTMLInputElement>('input[type="file"]')
+        ?.focus();
+  }, [fileInvalid]);
 
   async function submitDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (uploading) return;
-    const file = (
-      event.currentTarget.elements.namedItem("archivo") as HTMLInputElement
-    ).files?.[0];
+    if (uploadInFlight.current) return;
+    const fileInput = event.currentTarget.elements.namedItem(
+      "archivo",
+    ) as HTMLInputElement;
+    const file = fileInput.files?.[0];
     if (!file || file.size === 0) {
-      setUploadFailure("Seleccione un archivo con contenido.");
+      if (fileInvalid) fileInput.focus();
+      setFileInvalid(true);
       return;
     }
+    setFileInvalid(false);
+    uploadInFlight.current = true;
+    uploadButton.current?.focus();
     setUploading(true);
     setUploadFailure("");
+    setUploadSuccess(false);
+    setRefreshWarning(false);
     try {
       // El cuerpo tiene la misma forma que el de la evidencia; aquí tipo y origen son fijos.
       const body = new FormData();
@@ -115,7 +139,7 @@ export function ClientPortalSection({
           onProgress: (next) =>
             setProgress(
               next.total > 0
-                ? Math.round((next.loaded / next.total) * 100)
+                ? Math.min(100, Math.floor((next.loaded / next.total) * 100))
                 : null,
             ),
         },
@@ -133,14 +157,21 @@ export function ClientPortalSection({
         return;
       }
       fileForm.current?.reset();
-      await queryClient.invalidateQueries({
-        queryKey: listPortalDocumentsQueryKey({ path }),
-      });
+      setUploadSuccess(true);
+      try {
+        await queryClient.invalidateQueries(
+          { queryKey: listPortalDocumentsQueryKey({ path }) },
+          { throwOnError: true },
+        );
+      } catch {
+        setRefreshWarning(true);
+      }
     } catch {
       setUploadFailure(
-        "Se interrumpió la carga. Compruebe su conexión e inténtelo de nuevo.",
+        "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
       );
     } finally {
+      uploadInFlight.current = false;
       setUploading(false);
       setProgress(null);
     }
@@ -351,19 +382,26 @@ export function ClientPortalSection({
       )}
 
       <div className={styles.block}>
-        <h3>Clientes con acceso</h3>
+        <h3 ref={accessesTitle} tabIndex={-1}>
+          Clientes con acceso
+        </h3>
         {accesses.isPending && <p role="status">Cargando accesos</p>}
         {accesses.isError && (
-          <Notice tone="error">
-            <p>No pudimos consultar los accesos de este caso.</p>
+          <>
+            <Notice tone="error">
+              No pudimos consultar los accesos de este caso.
+            </Notice>
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => void accesses.refetch()}
+              onClick={() => {
+                accessesTitle.current?.focus();
+                void accesses.refetch();
+              }}
             >
-              Intentar de nuevo
+              Reintentar accesos
             </Button>
-          </Notice>
+          </>
         )}
         {accesses.isSuccess && list.length === 0 && (
           <p className={styles.muted}>Todavía no invitó a ningún cliente.</p>
@@ -425,7 +463,9 @@ export function ClientPortalSection({
       </div>
 
       <div className={styles.block}>
-        <h3>Documentos para el cliente</h3>
+        <h3 ref={documentsTitle} tabIndex={-1}>
+          Documentos para el cliente
+        </h3>
         <p className={styles.muted}>
           Suba una copia pensada para el cliente, de hasta 25 MB. No es
           evidencia: no entra a la cadena de custodia ni reemplaza el original.
@@ -453,14 +493,38 @@ export function ClientPortalSection({
                 labelledBy={`${documentFileId}-label`}
                 required
                 disabled={uploading}
+                invalid={fileInvalid}
+                describedBy={fileInvalid ? documentErrorId : undefined}
+                onFileChange={() => setFileInvalid(false)}
                 progress={uploading ? progress : null}
               />
+              {fileInvalid && (
+                <p id={documentErrorId} className={fieldStyles.error}>
+                  Seleccione un archivo con contenido.
+                </p>
+              )}
             </div>
-            <Button type="submit" busy={uploading}>
+            <p className="visually-hidden" role="status">
+              {uploading
+                ? progress === 100
+                  ? "Archivo enviado. Esperando confirmación."
+                  : "Subiendo el documento."
+                : uploadSuccess
+                  ? "Documento subido."
+                  : ""}
+            </p>
+            <Button
+              ref={uploadButton}
+              type="submit"
+              busy={uploading}
+              keepFocusWhileBusy
+            >
               {uploading
                 ? progress === null
                   ? "Subiendo"
-                  : `Subiendo ${progress}%`
+                  : progress === 100
+                    ? "Esperando confirmación"
+                    : `Subiendo ${progress}%`
                 : "Subir documento"}
             </Button>
             {uploadFailure && (
@@ -468,13 +532,43 @@ export function ClientPortalSection({
                 <p>{uploadFailure}</p>
               </Notice>
             )}
+            {uploadSuccess && (
+              <Notice tone="success" announce={false}>
+                Documento subido.
+              </Notice>
+            )}
+            {refreshWarning && (
+              <Notice tone="warning">
+                El documento se subió, pero no pudimos actualizar la lista.
+                Reintente la consulta para verla.
+              </Notice>
+            )}
           </form>
         )}
         {documents.isPending && <p role="status">Cargando documentos</p>}
-        {documents.isSuccess && documents.data.items.length === 0 && (
-          <p className={styles.muted}>Todavía no subió ningún documento.</p>
+        {documents.isError && (
+          <>
+            <Notice tone="error">No pudimos consultar los documentos.</Notice>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                documentsTitle.current?.focus();
+                void documents.refetch().then((result) => {
+                  if (result.isSuccess) setRefreshWarning(false);
+                });
+              }}
+            >
+              Reintentar documentos
+            </Button>
+          </>
         )}
-        {documents.isSuccess && documents.data.items.length > 0 && (
+        {!documents.isError &&
+          documents.data &&
+          documents.data.items.length === 0 && (
+            <p className={styles.muted}>Todavía no subió ningún documento.</p>
+          )}
+        {documents.data && documents.data.items.length > 0 && (
           <ul className={styles.list} aria-label="Documentos para el cliente">
             {documents.data.items.map((item) => (
               <li key={item.id} className={styles.row}>
@@ -508,15 +602,34 @@ export function ClientPortalSection({
       </div>
 
       <div className={styles.block}>
-        <h3>Mensajes de clientes</h3>
+        <h3 ref={messagesTitle} tabIndex={-1}>
+          Mensajes de clientes
+        </h3>
         {messages.isPending && <p role="status">Cargando mensajes</p>}
-        {messages.isSuccess && messages.data.items.length === 0 && (
-          <p className={styles.muted}>
-            Todavía no le escribió ningún cliente. Para responderle, publique un
-            aviso o use sus canales de siempre.
-          </p>
+        {messages.isError && (
+          <>
+            <Notice tone="error">No pudimos consultar los mensajes.</Notice>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                messagesTitle.current?.focus();
+                void messages.refetch();
+              }}
+            >
+              Reintentar mensajes
+            </Button>
+          </>
         )}
-        {messages.isSuccess && messages.data.items.length > 0 && (
+        {!messages.isError &&
+          messages.data &&
+          messages.data.items.length === 0 && (
+            <p className={styles.muted}>
+              Todavía no le escribió ningún cliente. Para responderle, publique
+              un aviso o use sus canales de siempre.
+            </p>
+          )}
+        {messages.data && messages.data.items.length > 0 && (
           <ol className={styles.updates} aria-label="Mensajes de clientes">
             {messages.data.items.map((item) => (
               <li key={item.id} className={styles.update}>
@@ -537,7 +650,9 @@ export function ClientPortalSection({
       </div>
 
       <div className={styles.block}>
-        <h3>Avisos para el cliente</h3>
+        <h3 ref={updatesTitle} tabIndex={-1}>
+          Avisos para el cliente
+        </h3>
         {caseOpen && (
           <form className={styles.form} onSubmit={submitUpdate}>
             <Field
@@ -584,10 +699,27 @@ export function ClientPortalSection({
           </form>
         )}
         {updates.isPending && <p role="status">Cargando avisos</p>}
-        {updates.isSuccess && updates.data.items.length === 0 && (
-          <p className={styles.muted}>Todavía no publicó ningún aviso.</p>
+        {updates.isError && (
+          <>
+            <Notice tone="error">No pudimos consultar los avisos.</Notice>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                updatesTitle.current?.focus();
+                void updates.refetch();
+              }}
+            >
+              Reintentar avisos
+            </Button>
+          </>
         )}
-        {updates.isSuccess && updates.data.items.length > 0 && (
+        {!updates.isError &&
+          updates.data &&
+          updates.data.items.length === 0 && (
+            <p className={styles.muted}>Todavía no publicó ningún aviso.</p>
+          )}
+        {updates.data && updates.data.items.length > 0 && (
           <ol className={styles.updates} aria-label="Avisos publicados">
             {updates.data.items.map((item) => (
               <li key={item.id} className={styles.update}>

@@ -93,12 +93,21 @@ describe("Crear cuenta (HU-005, CP-005)", () => {
     const user = userEvent.setup();
     await renderRoute("/registro");
 
+    const name = screen.getByLabelText("Nombre completo");
+    let descriptionAtFocus = "";
+    name.addEventListener("focus", () => {
+      descriptionAtFocus =
+        document.getElementById(name.getAttribute("aria-describedby") ?? "")
+          ?.textContent ?? "";
+    });
+
     await submit(user);
 
     const nombre = screen.getByLabelText("Nombre completo");
     expect(nombre).toHaveFocus();
     expect(nombre).toHaveAttribute("aria-invalid", "true");
     expect(nombre).toHaveAccessibleDescription("Escriba su nombre.");
+    expect(descriptionAtFocus).toBe("Escriba su nombre.");
     expect(screen.getByRole("checkbox")).toHaveAccessibleDescription(
       "Para abrir la cuenta debe aceptar los términos y autorizar el tratamiento de sus datos.",
     );

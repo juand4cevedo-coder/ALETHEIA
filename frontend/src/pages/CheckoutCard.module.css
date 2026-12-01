@@ -4,6 +4,12 @@
   gap: var(--space-5);
 }
 
+.retry {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
 .confirmTitle {
   color: var(--text);
   font-size: var(--font-size-ui);

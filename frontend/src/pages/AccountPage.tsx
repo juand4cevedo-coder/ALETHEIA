@@ -287,7 +287,7 @@ function PasswordCard() {
           <PasswordMeter id={METER_ID} password={values.next} />
         </Field>
         <div className={styles.actions}>
-          <Button type="submit" busy={change.isPending}>
+          <Button type="submit" busy={change.isPending} keepFocusWhileBusy>
             {change.isPending
               ? "Cambiando la contraseña"
               : "Cambiar la contraseña"}

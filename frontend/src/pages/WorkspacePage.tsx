@@ -1,9 +1,11 @@
 import { Navigate, useOutletContext } from "react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 import { listCasesOptions } from "../api/generated/@tanstack/react-query.gen.ts";
 
 import type { CaseSummaryOut, Me } from "../api/generated";
 import { ButtonLink } from "../components/ui/ButtonLink.tsx";
+import { Button } from "../components/ui/Button.tsx";
 import { fotoProps } from "../config/fotos.ts";
 import { greeting } from "../features/session/greeting.ts";
 import { Panel } from "../components/ui/Panel.tsx";
@@ -58,6 +60,8 @@ function toneForAction(action: string): "ok" | "pending" | "error" | "muted" {
 // casos.
 export function WorkspacePage() {
   const me = useOutletContext<Me>();
+  const overviewRef = useRef<HTMLElement>(null);
+  const activityRef = useRef<HTMLHeadingElement>(null);
   const canCreate = canOpenCases(me.organization);
   // En una firma, quien la dirige arma el equipo; los casos los abren sus abogados (ADR-062).
   const leadsFirm =
@@ -158,9 +162,11 @@ export function WorkspacePage() {
           )}
 
           <section
+            ref={overviewRef}
             className={styles.overview}
             aria-label="Resumen de sus casos"
-            aria-busy={totals.isPending}
+            aria-busy={totals.isFetching}
+            tabIndex={-1}
           >
             <StatTile
               icon={CarpetaAbiertaIcon}
@@ -201,10 +207,23 @@ export function WorkspacePage() {
             />
           </section>
           {totals.isError && (
-            <p role="status" className={styles.note}>
-              No pudimos cargar el resumen. Puede seguir trabajando desde la
-              lista de casos.
-            </p>
+            <div className={styles.retry}>
+              <p role="status" className={styles.note}>
+                No pudimos cargar el resumen. Puede seguir trabajando desde la
+                lista de casos.
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                busy={totals.isFetching}
+                onClick={() => {
+                  overviewRef.current?.focus();
+                  void totals.refetch();
+                }}
+              >
+                Reintentar resumen
+              </Button>
+            </div>
           )}
 
           {managesOrganization(me.organization?.role) && (
@@ -213,14 +232,27 @@ export function WorkspacePage() {
 
           <TaskInbox me={me} />
 
-          <Panel title="Actividad reciente">
+          <Panel title="Actividad reciente" titleRef={activityRef}>
             {recent.isPending && (
               <p role="status">Cargando la actividad reciente</p>
             )}
             {recent.isError && (
-              <p role="status" className={styles.note}>
-                No pudimos cargar la actividad reciente.
-              </p>
+              <div className={styles.retry}>
+                <p role="status" className={styles.note}>
+                  No pudimos cargar la actividad reciente.
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  busy={recent.isFetching}
+                  onClick={() => {
+                    activityRef.current?.focus();
+                    void recent.refetch();
+                  }}
+                >
+                  Reintentar actividad
+                </Button>
+              </div>
             )}
             {recentItems && recentItems.length === 0 && (
               <EmptyState

@@ -76,12 +76,30 @@ def _case_member(session: Session, principal: Principal, case_id: uuid.UUID, *, 
     return case
 
 
-def request_export(session: Session, principal: Principal, case_id: uuid.UUID) -> ExportView:
+def request_export(
+    session: Session,
+    principal: Principal,
+    case_id: uuid.UUID,
+    request_key: uuid.UUID | None = None,
+) -> ExportView:
     """Encola una exportación y registra la solicitud de custodia en el mismo commit."""
     session.commit()
     with session.begin():
         case = _case_member(session, principal, case_id, lock=True)
         org_id = case.organization_id
+        if request_key is not None:
+            existing = session.scalar(
+                select(Export).where(
+                    Export.organization_id == org_id,
+                    Export.case_id == case_id,
+                    Export.requested_by == principal.user_id,
+                    Export.request_key == request_key,
+                )
+            )
+            if existing is not None:
+                return ExportView(
+                    existing.id, existing.status, existing.created_at, existing.expires_at, None
+                )
         previous = session.scalar(
             select(CustodyEvent.event_hash).where(
                 CustodyEvent.case_id == case_id, CustodyEvent.seq == case.custody_seq
@@ -95,6 +113,7 @@ def request_export(session: Session, principal: Principal, case_id: uuid.UUID) -
             organization_id=org_id,
             case_id=case_id,
             requested_by=principal.user_id,
+            request_key=request_key,
             status="queued",
         )
         session.add(export)

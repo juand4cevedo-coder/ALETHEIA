@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import type { ExportListItemOut } from "../../api/generated";
 import {
@@ -40,6 +40,9 @@ export function ExportSection({ caseId }: { caseId: string }) {
   const queryClient = useQueryClient();
   const [message, setMessage] = useState("");
   const [shownLink, setShownLink] = useState("");
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const requestKey = useRef<string | null>(null);
+  const historyTitle = useRef<HTMLHeadingElement>(null);
   const path = { case_id: caseId };
   const listing = useQuery({
     ...listCaseExportsOptions({ path }),
@@ -55,13 +58,26 @@ export function ExportSection({ caseId }: { caseId: string }) {
   const busy = items.some(
     (item) => item.status === "queued" || item.status === "building",
   );
+  const historyUnavailable = listing.isPending || listing.isError;
   const create = useMutation({
     ...createCaseExportMutation(),
     onSuccess: async () => {
-      setMessage("Solicitud recibida. Estamos preparando el paquete.");
+      if (unconfirmed) historyTitle.current?.focus();
+      requestKey.current = null;
+      setUnconfirmed(false);
+      setMessage(
+        unconfirmed
+          ? "Solicitud confirmada. Consulte el estado del paquete en el historial."
+          : "Solicitud recibida. Estamos preparando el paquete.",
+      );
       await queryClient.invalidateQueries({
         queryKey: listCaseExportsQueryKey({ path }),
       });
+    },
+    onError: (error) => {
+      const status = apiProblem(error).status;
+      if (status === undefined || status >= 500) setUnconfirmed(true);
+      else if (!unconfirmed) requestKey.current = null;
     },
   });
 
@@ -93,29 +109,115 @@ export function ExportSection({ caseId }: { caseId: string }) {
       </ul>
       <Button
         busy={create.isPending}
-        disabled={create.isPending || busy}
+        keepFocusWhileBusy
+        aria-disabled={busy || historyUnavailable || unconfirmed || undefined}
+        aria-describedby={
+          historyUnavailable || unconfirmed
+            ? "export-history-unavailable"
+            : undefined
+        }
         onClick={() => {
+          if (create.isPending || busy || historyUnavailable || unconfirmed)
+            return;
           setMessage("");
-          create.mutate({ path });
+          requestKey.current = crypto.randomUUID();
+          create.mutate({
+            path,
+            headers: { "Idempotency-Key": requestKey.current },
+          });
         }}
       >
         Solicitar paquete
       </Button>
-      {message && <Notice tone="info">{message}</Notice>}
-      {create.isError && (
-        <Notice tone="error">
-          {apiProblem(create.error).detail ??
-            "No pudimos solicitar el paquete."}
-        </Notice>
+      {(historyUnavailable || unconfirmed) && (
+        <p
+          id="export-history-unavailable"
+          role={unconfirmed ? "alert" : undefined}
+        >
+          {unconfirmed
+            ? "No recibimos confirmación. Consulte el historial o reintente la misma solicitud."
+            : listing.isError
+              ? "Reintente la consulta del historial antes de solicitar un paquete."
+              : "Espere a que cargue el historial antes de solicitar un paquete."}
+        </p>
       )}
+      {unconfirmed && !listing.isError && (
+        <Button
+          variant="secondary"
+          size="sm"
+          busy={listing.isFetching}
+          keepFocusWhileBusy
+          onClick={() => {
+            historyTitle.current?.focus();
+            void listing.refetch().then((result) => {
+              if (result.isSuccess) {
+                setMessage(
+                  "Historial actualizado. Puede reintentar la misma solicitud para confirmar su estado.",
+                );
+              }
+            });
+          }}
+        >
+          Consultar historial
+        </Button>
+      )}
+      {unconfirmed && (
+        <Button
+          variant="secondary"
+          size="sm"
+          busy={create.isPending}
+          keepFocusWhileBusy
+          onClick={() => {
+            if (requestKey.current) {
+              create.mutate({
+                path,
+                headers: { "Idempotency-Key": requestKey.current },
+              });
+            }
+          }}
+        >
+          Reintentar solicitud
+        </Button>
+      )}
+      {message && <Notice tone="info">{message}</Notice>}
+      {create.isError &&
+        (!unconfirmed || (apiProblem(create.error).status ?? 500) < 500) && (
+          <Notice tone="error">
+            {apiProblem(create.error).detail ??
+              "No pudimos solicitar el paquete."}
+          </Notice>
+        )}
 
       <div className={styles.history}>
-        <h3>Paquetes de este caso</h3>
+        <h3 ref={historyTitle} tabIndex={-1}>
+          Paquetes de este caso
+        </h3>
         {listing.isPending && <p role="status">Cargando paquetes</p>}
         {listing.isError && (
-          <Notice tone="error">
-            No pudimos consultar los paquetes de este caso.
-          </Notice>
+          <>
+            <Notice tone="error">
+              No pudimos consultar los paquetes de este caso.
+            </Notice>
+            <Button
+              variant="secondary"
+              size="sm"
+              busy={listing.isFetching}
+              onClick={() => {
+                historyTitle.current?.focus();
+                void listing.refetch().then((result) => {
+                  if (result.isSuccess) {
+                    if (unconfirmed)
+                      setMessage(
+                        "Historial actualizado. Puede reintentar la misma solicitud para confirmar su estado.",
+                      );
+                    if (!unconfirmed) create.reset();
+                  }
+                });
+              }}
+            >
+              Reintentar paquetes
+            </Button>
+          </>
         )}
         {listing.isSuccess && items.length === 0 && (
           <p className={styles.muted}>
@@ -159,13 +261,16 @@ export function ExportSection({ caseId }: { caseId: string }) {
                   )}
                   {item.status === "ready" && item.download_url && (
                     <>
-                      <p>
-                        Disponible hasta el{" "}
-                        {item.expires_at
-                          ? formatColombiaTime(item.expires_at)
-                          : "su vencimiento"}
-                        .
-                      </p>
+                      {item.expires_at ? (
+                        <p>
+                          Disponible hasta el{" "}
+                          <time dateTime={item.expires_at}>
+                            {formatColombiaTime(item.expires_at)}
+                          </time>
+                        </p>
+                      ) : (
+                        <p>El vencimiento del enlace no está disponible.</p>
+                      )}
                       {item.manifest_sha256 && (
                         <div className={styles.manifest} translate="no">
                           <span>Huella del manifiesto</span>

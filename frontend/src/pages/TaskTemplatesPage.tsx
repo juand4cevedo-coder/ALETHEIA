@@ -332,7 +332,7 @@ function TemplateForm({
       </div>
       {error && (
         <Notice tone="error">
-          <p role="alert">{error}</p>
+          <p>{error}</p>
         </Notice>
       )}
     </form>

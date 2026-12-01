@@ -121,7 +121,7 @@ export function AuthLayout() {
             <Emblema tamano={160} leyenda={false} />
           </div>
           <div className={styles.visualCopy}>
-            <p>Sus pruebas, listas para el juzgado.</p>
+            <p>Sus pruebas, organizadas y protegidas.</p>
             <span>
               Los casos, el equipo y los documentos de su despacho, en un solo
               lugar.
@@ -177,7 +177,7 @@ export function AuthLayout() {
 
 const TRIAL_INCLUDES = [
   "Cada prueba queda guardada tal como llegó, con fecha y hora.",
-  "Usted sabe siempre quién vio, descargó o compartió cada documento.",
+  "Consulte los eventos de custodia registrados para cada documento.",
   "El expediente se descarga con un informe que el juez puede comprobar.",
   "Usted invita a su equipo y decide quién entra a cada caso.",
 ] as const;

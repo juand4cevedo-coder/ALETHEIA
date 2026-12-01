@@ -52,10 +52,10 @@ function Pricing() {
               Planes y precios
             </h1>
             <p className={styles.lead}>
-              Todos los planes traen todo: sus pruebas guardadas tal como
-              llegaron, el historial de cada documento, el expediente listo para
-              el juez, permisos por caso y portal del cliente. Solo cambian los
-              usuarios y el almacenamiento.
+              Todos los planes incluyen la conservación de archivos, el
+              historial de custodia, la exportación del caso, permisos por caso
+              y portal del cliente. Solo cambian los usuarios y el
+              almacenamiento.
             </p>
             <div className={styles.start}>
               <ButtonLink to={ROUTES.signUp}>{SIGN_UP_LABEL}</ButtonLink>
@@ -96,7 +96,7 @@ function Pricing() {
 
           <PlanSummary cycle={cycle} headingLevel={2} />
 
-          {plans && <TeamSizeEstimate plans={plans} />}
+          {plans && <TeamSizeEstimate plans={plans} cycle={cycle} />}
 
           <div className={styles.again}>
             <ButtonLink to={ROUTES.signUp} variant="secondary">

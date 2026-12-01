@@ -45,9 +45,7 @@ function colombianDate(value: string): string {
 // fragmento al servidor) para que recargar la página no lo bote del portal.
 export function ClientPortalPage() {
   const location = useLocation();
-  const incoming = tokenFromHash(location.hash);
-  const [token, setToken] = useState(incoming);
-  if (incoming && incoming !== token) setToken(incoming);
+  const token = tokenFromHash(location.hash);
   return <ClientPortalVisit key={token} token={token} />;
 }
 
@@ -90,11 +88,34 @@ function ClientPortalVisit({ token }: { token: string | null }) {
   const [text, setText] = useState("");
   const [sendError, setSendError] = useState("");
   const [sendStatus, setSendStatus] = useState("");
+  const [sendUnconfirmed, setSendUnconfirmed] = useState(false);
+  const checkMessages = useMutation({
+    ...viewPortalMutation(),
+    onSuccess: (result) => {
+      if (result.notice_accepted && result.case_status === "open")
+        submitRef.current?.focus();
+      else headingRef.current?.focus();
+      setData(result);
+      setSendError("");
+      setSendUnconfirmed(false);
+      setSendStatus(
+        "Lista de mensajes actualizada. Revise si su mensaje aparece antes de enviarlo de nuevo.",
+      );
+    },
+    onError: (failure) => {
+      if (apiProblem(failure).status === 404) fail(failure);
+      else
+        setSendError(
+          "No pudimos actualizar la lista. Vuelva a consultarla antes de enviar el mensaje de nuevo.",
+        );
+    },
+  });
   const send = useMutation({
     ...sendPortalMessageMutation(),
     onSuccess: (message) => {
       setText("");
       setSendError("");
+      setSendUnconfirmed(false);
       setSendStatus("Mensaje enviado al despacho.");
       setData((current) =>
         current
@@ -110,7 +131,12 @@ function ClientPortalVisit({ token }: { token: string | null }) {
           "Envió muchos mensajes seguidos. Espere unos minutos para escribir otro.",
         );
       else if (status === 409) setSendError("Este caso ya no recibe mensajes.");
-      else setSendError("No pudimos enviar el mensaje. Inténtelo de nuevo.");
+      else {
+        setSendUnconfirmed(true);
+        setSendError(
+          "No recibimos confirmación. Revise sus mensajes antes de enviarlo de nuevo.",
+        );
+      }
     },
     onSettled: () => {
       sending.current = false;
@@ -395,11 +421,19 @@ function ClientPortalVisit({ token }: { token: string | null }) {
                   onSubmit={(event) => {
                     event.preventDefault();
                     const body = text.trim();
-                    if (!token || !body || send.isPending || sending.current)
+                    if (
+                      !token ||
+                      !body ||
+                      send.isPending ||
+                      sendUnconfirmed ||
+                      checkMessages.isPending ||
+                      sending.current
+                    )
                       return;
                     sending.current = true;
                     setSendStatus("");
                     setSendError("");
+                    setSendUnconfirmed(false);
                     submitRef.current?.focus();
                     send.mutate({ body: { token, body } });
                   }}
@@ -419,7 +453,12 @@ function ClientPortalVisit({ token }: { token: string | null }) {
                     type="submit"
                     busy={send.isPending}
                     keepFocusWhileBusy
-                    aria-disabled={text.trim() === "" || undefined}
+                    aria-disabled={
+                      text.trim() === "" ||
+                      sendUnconfirmed ||
+                      checkMessages.isPending ||
+                      undefined
+                    }
                   >
                     {send.isPending ? "Enviando mensaje" : "Enviar mensaje"}
                   </Button>
@@ -433,6 +472,21 @@ function ClientPortalVisit({ token }: { token: string | null }) {
                     <Notice tone="error">
                       <p>{sendError}</p>
                     </Notice>
+                  )}
+                  {sendUnconfirmed && (
+                    <Button
+                      variant="secondary"
+                      busy={checkMessages.isPending}
+                      keepFocusWhileBusy
+                      onClick={() => {
+                        if (token && !checkMessages.isPending)
+                          checkMessages.mutate({ body: { token } });
+                      }}
+                    >
+                      {checkMessages.isPending
+                        ? "Consultando mensajes"
+                        : "Comprobar mensajes"}
+                    </Button>
                   )}
                 </form>
               ) : (

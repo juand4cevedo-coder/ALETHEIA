@@ -72,7 +72,11 @@
   color: var(--text);
   font: inherit;
   font-size: var(--font-size-subtitle);
-  outline: none;
+}
+
+.search input:focus-visible {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: -2px;
 }
 
 .search input::placeholder {
@@ -118,6 +122,13 @@
   background: color-mix(in srgb, var(--ink-900) 8%, var(--paper-raised));
 }
 
+@media (forced-colors: active) {
+  .option[data-active="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 .icon {
   display: grid;
   flex: none;
@@ -136,19 +147,15 @@
 }
 
 .label strong {
-  overflow: hidden;
   font-size: var(--font-size-ui);
   font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .label small {
-  overflow: hidden;
   color: var(--text-2);
   font-size: var(--font-size-support);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .go {
@@ -170,6 +177,19 @@
   padding: var(--space-6) var(--space-3);
   color: var(--text-2);
   text-align: center;
+}
+
+.retry {
+  display: block;
+  min-height: var(--touch-target);
+  margin: 0 auto var(--space-3);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
 }
 
 .hint {

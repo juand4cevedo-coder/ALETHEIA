@@ -48,7 +48,6 @@
 }
 
 .trigger:focus-visible {
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 
@@ -86,10 +85,9 @@
   top: calc(100% + var(--space-2));
   right: 0;
   z-index: 20;
-  display: grid;
   width: min(380px, calc(100vw - 2 * var(--space-4)));
   max-height: min(520px, calc(100dvh - 120px));
-  overflow: hidden;
+  overflow-y: auto;
   border-radius: 22px;
   background: var(--paper-raised);
   box-shadow: var(--shadow-float);
@@ -150,7 +148,6 @@
 }
 
 .readAll:focus-visible {
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 
@@ -159,7 +156,6 @@
   gap: 2px;
   margin: 0;
   padding: var(--space-2);
-  overflow-y: auto;
   list-style: none;
 }
 
@@ -180,7 +176,6 @@
 }
 
 .item:focus-visible {
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 
@@ -225,12 +220,10 @@
 }
 
 .itemBody {
-  overflow: hidden;
   color: var(--text-2);
   font-size: var(--font-size-support);
   line-height: var(--line-height-support);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .when {

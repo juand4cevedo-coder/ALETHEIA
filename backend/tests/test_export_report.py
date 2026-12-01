@@ -105,6 +105,16 @@ def test_pdf_etiqueta_encabezados_lista_y_enlaces_en_orden_de_lectura() -> None:
         assert annotation["/Contents"] == link["/Alt"]
 
 
+def test_revision_detecta_etiquetas_fuera_de_orden() -> None:
+    reader = PdfReader(io.BytesIO(render_report(_manifest())), strict=True)
+    document, parents = structure(reader)
+    nodes = array(document["/K"])
+    nodes[0], nodes[1] = nodes[1], nodes[0]
+
+    with pytest.raises(AssertionError):
+        assert_tagged_pages(reader, parents)
+
+
 def test_pdf_rechaza_manifiesto_con_huella_incorrecta() -> None:
     with pytest.raises(ValueError, match="huella"):
         render_report(replace(_manifest(), sha256=bytes(32)))

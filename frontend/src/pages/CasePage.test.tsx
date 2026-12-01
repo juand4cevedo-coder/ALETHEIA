@@ -541,7 +541,7 @@ describe("Página del caso (HU-015)", () => {
     ).toBe(true);
   });
 
-  it("comprueba la cadena y muestra el primer evento alterado", async () => {
+  it("comprueba la cadena y muestra el primer evento con inconsistencia", async () => {
     const user = userEvent.setup();
     serve(
       () => jsonResponse(DETAIL),
@@ -564,7 +564,9 @@ describe("Página del caso (HU-015)", () => {
       .click(screen.getByRole("tab", { name: /Historial/ }));
     await screen.findByText("Sin verificar");
     await user.click(screen.getByRole("button", { name: "Verificar cadena" }));
-    expect(await screen.findByText("Cadena alterada")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Inconsistencia en la cadena"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/^La cadena no cierra en el evento #1/),
     ).toBeInTheDocument();

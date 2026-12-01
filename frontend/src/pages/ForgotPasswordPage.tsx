@@ -2,7 +2,13 @@ import { CAPTCHA_HEADER } from "../features/captcha/captcha.ts";
 import { CaptchaNotice } from "../features/captcha/CaptchaNotice.tsx";
 import { useCaptcha } from "../features/captcha/useCaptcha.ts";
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { forgotPasswordMutation } from "../api/generated/@tanstack/react-query.gen.ts";
 import { Button } from "../components/ui/Button.tsx";
@@ -34,16 +40,35 @@ export function ForgotPasswordPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const noticeRef = useRef<HTMLHeadingElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const focusOrigin = useRef<HTMLElement | null>(null);
+  const [focusAttempt, setFocusAttempt] = useState(0);
+
+  useLayoutEffect(() => {
+    if (
+      focusAttempt &&
+      (!focusOrigin.current || document.activeElement === focusOrigin.current)
+    ) {
+      emailRef.current?.focus();
+    }
+  }, [focusAttempt]);
 
   const captcha = useCaptcha();
   const request = useMutation({
     ...forgotPasswordMutation(),
     onSuccess: (_, variables) => setSentTo(variables.body.email),
-    onError: (failure) => {
+    onError: (failure, variables) => {
       const { status, requestId } = apiProblem(failure);
       if (status === 422) {
+        if (emailRef.current?.value.trim() !== variables.body.email) {
+          setProblem({ kind: "system", requestId });
+          return;
+        }
         setError(SIGN_UP_MESSAGES.email);
-        emailRef.current?.focus();
+        if (document.activeElement === submitRef.current) {
+          focusOrigin.current = submitRef.current;
+          setFocusAttempt((attempt) => attempt + 1);
+        }
         return;
       }
       setProblem(
@@ -65,7 +90,8 @@ export function ForgotPasswordPage() {
     const value = email.trim();
     if (value.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(value)) {
       setError(SIGN_UP_MESSAGES.email);
-      emailRef.current?.focus();
+      focusOrigin.current = null;
+      setFocusAttempt((attempt) => attempt + 1);
       return;
     }
     setError(undefined);
@@ -164,6 +190,7 @@ export function ForgotPasswordPage() {
 
             <div className={styles.submit}>
               <Button
+                ref={submitRef}
                 type="submit"
                 block
                 busy={request.isPending || captcha.waiting}

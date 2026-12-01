@@ -42,6 +42,7 @@ export function EvidenceUploadForm({ caseId }: { caseId: string }) {
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [refreshWarning, setRefreshWarning] = useState(false);
   const [fileError, setFileError] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [progress, setProgress] = useState<{
@@ -64,6 +65,7 @@ export function EvidenceUploadForm({ caseId }: { caseId: string }) {
     event.preventDefault();
     if (submitting.current) return;
     setError("");
+    setRefreshWarning(false);
     setResult(null);
     const fields = event.currentTarget.elements;
     const type = fields.namedItem("tipo") as HTMLSelectElement | null;
@@ -112,20 +114,30 @@ export function EvidenceUploadForm({ caseId }: { caseId: string }) {
       const saved = (await response.json()) as Result;
       setResult(saved);
       form.current?.reset();
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: readCaseQueryKey({ path: { case_id: caseId } }),
-        }),
-        queryClient.invalidateQueries({ queryKey: listCasesQueryKey() }),
-        queryClient.invalidateQueries({
-          queryKey: listEvidencesInfiniteQueryKey({
-            path: { case_id: caseId },
-          }),
-        }),
+      const refreshes = await Promise.allSettled([
+        queryClient.invalidateQueries(
+          { queryKey: readCaseQueryKey({ path: { case_id: caseId } }) },
+          { throwOnError: true },
+        ),
+        queryClient.invalidateQueries(
+          { queryKey: listCasesQueryKey() },
+          { throwOnError: true },
+        ),
+        queryClient.invalidateQueries(
+          {
+            queryKey: listEvidencesInfiniteQueryKey({
+              path: { case_id: caseId },
+            }),
+          },
+          { throwOnError: true },
+        ),
       ]);
+      setRefreshWarning(
+        refreshes.some((refresh) => refresh.status === "rejected"),
+      );
     } catch {
       setError(
-        "Se interrumpió la carga. Compruebe su conexión e inténtelo de nuevo.",
+        "No recibimos la confirmación. Revise la lista de evidencias antes de volver a intentarlo.",
       );
     } finally {
       submitting.current = false;
@@ -136,7 +148,7 @@ export function EvidenceUploadForm({ caseId }: { caseId: string }) {
 
   const percent =
     progress && progress.total > 0
-      ? Math.min(100, Math.round((progress.loaded / progress.total) * 100))
+      ? Math.min(100, Math.floor((progress.loaded / progress.total) * 100))
       : null;
   const announcement = result
     ? "Archivo conservado. La huella SHA-256 está disponible debajo del formulario."
@@ -230,8 +242,9 @@ export function EvidenceUploadForm({ caseId }: { caseId: string }) {
             {result.sha256}
           </code>
           <p>
-            Si alguien cambia un solo dato del archivo, la huella deja de
-            coincidir. Consulte el estado del sello de tiempo en el detalle.
+            Puede comparar la huella calculada del archivo con esta para
+            comprobar si coinciden. Consulte el estado del sello de tiempo en el
+            detalle.
           </p>
           <ButtonLink
             to={ROUTES.evidenceDetail(caseId, result.id)}
@@ -240,6 +253,12 @@ export function EvidenceUploadForm({ caseId }: { caseId: string }) {
           >
             Ver evidencia conservada
           </ButtonLink>
+        </Notice>
+      )}
+      {refreshWarning && (
+        <Notice tone="warning">
+          El archivo se conservó, pero algunos datos de la página no se
+          actualizaron. Actualice la página para volver a consultarlos.
         </Notice>
       )}
     </section>

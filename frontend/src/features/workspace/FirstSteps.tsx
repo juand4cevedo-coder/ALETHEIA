@@ -38,7 +38,7 @@ export function FirstSteps({
     enabled: canManageTeam,
   });
   if (!totals) return null;
-  if (canManageTeam && !health.data) return null;
+  if (canManageTeam && health.isPending) return null;
 
   const steps: Step[] = [
     {
@@ -60,7 +60,7 @@ export function FirstSteps({
       done: totals.evidences > 0,
     },
   ];
-  if (canManageTeam) {
+  if (canManageTeam && typeof health.data?.seats_used === "number") {
     steps.push({
       key: "equipo",
       title: "Invite a quien trabaja con usted",
@@ -68,7 +68,7 @@ export function FirstSteps({
         "Cada persona entra con su propia cuenta y solo ve los casos a los que la asigne.",
       to: ROUTES.members,
       action: "Invitar",
-      done: (health.data?.seats_used ?? 0) > 1,
+      done: health.data.seats_used > 1,
     });
   }
 

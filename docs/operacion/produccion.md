@@ -312,10 +312,10 @@ Para quien opera el servicio. El diseño y sus razones están en ADR-054 y ADR-0
 - **Rendimiento real (ADR-052).** Quien acepta la categoría «Analítica» del panel de cookies entrega, al salir de la página, LCP, INP, CLS, FCP y TTFB a `POST /api/v1/web-vitals`, sin cuenta, IP ni navegador, con 90 días de vida (la tabla `web_vitals`). Las cuentas de plataforma ven el percentil 75 por versión, pantalla y métrica en Plataforma > Rendimiento real (`/app/plataforma/rendimiento`). Es la medida que decide si algo como la red de distribución conviene: compare la versión nueva con la anterior en esa pantalla antes de decidir. Las medidas son de una muestra que se inclina hacia quien acepta la analítica; sirven para comparar versiones, no como cifra absoluta.
 
 
-Al integrar la rama `release/X.Y.Z` en `develop`, se crea y se sube una etiqueta firmada sobre el commit integrado. La publicación sigue estos pasos en `.github/workflows/publicar.yml`.
+Después de integrar `release/X.Y.Z` en `develop`, espere a que CI termine con éxito para el commit integrado. Cree y suba la etiqueta firmada sobre ese commit. El flujo `.github/workflows/publicar.yml` comprueba la etiqueta y la ejecución de CI antes de publicar.
 
 1. Comprueba que la etiqueta tenga la forma `vX.Y.Z`, que su commit pertenezca al historial de `develop` y que coincida con la versión de `backend/pyproject.toml` y `frontend/package.json`.
-2. Comprueba que GitHub haya verificado la firma de la etiqueta anotada. Construye las dos imágenes para linux/amd64, las publica en GHCR y obtiene sus digests de los metadatos de cada compilación.
+2. Comprueba la firma de la etiqueta anotada y exige que la última ejecución de CI por un `push` a `develop` para ese commit haya terminado con éxito. Después construye las dos imágenes para linux/amd64, las publica en GHCR y obtiene sus digests de los metadatos de cada compilación.
 3. Espera la aprobación del administrador en el entorno `production`, que solo admite etiquetas `v*`.
 4. Envía el documento `aletheia-desplegar` con `infra/prod/ssm/enviar.sh` y muestra la salida del servidor.
 5. Ejecuta `infra/prod/prueba-de-humo.sh` desde internet. Si falla, envía la misma orden con la acción `revertir`.

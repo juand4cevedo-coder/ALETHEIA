@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { Me } from "../../api/generated";
 import { taskInboxOptions } from "../../api/generated/@tanstack/react-query.gen.ts";
 import { EmptyState } from "../../components/ui/EmptyState.tsx";
+import { Button } from "../../components/ui/Button.tsx";
 import { Panel } from "../../components/ui/Panel.tsx";
 import { StatusBadge } from "../../components/ui/StatusBadge.tsx";
 import { ROUTES } from "../../config/routes.ts";
@@ -38,7 +39,19 @@ function groupOf(dueAt: string | null, now: number): GroupKey {
 }
 
 export function TaskInbox({ me }: { me: Me }) {
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const refreshTime = () => setNow(Date.now());
+    const timer = window.setInterval(refreshTime, 60_000);
+    window.addEventListener("focus", refreshTime);
+    document.addEventListener("visibilitychange", refreshTime);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshTime);
+      document.removeEventListener("visibilitychange", refreshTime);
+    };
+  }, []);
   const role = me.organization?.role;
   const personal = role === "assistant" || role === "lawyer";
   const inbox = useQuery({
@@ -46,6 +59,9 @@ export function TaskInbox({ me }: { me: Me }) {
       query: { assigned_to: personal ? me.id : undefined, limit: 8 },
     }),
     enabled: me.organization != null,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
   });
   const data =
     inbox.data &&
@@ -64,13 +80,26 @@ export function TaskInbox({ me }: { me: Me }) {
         : "Seguimiento de tareas del equipo";
 
   return (
-    <Panel title={title}>
+    <Panel title={title} titleRef={titleRef}>
       {inbox.isPending && <p role="status">Cargando tareas y plazos</p>}
       {inbox.isError && (
-        <p role="status" className={styles.note}>
-          No pudimos cargar la bandeja de tareas. Los casos siguen disponibles
-          desde el libro.
-        </p>
+        <div className={styles.error}>
+          <p role="status" className={styles.note}>
+            No pudimos cargar la bandeja de tareas. Los casos siguen disponibles
+            desde el libro.
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            busy={inbox.isFetching}
+            onClick={() => {
+              titleRef.current?.focus();
+              void inbox.refetch();
+            }}
+          >
+            Intentar de nuevo
+          </Button>
+        </div>
       )}
       {inbox.isSuccess && !data && (
         <p role="status" className={styles.note}>

@@ -153,6 +153,7 @@ export function ArchivePage() {
   const total = figures?.cases;
   const list = useRef<HTMLUListElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const currentSearch = useRef(exportQuery);
   const [pageFocus, setPageFocus] = useState<{ caseId?: string } | null>(null);
 
@@ -193,6 +194,7 @@ export function ArchivePage() {
       <title>{pageTitle("Banco de datos")}</title>
       <PageHeader
         title="Banco de datos"
+        titleRef={titleRef}
         description="Consulte sus casos cerrados y revise sus plazos de conservación."
         actions={
           searchError ? (
@@ -233,6 +235,11 @@ export function ArchivePage() {
           <div className={styles.filters}>
             <Select
               label="Año de cierre"
+              help={
+                everything.isError
+                  ? "No pudimos cargar los años de cierre."
+                  : undefined
+              }
               value={year ?? ""}
               onChange={(event) => setParam("anio", event.target.value)}
               options={[
@@ -243,6 +250,19 @@ export function ArchivePage() {
                 })),
               ]}
             />
+            {everything.isError && !summary.isError && (
+              <Button
+                variant="secondary"
+                size="sm"
+                busy={everything.isFetching}
+                onClick={() => {
+                  titleRef.current?.focus();
+                  void everything.refetch();
+                }}
+              >
+                Reintentar años
+              </Button>
+            )}
             <Select
               label="Especialidad"
               value={area ?? ""}
@@ -308,13 +328,30 @@ export function ArchivePage() {
       </form>
 
       {summary.isError ? (
-        <Notice tone="error">
-          {summary.error && apiProblem(summary.error).status === 403 ? (
-            <p>Su cuenta no consulta casos.</p>
-          ) : (
-            <SystemError requestId={apiProblem(summary.error).requestId} />
+        <div className={styles.failure}>
+          <Notice tone="error">
+            {summary.error && apiProblem(summary.error).status === 403 ? (
+              <p>Su cuenta no consulta casos.</p>
+            ) : (
+              <SystemError requestId={apiProblem(summary.error).requestId} />
+            )}
+          </Notice>
+          {apiProblem(summary.error).status !== 403 && (
+            <Button
+              variant="secondary"
+              size="sm"
+              busy={summary.isFetching}
+              onClick={() => {
+                titleRef.current?.focus();
+                void summary.refetch();
+                if (everything.isError && Object.values(filters).some(Boolean))
+                  void everything.refetch();
+              }}
+            >
+              Reintentar cifras
+            </Button>
           )}
-        </Notice>
+        </div>
       ) : (
         <section aria-label="Cifras del archivo" className={styles.figures}>
           <Figure label="Casos archivados" value={figures?.cases} />

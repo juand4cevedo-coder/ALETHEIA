@@ -8248,6 +8248,12 @@ export type ListCaseExportsResponse =
 
 export type CreateCaseExportData = {
   body?: never;
+  headers?: {
+    /**
+     * Idempotency-Key
+     */
+    "Idempotency-Key"?: string | null;
+  };
   path: {
     /**
      * Case Id

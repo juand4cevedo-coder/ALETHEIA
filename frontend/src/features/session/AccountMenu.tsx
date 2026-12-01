@@ -194,7 +194,10 @@ export function AccountMenu({ me }: { me: Me }) {
 
       <SignOutEverywhereDialog
         open={confirming}
-        onClose={() => setConfirming(false)}
+        onClose={() => {
+          setConfirming(false);
+          requestAnimationFrame(() => triggerRef.current?.focus());
+        }}
         onConfirm={session.signOutEverywhere}
         busy={session.pending === "everywhere"}
         failed={session.failed}

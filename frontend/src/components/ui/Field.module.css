@@ -11,7 +11,7 @@
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.003em;
-  line-height: 18px;
+  line-height: max(18px, 1.35em);
   text-transform: none;
   transition: color var(--motion-base) var(--ease-standard);
 }
@@ -190,7 +190,7 @@ textarea.input {
 .help,
 .error {
   font-size: var(--font-size-support);
-  line-height: var(--line-height-support);
+  line-height: max(var(--line-height-support), 1.35em);
   overflow-wrap: anywhere;
 }
 

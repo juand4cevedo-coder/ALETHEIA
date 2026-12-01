@@ -12,16 +12,16 @@ const BENEFICIOS: readonly {
   {
     foto: "cliente",
     alt: "Abogada reunida con un cliente en su oficina",
-    titulo: "Reciba las pruebas de su cliente sin perder nada",
+    titulo: "Guarde las pruebas de su cliente",
     texto:
-      "El chat, el audio o el contrato quedan guardados tal como llegaron, con la fecha y la hora exactas en que los recibió.",
+      "Guarde el chat, el audio o el contrato y registre la fecha y la hora de su carga.",
   },
   {
     foto: "equipo",
     alt: "Dos abogados revisan documentos juntos",
     titulo: "Trabaje cada caso con su equipo",
     texto:
-      "Asigne tareas y plazos, comparta solo lo necesario y sepa siempre quién revisó cada documento.",
+      "Asigne tareas y plazos, y comparta cada caso con las personas de su equipo que lo necesiten.",
   },
   {
     foto: "acuerdo",
@@ -46,7 +46,7 @@ export function BenefitsSection() {
         <SectionHeading
           id="titulo-ayuda"
           title="Menos tiempo defendiendo la prueba. Más tiempo defendiendo a su cliente."
-          lead="Las pruebas llegan por WhatsApp, por correo o en una memoria USB, y la contraparte siempre puede decir que alguien las cambió. ALETHEIA las guarda tal como llegaron y lo puede demostrar ante cualquier juez."
+          lead="Guarde los archivos recibidos por WhatsApp, correo o una memoria USB. ALETHEIA registra su huella digital para que pueda comprobar si han cambiado desde su carga."
         />
         <ol className={styles.grid}>
           {BENEFICIOS.map((beneficio, i) => (

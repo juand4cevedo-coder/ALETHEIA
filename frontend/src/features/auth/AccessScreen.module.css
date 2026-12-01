@@ -39,7 +39,7 @@
 .lead {
   color: var(--text-2);
   font-size: var(--font-size-ui);
-  line-height: var(--line-height-ui);
+  line-height: max(var(--line-height-ui), 1.45em);
 }
 
 .form {
@@ -186,6 +186,7 @@
   background: none;
   color: var(--brand-text);
   font: inherit;
+  line-height: 1.4;
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;

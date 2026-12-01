@@ -179,10 +179,19 @@ describe("Ingresar (HU-007, CP-007)", () => {
     const user = userEvent.setup();
     await renderRoute("/ingresar");
 
+    const email = screen.getByLabelText("Correo electrónico");
+    let descriptionAtFocus = "";
+    email.addEventListener("focus", () => {
+      descriptionAtFocus =
+        document.getElementById(email.getAttribute("aria-describedby") ?? "")
+          ?.textContent ?? "";
+    });
+
     await user.click(screen.getByRole("button", { name: "Ingresar" }));
 
     expect(screen.getByLabelText("Correo electrónico")).toHaveFocus();
     expect(screen.getByText(/Escriba un correo válido/)).toBeInTheDocument();
+    expect(descriptionAtFocus).toContain("Escriba un correo válido");
     expect(screen.getByText("Escriba su contraseña.")).toBeInTheDocument();
     expect(loginRequests()).toHaveLength(0);
   });

@@ -271,7 +271,13 @@ function Checkout({
   onStarted: () => void;
   focusOnEntry: boolean;
 }) {
-  const { plans, isPending, isError } = usePlanCatalog();
+  const {
+    plans,
+    isPending,
+    isError,
+    isFetching: catalogFetching,
+    refetch: refetchCatalog,
+  } = usePlanCatalog();
   const [step, setStep] = useState<Step>("elegir");
   const [planCode, setPlanCode] = useState<string | null>(null);
   const [cycle, setCycle] = useState<BillingCycle>("monthly");
@@ -282,6 +288,7 @@ function Checkout({
   const [acceptedPersonalAuth, setAcceptedPersonalAuth] = useState(false);
   const planRef = useRef<HTMLSelectElement>(null);
   const returning = useRef(focusOnEntry);
+  const retryOrigin = useRef<HTMLButtonElement | null>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
   const confirmHeadingRef = useRef<HTMLHeadingElement>(null);
   const helpId = useId();
@@ -325,10 +332,17 @@ function Checkout({
   useEffect(() => {
     if (step === "confirmar") confirmHeadingRef.current?.focus();
     else if (returning.current && planRef.current) {
-      planRef.current.focus();
+      if (
+        !retryOrigin.current ||
+        document.activeElement === retryOrigin.current ||
+        document.activeElement === document.body
+      ) {
+        planRef.current.focus();
+      }
+      retryOrigin.current = null;
       returning.current = false;
     }
-  }, [step, isPending, quote.isPending]);
+  }, [step, isPending, isError, plans, quote.isPending, quote.isError]);
 
   useEffect(() => {
     if (phoneError) phoneRef.current?.focus();
@@ -377,19 +391,65 @@ function Checkout({
   // Mientras llegan el catálogo y el desglose, el formulario tiene su lugar reservado: así el
   // panel de abajo no salta cuando aparece (CLS).
   if (isPending || quote.isPending)
-    return <div className={styles.reserva} aria-busy="true" />;
+    return (
+      <div className={styles.reserva}>
+        <p role="status" className={styles.help}>
+          Cargando planes y valores
+        </p>
+      </div>
+    );
   if (quote.isError) {
     return (
-      <Notice tone="error">
-        No pudimos calcular el valor con su equipo. Recargue la página.
-      </Notice>
+      <div className={styles.retry}>
+        <Notice tone="error">
+          No pudimos calcular el valor con su equipo.
+        </Notice>
+        <Button
+          variant="secondary"
+          size="sm"
+          busy={quote.isFetching}
+          keepFocusWhileBusy
+          onBlur={() => {
+            returning.current = false;
+            retryOrigin.current = null;
+          }}
+          onClick={(event) => {
+            returning.current = document.activeElement === event.currentTarget;
+            retryOrigin.current = returning.current
+              ? event.currentTarget
+              : null;
+            void quote.refetch();
+          }}
+        >
+          Reintentar cálculo
+        </Button>
+      </div>
     );
   }
   if (isError || payable.length === 0) {
     return (
-      <Notice tone="error">
-        No pudimos cargar los planes disponibles. Recargue la página.
-      </Notice>
+      <div className={styles.retry}>
+        <Notice tone="error">No pudimos cargar los planes disponibles.</Notice>
+        <Button
+          variant="secondary"
+          size="sm"
+          busy={catalogFetching}
+          keepFocusWhileBusy
+          onBlur={() => {
+            returning.current = false;
+            retryOrigin.current = null;
+          }}
+          onClick={(event) => {
+            returning.current = document.activeElement === event.currentTarget;
+            retryOrigin.current = returning.current
+              ? event.currentTarget
+              : null;
+            refetchCatalog();
+          }}
+        >
+          Reintentar planes
+        </Button>
+      </div>
     );
   }
 

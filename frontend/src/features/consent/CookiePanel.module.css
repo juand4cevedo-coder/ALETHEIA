@@ -97,22 +97,24 @@
 .text {
   color: var(--text-2);
   font-size: var(--font-size-ui);
-  line-height: var(--line-height-ui);
+  line-height: max(var(--line-height-ui), 1.45em);
 }
 
 .actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5em), 1fr));
   gap: var(--space-2);
+}
+
+.actions > button {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Primera visita: el aviso arriba y las dos decisiones debajo, con el mismo peso. */
 .panel[data-view="summary"] {
   gap: var(--space-4);
-}
-
-.panel[data-view="summary"] .actions {
-  grid-template-columns: 1fr 1fr;
 }
 
 /* Enlace dentro de la frase del aviso, con el mismo aspecto que el de la política. */

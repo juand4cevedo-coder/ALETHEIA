@@ -292,12 +292,14 @@ class Export(Base):
         ),
         ForeignKeyConstraint(*_SAME_ORGANIZATION_AS_CASE),
         Index("ix_exports_case_id_id", "case_id", "id"),
+        Index("uq_exports_request_key", "case_id", "requested_by", "request_key", unique=True),
     )
 
     id: Mapped[UUIDv7Pk]
     organization_id: Mapped[uuid.UUID]
     case_id: Mapped[uuid.UUID]
     requested_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    request_key: Mapped[uuid.UUID | None]
     status: Mapped[str] = mapped_column(server_default="queued")
     manifest_sha256: Mapped[bytes | None]
     anchor_seq: Mapped[int | None]

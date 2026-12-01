@@ -37,6 +37,17 @@ function requests(path: string): Request[] {
     .filter((request) => new URL(request.url).pathname === path);
 }
 
+function descriptionsOnFocus(field: HTMLElement): string[] {
+  const descriptions: string[] = [];
+  field.addEventListener("focus", () => {
+    const ids = field.getAttribute("aria-describedby")?.split(/\s+/) ?? [];
+    descriptions.push(
+      ids.map((id) => document.getElementById(id)?.textContent ?? "").join(" "),
+    );
+  });
+  return descriptions;
+}
+
 /** Responde cada ruta con lo indicado; el perfil responde 401 si no se dice otra cosa. */
 function serve(routes: Record<string, () => Response>) {
   fetchMock.mockImplementation(async (input) => {
@@ -108,6 +119,8 @@ describe("Pedir el enlace (HU-010, API-011)", () => {
     await renderRoute("/recuperar");
 
     await user.type(await screen.findByLabelText("Correo electrónico"), "ana");
+    const email = screen.getByLabelText("Correo electrónico");
+    const descriptions = descriptionsOnFocus(email);
     await user.click(
       screen.getByRole("button", { name: "Enviarme el enlace" }),
     );
@@ -117,6 +130,8 @@ describe("Pedir el enlace (HU-010, API-011)", () => {
       "true",
     );
     expect(requests("/api/v1/auth/password/forgot")).toHaveLength(0);
+    expect(email).toHaveFocus();
+    expect(descriptions.at(-1)).toContain("Escriba un correo válido");
   });
 
   it("con demasiadas solicitudes pide esperar", async () => {
@@ -135,6 +150,87 @@ describe("Pedir el enlace (HU-010, API-011)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Espere 15 minutos",
     );
+  });
+
+  it("asocia el error del servidor antes de devolver el foco al correo", async () => {
+    serve({ "/api/v1/auth/password/forgot": () => problem(422) });
+    const user = userEvent.setup();
+    await renderRoute("/recuperar");
+    const email = await screen.findByLabelText("Correo electrónico");
+    await user.type(email, "ana@example.com");
+    const descriptions = descriptionsOnFocus(email);
+    await user.click(
+      screen.getByRole("button", { name: "Enviarme el enlace" }),
+    );
+
+    await waitFor(() => expect(email).toHaveFocus());
+    expect(descriptions.at(-1)).toContain("Escriba un correo válido");
+  });
+
+  it("no desplaza el foco si la respuesta llega después de cambiar de control", async () => {
+    serve({});
+    const otherRequests = fetchMock.getMockImplementation()!;
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    fetchMock.mockImplementation(async (input, init) => {
+      if (
+        new URL((input as Request).url).pathname ===
+        "/api/v1/auth/password/forgot"
+      )
+        return pending;
+      return otherRequests(input, init);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/recuperar");
+    await user.type(
+      await screen.findByLabelText("Correo electrónico"),
+      "ana@example.com",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Enviarme el enlace" }),
+    );
+    await screen.findByRole("button", { name: "Enviando el enlace" });
+    const other = screen.getByRole("button", { name: "Configurar cookies" });
+    other.focus();
+    finish(problem(422));
+
+    await screen.findByText(/Escriba un correo válido/);
+    expect(other).toHaveFocus();
+  });
+
+  it("no marca como inválido un correo distinto al que se envió", async () => {
+    serve({});
+    const otherRequests = fetchMock.getMockImplementation()!;
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    fetchMock.mockImplementation(async (input, init) => {
+      if (
+        new URL((input as Request).url).pathname ===
+        "/api/v1/auth/password/forgot"
+      )
+        return pending;
+      return otherRequests(input, init);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/recuperar");
+    const email = await screen.findByLabelText("Correo electrónico");
+    await user.type(email, "ana@example.com");
+    await user.click(
+      screen.getByRole("button", { name: "Enviarme el enlace" }),
+    );
+    await screen.findByRole("button", { name: "Enviando el enlace" });
+    await user.clear(email);
+    await user.type(email, "otro@example.com");
+    finish(problem(422));
+
+    await screen.findByRole("alert");
+    expect(email).toHaveValue("otro@example.com");
+    expect(email).not.toHaveAttribute("aria-invalid");
+    expect(email).toHaveFocus();
   });
 });
 
@@ -172,6 +268,9 @@ describe("Elegir la contraseña nueva (HU-010, API-012)", () => {
     await renderRoute("/restablecer-contrasena#t=token");
 
     await user.type(await screen.findByLabelText("Contraseña nueva"), "corta");
+    const descriptions = descriptionsOnFocus(
+      screen.getByLabelText("Contraseña nueva"),
+    );
     await user.click(
       screen.getByRole("button", { name: "Guardar la contraseña" }),
     );
@@ -180,6 +279,9 @@ describe("Elegir la contraseña nueva (HU-010, API-012)", () => {
       screen.getByText("La contraseña debe tener al menos 12 caracteres."),
     ).toBeInTheDocument();
     expect(requests("/api/v1/auth/password/reset")).toHaveLength(0);
+    expect(descriptions.at(-1)).toContain(
+      "La contraseña debe tener al menos 12 caracteres.",
+    );
   });
 
   it("exige confirmar la contraseña y enfoca ese campo si queda vacío", async () => {
@@ -188,6 +290,9 @@ describe("Elegir la contraseña nueva (HU-010, API-012)", () => {
     await renderRoute("/restablecer-contrasena#t=token");
 
     await user.type(await screen.findByLabelText("Contraseña nueva"), NUEVA);
+    const descriptions = descriptionsOnFocus(
+      screen.getByLabelText("Confirmar contraseña"),
+    );
     await user.click(
       screen.getByRole("button", { name: "Guardar la contraseña" }),
     );
@@ -197,6 +302,7 @@ describe("Elegir la contraseña nueva (HU-010, API-012)", () => {
     expect(confirmar).toHaveAccessibleDescription(
       "Las contraseñas no coinciden.",
     );
+    expect(descriptions.at(-1)).toContain("Las contraseñas no coinciden.");
     expect(requests("/api/v1/auth/password/reset")).toHaveLength(0);
   });
 
@@ -270,6 +376,36 @@ describe("Cambiar la contraseña con sesión (HU-010, API-013)", () => {
       screen.getByRole("button", { name: "Cambiar la contraseña" }),
     );
   }
+
+  it("conserva el foco y evita envíos repetidos mientras cambia la contraseña", async () => {
+    serveSession(() => new Response(null, { status: 204 }));
+    const otherRequests = fetchMock.getMockImplementation()!;
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    fetchMock.mockImplementation(async (input, init) => {
+      if (new URL((input as Request).url).pathname === "/api/v1/me/password")
+        return pending;
+      return otherRequests(input, init);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/cuenta");
+    await fill(user, "la contraseña de antes", NUEVA);
+    const button = await screen.findByRole("button", {
+      name: "Cambiando la contraseña",
+    });
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Enter}");
+    expect(requests("/api/v1/me/password")).toHaveLength(1);
+    finish(new Response(null, { status: 204 }));
+    expect(
+      await screen.findByText(
+        "Su contraseña cambió. Le enviamos un aviso por correo.",
+      ),
+    ).toBeVisible();
+  });
 
   it("se llega desde el menú de la cuenta y confirma el cambio", async () => {
     serveSession(() => new Response(null, { status: 204 }));

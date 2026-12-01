@@ -1,5 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useState } from "react";
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Navigate, useOutletContext } from "react-router";
 
 import type { Me } from "../api/generated";
@@ -45,14 +51,21 @@ function NameCard({
   const [name, setName] = useState(organization.name);
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const focusError = useRef(false);
 
   const rename = useMutation({
     ...renameOrganizationMutation(),
     onSuccess: async () => {
+      if (document.activeElement === submitRef.current)
+        titleRef.current?.focus();
       setSaved(true);
       await queryClient.invalidateQueries({ queryKey: readMeQueryKey() });
     },
     onError: (err) => {
+      focusError.current = document.activeElement === submitRef.current;
       const { status, detail } = apiProblem(err);
       setError(
         status === 422
@@ -62,8 +75,21 @@ function NameCard({
     },
   });
 
+  useEffect(() => {
+    if (error && focusError.current && !rename.isPending) {
+      focusError.current = false;
+      if (
+        document.activeElement === submitRef.current ||
+        document.activeElement === document.body
+      ) {
+        inputRef.current?.focus();
+      }
+    }
+  }, [error, rename.isPending]);
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (rename.isPending || name.trim() === organization.name) return;
     setSaved(false);
     setError(undefined);
     const trimmed = name.trim();
@@ -71,6 +97,7 @@ function NameCard({
       setError("Escriba el nombre de su despacho.");
       return;
     }
+    submitRef.current?.focus();
     rename.mutate({ body: { name: trimmed } });
   }
 
@@ -82,12 +109,18 @@ function NameCard({
         title="Organización"
         description="Los datos propios de su despacho."
       />
-      <Panel title="Nombre del despacho">
+      <Panel title="Nombre del despacho" titleRef={titleRef}>
         <form className={styles.form} onSubmit={handleSubmit}>
           <Field
+            ref={inputRef}
             label="Nombre"
+            disabled={rename.isPending}
             value={name}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              setSaved(false);
+              setError(undefined);
+            }}
             maxLength={120}
             required
             error={error}
@@ -97,9 +130,11 @@ function NameCard({
             <Notice tone="success">Guardamos el nombre de su despacho.</Notice>
           )}
           <Button
+            ref={submitRef}
             type="submit"
             busy={rename.isPending}
-            disabled={rename.isPending || name.trim() === organization.name}
+            keepFocusWhileBusy
+            disabled={name.trim() === organization.name}
           >
             {rename.isPending ? "Guardando" : "Guardar"}
           </Button>

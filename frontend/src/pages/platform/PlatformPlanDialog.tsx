@@ -163,9 +163,9 @@ export function PlatformPlanDialog({ plan, onClose }: Props) {
       {(error || problem) && (
         <Notice tone="error">
           {error ? (
-            <p role="alert">{error}</p>
+            <p>{error}</p>
           ) : problem && problem.status === 422 ? (
-            <p role="alert">{problem.detail ?? "El cambio no es válido."}</p>
+            <p>{problem.detail ?? "El cambio no es válido."}</p>
           ) : (
             <SystemError requestId={problem?.requestId} />
           )}

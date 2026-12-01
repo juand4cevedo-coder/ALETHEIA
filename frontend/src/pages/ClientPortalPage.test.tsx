@@ -269,14 +269,100 @@ describe("Portal del cliente (ADR-054)", () => {
     await user.click(send);
     expect(
       await screen.findByText(
-        "No pudimos enviar el mensaje. Inténtelo de nuevo.",
+        "No recibimos confirmación. Revise sus mensajes antes de enviarlo de nuevo.",
       ),
     ).toBeVisible();
     expect(field).toHaveValue("Mensaje de prueba");
     expect(send).toHaveFocus();
+    expect(send).toHaveAttribute("aria-disabled", "true");
+    await user.click(send);
+    expect(requests(MESSAGES)).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "Caso de María" }),
     ).toBeVisible();
+  });
+
+  it("permite comprobar un envío sin confirmación sin perder el borrador", async () => {
+    let checked = false;
+    serve({
+      [VIEW]: () =>
+        jsonResponse({
+          ...BASE_VIEW,
+          notice_accepted: true,
+          case_title: "Caso de María",
+          case_status: "open",
+          messages: checked
+            ? [
+                {
+                  id: "mensaje-1",
+                  body: "Mensaje de prueba",
+                  created_at: "2026-11-24T16:00:00Z",
+                },
+              ]
+            : [],
+        }),
+      [MESSAGES]: () => {
+        checked = true;
+        throw new TypeError("Conexión interrumpida");
+      },
+    });
+    const user = userEvent.setup();
+    await renderRoute(`${RUTA}#t=${TOKEN}`);
+    const field = await screen.findByRole("textbox", { name: "Su mensaje" });
+    await user.type(field, "Mensaje de prueba");
+    await user.click(screen.getByRole("button", { name: "Enviar mensaje" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Comprobar mensajes" }),
+    );
+
+    expect(
+      await screen.findByRole("list", { name: "Sus mensajes" }),
+    ).toHaveTextContent("Mensaje de prueba");
+    expect(field).toHaveValue("Mensaje de prueba");
+    expect(
+      screen.getByRole("button", { name: "Enviar mensaje" }),
+    ).toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "Enviar mensaje" }),
+    ).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByText(/Lista de mensajes actualizada/)).toHaveAttribute(
+      "role",
+      "status",
+    );
+    expect(requests(MESSAGES)).toHaveLength(1);
+  });
+
+  it("conserva el borrador y permite reintentar si falla la consulta de mensajes", async () => {
+    let viewCount = 0;
+    serve({
+      [VIEW]: () => {
+        viewCount += 1;
+        return viewCount === 1
+          ? jsonResponse({
+              ...BASE_VIEW,
+              notice_accepted: true,
+              case_title: "Caso de María",
+              case_status: "open",
+            })
+          : jsonResponse({ status: 503 }, 503);
+      },
+      [MESSAGES]: () => jsonResponse({ status: 503 }, 503),
+    });
+    const user = userEvent.setup();
+    await renderRoute(`${RUTA}#t=${TOKEN}`);
+    const field = await screen.findByRole("textbox", { name: "Su mensaje" });
+    await user.type(field, "Mensaje de prueba");
+    await user.click(screen.getByRole("button", { name: "Enviar mensaje" }));
+    const check = await screen.findByRole("button", {
+      name: "Comprobar mensajes",
+    });
+    await user.click(check);
+    expect(
+      await screen.findByText(/No pudimos actualizar la lista/),
+    ).toBeVisible();
+    expect(field).toHaveValue("Mensaje de prueba");
+    expect(check).toHaveFocus();
+    expect(requests(MESSAGES)).toHaveLength(1);
   });
 
   it("descarta el borrador y el caso anterior al abrir otro enlace en la misma pestaña", async () => {
@@ -300,6 +386,28 @@ describe("Portal del cliente (ADR-054)", () => {
       await screen.findByRole("heading", { name: "Segundo expediente" }),
     ).toBeVisible();
     expect(screen.getByRole("textbox", { name: "Su mensaje" })).toHaveValue("");
+  });
+
+  it("deja de mostrar el caso al abrir el portal sin enlace", async () => {
+    serve({
+      [VIEW]: () =>
+        jsonResponse({
+          ...BASE_VIEW,
+          notice_accepted: true,
+          case_title: "Expediente privado",
+          case_status: "open",
+        }),
+    });
+    const { router } = await renderRoute(`${RUTA}#t=${TOKEN}`);
+    await screen.findByRole("heading", { name: "Expediente privado" });
+
+    await act(() => router.navigate(RUTA));
+
+    expect(screen.queryByText("Expediente privado")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Este enlace ya no sirve" }),
+    ).toBeVisible();
+    expect(requests(VIEW)).toHaveLength(1);
   });
 
   it("en un caso archivado no ofrece escribir", async () => {

@@ -23,7 +23,7 @@
   font-size: var(--font-size-control-touch);
   font-weight: 560;
   letter-spacing: -0.006em;
-  line-height: var(--line-height-ui);
+  line-height: max(var(--line-height-ui), 1.4em);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;

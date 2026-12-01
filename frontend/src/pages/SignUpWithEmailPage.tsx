@@ -3,7 +3,13 @@ import { CaptchaNotice } from "../features/captcha/CaptchaNotice.tsx";
 import { useCaptcha } from "../features/captcha/useCaptcha.ts";
 import { Link, useLocation } from "react-router";
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import type { RegisterAccountError } from "../api/generated";
 import { registerAccountMutation } from "../api/generated/@tanstack/react-query.gen.ts";
@@ -79,6 +85,12 @@ export function SignUpWithEmailPage() {
     Partial<Record<SignUpField, HTMLInputElement | null>>
   >({});
   const noticeRef = useRef<HTMLHeadingElement>(null);
+  const focusField = useRef<SignUpField | null>(null);
+  const [focusAttempt, setFocusAttempt] = useState(0);
+  useLayoutEffect(() => {
+    if (focusAttempt && focusField.current)
+      fieldRefs.current[focusField.current]?.focus();
+  }, [focusAttempt]);
 
   const captcha = useCaptcha();
   const register = useMutation({
@@ -105,7 +117,10 @@ export function SignUpWithEmailPage() {
 
   function focusFirstError(found: SignUpErrors) {
     const first = SIGN_UP_FIELDS.find((field) => found[field]);
-    if (first) fieldRefs.current[first]?.focus();
+    if (first) {
+      focusField.current = first;
+      setFocusAttempt((attempt) => attempt + 1);
+    }
   }
 
   function bind(field: SignUpField) {

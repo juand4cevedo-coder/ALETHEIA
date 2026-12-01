@@ -29,12 +29,12 @@ export function Hero() {
             Para abogados y despachos en Colombia
           </p>
           <h1 id="titulo-inicio" className={styles.title}>
-            Sus pruebas digitales, <em>listas para el juzgado.</em>
+            Sus pruebas digitales, <em>organizadas y protegidas.</em>
           </h1>
           <p className={styles.lead}>
             Guarde los chats, correos, audios y documentos de sus clientes desde
-            el día en que llegan, organice cada caso con su equipo y demuestre
-            ante el juez que nadie los modificó.
+            el día en que llegan, organice cada caso con su equipo y compruebe
+            si sus archivos han cambiado desde que los guardó.
           </p>
           <div className={styles.actions}>
             <ButtonLink to={ROUTES.signUp}>{SIGN_UP_LABEL}</ButtonLink>

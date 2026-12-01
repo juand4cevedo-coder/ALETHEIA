@@ -154,6 +154,12 @@
   color: var(--text-2);
 }
 
+.error {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
 @media (max-width: 720px) {
   .usage {
     grid-template-columns: 1fr;

@@ -28,7 +28,7 @@ describe("Página de inicio (HU-001)", () => {
     const main = screen.getByRole("main");
     expect(within(main).getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Sus pruebas digitales, listas para el juzgado.",
+      "Sus pruebas digitales, organizadas y protegidas.",
     );
     expect(
       within(main).getByText("Para abogados y despachos en Colombia"),

@@ -91,7 +91,6 @@
 }
 
 .groupToggle:focus-visible {
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 
@@ -178,7 +177,6 @@
 }
 
 .link:focus-visible {
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 
@@ -270,7 +268,6 @@
 }
 
 .compactToggle:focus-visible {
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 

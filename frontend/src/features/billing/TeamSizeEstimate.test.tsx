@@ -31,6 +31,27 @@ describe("plan más barato por tamaño del equipo", () => {
   it("nunca recomienda la prueba gratuita", () => {
     expect(cheapestPlanFor(CATALOGO_PUBLICADO, 1)!.plan.code).not.toBe("trial");
   });
+
+  it("compara el precio del ciclo y omite planes sin precio anual", () => {
+    const plans = CATALOGO_PUBLICADO.map((plan) => {
+      if (plan.code === "essential") return { ...plan, annual_price_cop: null };
+      if (plan.code === "professional")
+        return { ...plan, annual_price_cop: 100_000 };
+      return plan;
+    });
+    expect(cheapestPlanFor(plans, 1, "monthly")?.plan.code).toBe("essential");
+    expect(cheapestPlanFor(plans, 1, "annual")).toMatchObject({
+      plan: { code: "professional" },
+      total: 100_000,
+    });
+    expect(
+      cheapestPlanFor(
+        plans.map((plan) => ({ ...plan, annual_price_cop: 0 })),
+        1,
+        "annual",
+      ),
+    ).toBeNull();
+  });
 });
 
 describe("TeamSizeEstimate", () => {

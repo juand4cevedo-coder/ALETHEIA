@@ -98,6 +98,8 @@
   right: 0;
   z-index: 20;
   width: min(var(--menu-width), calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - var(--header-height) - var(--space-4));
+  overflow-y: auto;
   padding: var(--space-2);
   border-radius: 22px;
   background: var(--paper-raised);
@@ -128,15 +130,14 @@
   font-size: var(--font-size-ui);
   font-weight: 500;
   line-height: var(--line-height-ui);
+  overflow-wrap: anywhere;
 }
 
 .panelEmail {
-  overflow: hidden;
   color: var(--text-2);
   font-size: var(--font-size-support);
   line-height: var(--line-height-support);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .panelRole {
@@ -145,6 +146,7 @@
   font-size: var(--font-size-label);
   font-weight: 500;
   line-height: var(--line-height-label);
+  overflow-wrap: anywhere;
 }
 
 .actions {

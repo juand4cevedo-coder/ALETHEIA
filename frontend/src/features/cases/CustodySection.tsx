@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { verifyCustody } from "../../api/generated/sdk.gen.ts";
 import { listCustodyEventsInfiniteOptions } from "../../api/generated/@tanstack/react-query.gen.ts";
@@ -62,6 +62,8 @@ export function CustodySection({
   justOpened: boolean;
 }) {
   const [group, setGroup] = useState<Group>("all");
+  const sectionRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLOListElement>(null);
   const listing = useInfiniteQuery({
     ...listCustodyEventsInfiniteOptions({ path: { case_id: caseId } }),
     initialPageParam: { path: { case_id: caseId }, query: { limit: 20 } },
@@ -90,7 +92,12 @@ export function CustodySection({
       : events.filter((event) => groupOf(event.action) === group);
 
   return (
-    <div className={styles.stack}>
+    <section
+      ref={sectionRef}
+      tabIndex={-1}
+      aria-label="Cadena de custodia"
+      className={styles.stack}
+    >
       {listing.isPending && (
         // Lugar reservado para la cadena: los datos procesales de abajo no saltan al llegar.
         <p role="status" className={styles.reserva}>
@@ -103,7 +110,10 @@ export function CustodySection({
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => void listing.refetch()}
+            onClick={() => {
+              sectionRef.current?.focus();
+              void listing.refetch();
+            }}
           >
             Intentar de nuevo
           </Button>
@@ -114,7 +124,7 @@ export function CustodySection({
         <section className={styles.summary} aria-label="Resumen de la cadena">
           <dl className={styles.stats}>
             <div>
-              <dt>Eventos</dt>
+              <dt>Número del último evento</dt>
               <dd>{head.seq}</dd>
             </div>
             <div>
@@ -133,10 +143,17 @@ export function CustodySection({
             </div>
           </dl>
           <div className={styles.verify}>
-            <CustodyVerification verification={verification.data ?? null} />
+            {verification.isPending ? (
+              <p role="status">Verificando cadena</p>
+            ) : (
+              <CustodyVerification verification={verification.data ?? null} />
+            )}
             <Button
-              disabled={verification.isPending}
-              onClick={() => verification.mutate()}
+              busy={verification.isPending}
+              keepFocusWhileBusy
+              onClick={() => {
+                if (!verification.isPending) verification.mutate();
+              }}
             >
               {verification.isPending
                 ? "Verificando cadena"
@@ -182,6 +199,7 @@ export function CustodySection({
           justOpened={justOpened}
           caseId={caseId}
           showNext={group === "all"}
+          listRef={listRef}
         />
       )}
       {events.length > 0 && shown.length === 0 && (
@@ -192,11 +210,19 @@ export function CustodySection({
       )}
       {listing.hasNextPage && (
         <div>
+          {listing.isFetchingNextPage && (
+            <p role="status">Cargando eventos anteriores</p>
+          )}
           <Button
             variant="secondary"
             size="sm"
-            disabled={listing.isFetchingNextPage}
-            onClick={() => void listing.fetchNextPage()}
+            busy={listing.isFetchingNextPage}
+            keepFocusWhileBusy
+            onClick={() => {
+              if (listing.isFetchingNextPage) return;
+              listRef.current?.focus();
+              void listing.fetchNextPage();
+            }}
           >
             {listing.isFetchingNextPage
               ? "Cargando más"
@@ -204,6 +230,6 @@ export function CustodySection({
           </Button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

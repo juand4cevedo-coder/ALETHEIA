@@ -19,3 +19,27 @@
   color: var(--text-2);
   pointer-events: none;
 }
+
+.measureBox {
+  position: fixed;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.measure {
+  display: inline-block;
+  width: max-content;
+  font-size: var(--font-size-control-touch);
+  white-space: pre;
+}
+
+.fullValue {
+  margin: 0;
+  color: var(--text);
+  font-size: inherit;
+  line-height: max(var(--line-height-ui), 1.35em);
+  overflow-wrap: anywhere;
+}

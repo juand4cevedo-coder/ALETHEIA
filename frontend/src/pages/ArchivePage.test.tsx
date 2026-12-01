@@ -103,6 +103,77 @@ beforeEach(() => {
 });
 
 describe("Banco de datos", () => {
+  it("recupera las cifras cuando la consulta falla", async () => {
+    let summaries = 0;
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL((input as Request).url);
+      if (url.pathname === "/api/v1/me") return jsonResponse(ME);
+      if (url.pathname === "/api/v1/archive/summary") {
+        summaries += 1;
+        return summaries === 1
+          ? new Response(null, { status: 503 })
+          : jsonResponse(SUMMARY);
+      }
+      if (url.pathname === "/api/v1/cases") {
+        return jsonResponse({
+          items: [],
+          next_cursor: null,
+          totals: { open: 0, closed: 0, custody_events: 0 },
+        });
+      }
+      throw new Error(`Ruta inesperada: ${url.pathname}`);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/banco-de-datos");
+    await user.click(
+      await screen.findByRole("button", { name: "Reintentar cifras" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Banco de datos" }),
+    ).toHaveFocus();
+    expect(
+      await screen.findByRole("region", { name: "Cifras del archivo" }),
+    ).toBeVisible();
+    expect(summaries).toBe(2);
+  });
+
+  it("permite recuperar los años cuando la consulta sin filtros falla", async () => {
+    let unfiltered = 0;
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL((input as Request).url);
+      if (url.pathname === "/api/v1/me") return jsonResponse(ME);
+      if (url.pathname === "/api/v1/archive/summary") {
+        if (url.searchParams.has("search")) return jsonResponse(SUMMARY);
+        unfiltered += 1;
+        return unfiltered === 1
+          ? new Response(null, { status: 503 })
+          : jsonResponse(SUMMARY);
+      }
+      if (url.pathname === "/api/v1/cases") {
+        return jsonResponse({
+          items: [],
+          next_cursor: null,
+          totals: { open: 0, closed: 0, custody_events: 0 },
+        });
+      }
+      throw new Error(`Ruta inesperada: ${url.pathname}`);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/banco-de-datos?q=contrato");
+    await user.click(
+      await screen.findByText("Filtros del archivo", { exact: true }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Reintentar años" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Banco de datos" }),
+    ).toHaveFocus();
+    expect(
+      await screen.findByRole("option", { name: "2026 (1)" }),
+    ).toBeInTheDocument();
+  });
+
   it("muestra las cifras y los casos archivados con su plazo de conservación", async () => {
     serve([
       CASE("01890a5d-ac96-774b-bcce-b302099a8101", "Despido de María Pérez"),

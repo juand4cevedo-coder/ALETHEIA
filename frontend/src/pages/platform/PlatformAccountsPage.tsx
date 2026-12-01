@@ -449,7 +449,7 @@ export function PlatformAccountsPage() {
         />
         {remove.error && (
           <Notice tone="error">
-            <p role="alert">
+            <p>
               {apiProblem(remove.error).detail ??
                 "No pudimos eliminar la cuenta. Inténtelo de nuevo."}
             </p>

@@ -27,6 +27,25 @@ def structure(reader: PdfReader) -> tuple[DictionaryObject, dict[object, object]
 
 
 def assert_tagged_pages(reader: PdfReader, parents: dict[object, object]) -> None:
+    document, _ = structure(reader)
+    reading_order = []
+
+    def visit(node: DictionaryObject) -> None:
+        children = node.get("/K")
+        if isinstance(children, int):
+            reading_order.append((node.raw_get("/Pg"), children))
+        elif isinstance(children, ArrayObject):
+            for child in children:
+                if isinstance(child, int):
+                    reading_order.append((node.raw_get("/Pg"), child))
+                else:
+                    element = dictionary(child.get_object())
+                    if element.get("/Type") == "/StructElem":
+                        assert element.raw_get("/P").get_object() == node
+                        visit(element)
+
+    visit(document)
+    page_order = []
     for page in reader.pages:
         assert str(page["/Tabs"]) == "/S"
         markers = array(parents[page["/StructParents"]])
@@ -40,6 +59,7 @@ def assert_tagged_pages(reader: PdfReader, parents: dict[object, object]) -> Non
                 active = str(args[0])
                 mcid = args[1]["/MCID"]
                 seen.append(mcid)
+                page_order.append((page.indirect_reference, mcid))
                 owner = dictionary(markers[mcid].get_object())
                 assert str(owner["/S"]) == active
                 assert owner.raw_get("/Pg") == page.indirect_reference
@@ -54,3 +74,4 @@ def assert_tagged_pages(reader: PdfReader, parents: dict[object, object]) -> Non
                 assert active is not None
         assert active is None
         assert seen == list(range(len(markers)))
+    assert reading_order == page_order

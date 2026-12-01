@@ -81,25 +81,25 @@
   --line-height-section-sm: 40px;
   --tracking-section: -0.018em;
   --font-size-title: 28px;
-  --line-height-title: 34px;
+  --line-height-title: max(34px, 1.25em);
   --tracking-title: -0.02em;
   --font-size-subtitle: 18px;
-  --line-height-subtitle: 28px;
+  --line-height-subtitle: max(28px, 1.35em);
   --tracking-subtitle: -0.01em;
   --font-size-body: 16px;
-  --line-height-body: 26px;
+  --line-height-body: max(26px, 1.35em);
   --font-size-ui: 15px;
-  --line-height-ui: 22px;
+  --line-height-ui: max(22px, 1.35em);
 
   --font-size-control-touch: 16px;
   --font-size-support: 13px;
   /* 13 px es el menor tamaño de lectura; 12 px solo en etiquetas en mayúsculas. */
-  --line-height-support: 18px;
+  --line-height-support: max(18px, 1.35em);
   --font-size-label: 12px;
-  --line-height-label: 16px;
+  --line-height-label: max(16px, 1.3em);
   --tracking-label: 0.08em;
   --font-size-mono: 13px;
-  --line-height-mono: 20px;
+  --line-height-mono: max(20px, 1.35em);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -305,7 +305,7 @@
 @media (min-width: 900px) {
   :root {
     --font-size-body: 17px;
-    --line-height-body: 28px;
+    --line-height-body: max(28px, 1.35em);
   }
 }
 

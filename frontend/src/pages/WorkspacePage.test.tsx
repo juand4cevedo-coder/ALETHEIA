@@ -1,4 +1,5 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LEGAL_VERSION } from "../config/legal.ts";
@@ -161,10 +162,12 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     // En una cuenta independiente el despacho lleva el nombre de la persona: no se repite.
     expect(screen.getByText("Su despacho independiente")).toBeInTheDocument();
     // La acción principal queda en la bienvenida, a la vista.
-    expect(screen.getByRole("link", { name: "Abrir un caso" })).toHaveAttribute(
-      "href",
-      "/app/casos/nuevo",
-    );
+    const welcome = screen
+      .getByRole("heading", { level: 1 })
+      .closest("header")!;
+    expect(
+      within(welcome).getByRole("link", { name: "Abrir un caso" }),
+    ).toHaveAttribute("href", "/app/casos/nuevo");
 
     const overview = screen.getByRole("region", {
       name: "Resumen de sus casos",
@@ -320,10 +323,12 @@ describe("Tablero del espacio de trabajo (HU-031)", () => {
     )!;
     // La acción vive arriba, en la bienvenida: el vacío no la repite.
     expect(within(empty).queryByRole("link")).toBeNull();
-    expect(screen.getByRole("link", { name: "Abrir un caso" })).toHaveAttribute(
-      "href",
-      "/app/casos/nuevo",
-    );
+    const welcome = screen
+      .getByRole("heading", { level: 1 })
+      .closest("header")!;
+    expect(
+      within(welcome).getByRole("link", { name: "Abrir un caso" }),
+    ).toHaveAttribute("href", "/app/casos/nuevo");
   });
 
   it("al dueño de una firma sin casos lo invita a armar su equipo", async () => {
@@ -394,6 +399,87 @@ it("muestra la salud del despacho al propietario, con avisos de límite", async 
   expect(screen.getByText("Ingresos fallidos")).toBeInTheDocument();
 });
 
+it("no presenta un porcentaje de almacenamiento cuando no hay plan", async () => {
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL((input as Request).url);
+    if (url.pathname === "/api/v1/me") return jsonResponse(me("owner"));
+    if (url.pathname === "/api/v1/organization/health") {
+      return jsonResponse({
+        ...HEALTH,
+        plan_name: null,
+        storage_limit_bytes: null,
+      });
+    }
+    if (url.pathname === "/api/v1/tasks") return jsonResponse(TASK_INBOX);
+    if (url.pathname === "/api/v1/cases") {
+      return jsonResponse({ items: [], next_cursor: null, totals: TOTALS });
+    }
+    throw new Error(`Ruta inesperada: ${url.pathname}`);
+  });
+  await renderRoute("/app");
+  const health = await screen.findByRole("region", {
+    name: "Salud del despacho",
+  });
+  expect(within(health).getByText(/Sin plan/)).toBeInTheDocument();
+  expect(within(health).getByText("850 MB")).toBeInTheDocument();
+  expect(
+    within(health).queryByRole("meter", { name: /Almacenamiento usado/ }),
+  ).toBeNull();
+});
+
+it("conserva los primeros pasos de casos si falla la salud del despacho", async () => {
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL((input as Request).url);
+    if (url.pathname === "/api/v1/me") return jsonResponse(me("owner"));
+    if (url.pathname === "/api/v1/organization/health") {
+      return new Response(null, { status: 503 });
+    }
+    if (url.pathname === "/api/v1/tasks") return jsonResponse(TASK_INBOX);
+    if (url.pathname === "/api/v1/cases") {
+      return jsonResponse({
+        items: [],
+        next_cursor: null,
+        totals: { ...TOTALS, open: 0, closed: 0, evidences: 0 },
+      });
+    }
+    throw new Error(`Ruta inesperada: ${url.pathname}`);
+  });
+  await renderRoute("/app");
+  const steps = await screen.findByRole("region", { name: "Primeros pasos" });
+  expect(within(steps).getByText("Abra su primer caso")).toBeVisible();
+  expect(within(steps).getByText("Suba la primera prueba")).toBeVisible();
+  expect(
+    within(steps).queryByText("Invite a quien trabaja con usted"),
+  ).toBeNull();
+});
+
+it("permite reintentar la consulta de salud del despacho", async () => {
+  let requests = 0;
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL((input as Request).url);
+    if (url.pathname === "/api/v1/me") return jsonResponse(me("owner"));
+    if (url.pathname === "/api/v1/organization/health") {
+      requests += 1;
+      return requests === 1
+        ? new Response(null, { status: 503 })
+        : jsonResponse(HEALTH);
+    }
+    if (url.pathname === "/api/v1/tasks") return jsonResponse(TASK_INBOX);
+    if (url.pathname === "/api/v1/cases") {
+      return jsonResponse({ items: [], next_cursor: null, totals: TOTALS });
+    }
+    throw new Error(`Ruta inesperada: ${url.pathname}`);
+  });
+  const user = userEvent.setup();
+  await renderRoute("/app");
+  await user.click(
+    await screen.findByRole("button", { name: "Intentar de nuevo" }),
+  );
+  expect(
+    await screen.findByRole("heading", { name: "Salud del despacho" }),
+  ).toHaveFocus();
+});
+
 it("no muestra la salud del despacho a un abogado", async () => {
   serve("lawyer");
   await renderRoute("/app");
@@ -440,6 +526,113 @@ it("agrupa las tareas por plazo: vencidas, esta semana y más adelante", async (
       "Archivar caso",
     ),
   ).toBeInTheDocument();
+});
+
+it("actualiza los plazos al volver a la página", async () => {
+  const start = Date.parse("2026-11-30T15:00:00Z");
+  const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL((input as Request).url);
+    if (url.pathname === "/api/v1/me") return jsonResponse(me("lawyer"));
+    if (url.pathname === "/api/v1/tasks") {
+      return jsonResponse({
+        ...TASK_INBOX,
+        items: [
+          {
+            ...TASK_INBOX.items[0],
+            due_at: new Date(start + 60_000).toISOString(),
+          },
+        ],
+      });
+    }
+    if (url.pathname === "/api/v1/cases") {
+      return jsonResponse({ items: [], next_cursor: null, totals: TOTALS });
+    }
+    throw new Error(`Ruta inesperada: ${url.pathname}`);
+  });
+  await renderRoute("/app");
+  expect(
+    await screen.findByRole("region", { name: "Para hoy" }),
+  ).toBeInTheDocument();
+
+  clock.mockReturnValue(start + 120_000);
+  act(() => window.dispatchEvent(new Event("focus")));
+  expect(
+    await screen.findByRole("region", { name: "Vencidas" }),
+  ).toBeInTheDocument();
+});
+
+it("permite recuperar la bandeja de tareas después de un error", async () => {
+  let taskRequests = 0;
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL((input as Request).url);
+    if (url.pathname === "/api/v1/me") return jsonResponse(me("lawyer"));
+    if (url.pathname === "/api/v1/tasks") {
+      taskRequests += 1;
+      return taskRequests === 1
+        ? new Response(null, { status: 503 })
+        : jsonResponse(TASK_INBOX);
+    }
+    if (url.pathname === "/api/v1/cases") {
+      return jsonResponse({ items: [], next_cursor: null, totals: TOTALS });
+    }
+    throw new Error(`Ruta inesperada: ${url.pathname}`);
+  });
+  const user = userEvent.setup();
+  await renderRoute("/app");
+  const retry = await screen.findByRole("button", {
+    name: "Intentar de nuevo",
+  });
+  await user.click(retry);
+  expect(
+    screen.getByRole("heading", { name: "Mis próximos plazos" }),
+  ).toHaveFocus();
+  expect(
+    await screen.findByText("Preparar audiencia inicial"),
+  ).toBeInTheDocument();
+});
+
+it("permite recuperar por separado el resumen y la actividad", async () => {
+  const calls = { totals: 0, recent: 0 };
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL((input as Request).url);
+    if (url.pathname === "/api/v1/me") return jsonResponse(me("lawyer"));
+    if (url.pathname === "/api/v1/tasks") return jsonResponse(TASK_INBOX);
+    if (url.pathname === "/api/v1/cases") {
+      const key = url.searchParams.get("limit") === "1" ? "totals" : "recent";
+      calls[key] += 1;
+      if (calls[key] === 1) return new Response(null, { status: 503 });
+      return jsonResponse({
+        items: key === "recent" ? [caseItem()] : [],
+        next_cursor: null,
+        totals: TOTALS,
+      });
+    }
+    throw new Error(`Ruta inesperada: ${url.pathname}`);
+  });
+  const user = userEvent.setup();
+  await renderRoute("/app");
+  await user.click(
+    await screen.findByRole("button", { name: "Reintentar resumen" }),
+  );
+  expect(
+    screen.getByRole("region", { name: "Resumen de sus casos" }),
+  ).toHaveFocus();
+  await user.click(
+    await screen.findByRole("button", { name: "Reintentar actividad" }),
+  );
+  expect(
+    screen.getByRole("heading", { name: "Actividad reciente" }),
+  ).toHaveFocus();
+  expect(
+    await within(
+      screen.getByRole("region", { name: "Actividad reciente" }),
+    ).findByRole("link", {
+      name: /Despido sin justa causa, Torres/,
+    }),
+  ).toBeInTheDocument();
+  expect(calls.totals).toBe(2);
+  expect(calls.recent).toBe(2);
 });
 
 it("pone el aviso de correo sin verificar antes del resumen, con la dirección", async () => {

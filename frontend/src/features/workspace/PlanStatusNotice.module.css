@@ -103,6 +103,5 @@
 }
 
 .dismiss:focus-visible {
-  outline: none;
   box-shadow: var(--ring-focus);
 }

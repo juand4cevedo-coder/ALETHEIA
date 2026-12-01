@@ -1,6 +1,6 @@
 import { fotoProps, type Foto } from "../config/fotos.ts";
 import { productShotProps } from "../config/media.ts";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { Link } from "react-router";
 import {
   ArchivoBusquedaIcon,
@@ -57,10 +57,17 @@ const FEATURE_PHOTOS: Record<string, Foto> = {
 export default function NavigationPanelContent({
   group,
   close,
+  onFirstLink,
 }: {
   group: NavigationGroup;
   close: () => void;
+  onFirstLink: (link: HTMLAnchorElement | null) => void;
 }) {
+  const firstLink = useRef<HTMLAnchorElement>(null);
+  useLayoutEffect(() => {
+    onFirstLink(firstLink.current);
+  }, [group, onFirstLink]);
+
   return (
     <div className={styles.panelContent} key={group.title}>
       <Link to={group.feature.to} className={styles.feature} onClick={close}>
@@ -98,6 +105,7 @@ export default function NavigationPanelContent({
         {group.links.map((link, position) => (
           <Link
             key={link.to}
+            ref={position === 0 ? firstLink : undefined}
             to={link.to}
             onClick={close}
             style={{ "--i": position } as CSSProperties}

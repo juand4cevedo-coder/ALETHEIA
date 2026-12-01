@@ -149,7 +149,7 @@ export function RenewalCard() {
       {problem && (
         <Notice tone="error">
           {problem.status && problem.status < 500 && problem.detail ? (
-            <p role="alert">{problem.detail}</p>
+            <p>{problem.detail}</p>
           ) : (
             <SystemError requestId={problem.requestId} />
           )}
@@ -361,7 +361,7 @@ function LinkForm({
   return (
     <form noValidate onSubmit={submit} data-consent-version={consentVersion}>
       {declined && (
-        <Notice tone="warning">
+        <Notice tone="warning" announce={false}>
           <p role="alert">
             La vinculación no se aprobó en Nequi. Puede intentarlo de nuevo.
           </p>
@@ -398,7 +398,7 @@ function LinkForm({
       />
       {error && (
         <Notice tone="error">
-          <p role="alert">{error}</p>
+          <p>{error}</p>
         </Notice>
       )}
       <Button type="submit" busy={busy}>

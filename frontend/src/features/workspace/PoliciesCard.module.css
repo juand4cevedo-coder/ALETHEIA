@@ -13,3 +13,8 @@
   color: var(--text-2);
   font-size: var(--font-size-support);
 }
+.retry {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}

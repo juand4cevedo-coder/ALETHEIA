@@ -77,6 +77,36 @@ describe("Recuperar el segundo factor (ADR-053)", () => {
     expect(requests(BASE)).toHaveLength(0);
   });
 
+  it("evita cambiar de paso mientras se envía la solicitud", async () => {
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    fetchMock.mockImplementation(async () => pending);
+    const user = userEvent.setup();
+    await renderRoute(RUTA);
+    await user.type(
+      await screen.findByLabelText("Correo electrónico"),
+      "ana@example.com",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Enviarme los pasos" }),
+    );
+    await screen.findByRole("button", { name: "Enviando" });
+    const next = screen.getByRole("button", {
+      name: "Terminar la recuperación",
+    });
+    expect(next).toHaveAttribute("aria-disabled", "true");
+    await user.click(next);
+    expect(
+      screen.getByRole("heading", { name: "Recupere el segundo factor" }),
+    ).toBeInTheDocument();
+    finish(jsonResponse({ detail: "ok" }, 202));
+    expect(
+      await screen.findByRole("heading", { name: "Revise su correo" }),
+    ).toBeInTheDocument();
+  });
+
   it("confirma con el enlace y la contraseña, quita el token de la dirección y muestra la fecha", async () => {
     serve({
       [`${BASE}/confirm`]: () =>
@@ -193,6 +223,32 @@ describe("Recuperar el segundo factor (ADR-053)", () => {
       email: "ana@example.com",
       password: "mi frase para ALETHEIA",
     });
+  });
+
+  it("asocia el correo inválido al campo correcto antes de enfocarlo", async () => {
+    serve({});
+    const user = userEvent.setup();
+    await renderRoute(RUTA);
+    await user.click(
+      await screen.findByRole("button", { name: "Terminar la recuperación" }),
+    );
+    const email = screen.getByLabelText("Correo electrónico");
+    const password = screen.getByLabelText("Contraseña");
+    let descriptionAtFocus = "";
+    email.addEventListener("focus", () => {
+      descriptionAtFocus =
+        document.getElementById(email.getAttribute("aria-describedby") ?? "")
+          ?.textContent ?? "";
+    });
+    await user.click(
+      screen.getByRole("button", { name: "Terminar la recuperación" }),
+    );
+
+    expect(email).toHaveFocus();
+    expect(descriptionAtFocus).toContain("Escriba un correo válido");
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(password).not.toHaveAttribute("aria-invalid");
+    expect(requests(`${BASE}/complete`)).toHaveLength(0);
   });
 
   it("muestra cuándo termina la espera si todavía no pasó", async () => {

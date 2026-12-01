@@ -1,9 +1,16 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { createQueryClient } from "../../api/queryClient.ts";
+import * as sessionApi from "../../api/sessionFetch.ts";
 import { jsonResponse } from "../../test/render.tsx";
 import { ClientPortalSection } from "./ClientPortalSection.tsx";
 
@@ -14,6 +21,8 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 function access(status: "active" | "revoked" = "active") {
   return {
@@ -310,6 +319,226 @@ it("lista los documentos para el cliente y deja quitarlos", async () => {
   expect(
     await screen.findByText("Todavía no subió ningún documento."),
   ).toBeInTheDocument();
+});
+
+it("asocia el archivo vacío al selector antes de enfocar", async () => {
+  serve({ accesses: [], updates: [], documents: [] });
+  const user = userEvent.setup();
+  renderPortal();
+  const file = await screen.findByLabelText("Archivo para el cliente", {
+    selector: "input",
+  });
+  await user.upload(file, new File([], "vacio.txt"));
+  const button = screen.getByRole("button", { name: "Subir documento" });
+  button.focus();
+  let invalidOnFocus: string | null = null;
+  file.addEventListener("focus", () => {
+    invalidOnFocus = file.getAttribute("aria-invalid");
+  });
+  fireEvent.submit(button.closest("form")!);
+  expect(file).toHaveFocus();
+  expect(invalidOnFocus).toBe("true");
+  expect(file).toHaveAccessibleDescription(
+    "Seleccione un archivo con contenido.",
+  );
+});
+
+it("conserva foco y anuncia el avance real al subir un documento", async () => {
+  serve({ accesses: [], updates: [], documents: [] });
+  let finish!: (response: Response) => void;
+  let progress!: (value: { loaded: number; total: number }) => void;
+  const pending = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  const upload = vi
+    .spyOn(sessionApi, "sessionUpload")
+    .mockImplementation((_url, _body, options) => {
+      progress = options!.onProgress!;
+      return pending;
+    });
+  const user = userEvent.setup();
+  renderPortal();
+  await user.upload(
+    await screen.findByLabelText("Archivo para el cliente", {
+      selector: "input",
+    }),
+    new File(["dato"], "copia.txt"),
+  );
+  const submit = screen.getByRole("button", { name: "Subir documento" });
+  submit.focus();
+  fireEvent.submit(submit.closest("form")!);
+  const button = screen.getByRole("button", { name: "Subiendo" });
+  expect(button).toHaveFocus();
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  await user.keyboard("{Enter}");
+  expect(upload).toHaveBeenCalledTimes(1);
+  act(() => progress({ loaded: 199, total: 200 }));
+  expect(screen.getByRole("progressbar")).toHaveAttribute(
+    "aria-valuenow",
+    "99",
+  );
+  expect(screen.getByRole("button", { name: "Subiendo 99%" })).toHaveFocus();
+  act(() => progress({ loaded: 200, total: 200 }));
+  expect(
+    screen.getByText("Archivo enviado. Esperando confirmación."),
+  ).toBeInTheDocument();
+  finish(jsonResponse({}, 201));
+  expect(
+    await screen.findByText("Documento subido.", { selector: "p" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Subir documento" })).toHaveFocus();
+});
+
+it("permite reintentar la consulta de documentos y conserva el foco", async () => {
+  serve({ accesses: [], updates: [], documents: [] });
+  const original = fetchMock.getMockImplementation()!;
+  let attempts = 0;
+  fetchMock.mockImplementation(async (input, init) => {
+    if (
+      new URL((input as Request).url).pathname.endsWith("/portal/documents") &&
+      ++attempts === 1
+    ) {
+      return jsonResponse({}, 503);
+    }
+    return original(input, init);
+  });
+  const user = userEvent.setup();
+  renderPortal();
+  await user.click(
+    await screen.findByRole("button", { name: "Reintentar documentos" }),
+  );
+  const heading = screen.getByRole("heading", {
+    name: "Documentos para el cliente",
+  });
+  expect(heading).toHaveFocus();
+  expect(
+    await screen.findByText("Todavía no subió ningún documento."),
+  ).toBeInTheDocument();
+  expect(heading).toHaveFocus();
+});
+
+it.each([
+  [
+    "/portal/accesses",
+    "Reintentar accesos",
+    "Clientes con acceso",
+    "Todavía no invitó a ningún cliente.",
+  ],
+  [
+    "/portal/messages",
+    "Reintentar mensajes",
+    "Mensajes de clientes",
+    "Todavía no le escribió ningún cliente. Para responderle, publique un aviso o use sus canales de siempre.",
+  ],
+  [
+    "/portal/updates",
+    "Reintentar avisos",
+    "Avisos para el cliente",
+    "Todavía no publicó ningún aviso.",
+  ],
+])(
+  "permite recuperar la consulta %s",
+  async (path, retryName, headingName, emptyText) => {
+    serve({ accesses: [], updates: [], documents: [] });
+    const original = fetchMock.getMockImplementation()!;
+    let attempts = 0;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (
+        new URL((input as Request).url).pathname.endsWith(path) &&
+        ++attempts === 1
+      ) {
+        return jsonResponse({}, 503);
+      }
+      return original(input, init);
+    });
+    const user = userEvent.setup();
+    renderPortal();
+    const retry = await screen.findByRole("button", { name: retryName });
+    expect(screen.queryByText(emptyText)).not.toBeInTheDocument();
+    await user.click(retry);
+    const heading = screen.getByRole("heading", { name: headingName });
+    expect(heading).toHaveFocus();
+    expect(await screen.findByText(emptyText)).toBeInTheDocument();
+    expect(heading).toHaveFocus();
+  },
+);
+
+it("ante una respuesta perdida conserva el archivo y recomienda revisar la lista", async () => {
+  serve({ accesses: [], updates: [], documents: [] });
+  vi.spyOn(sessionApi, "sessionUpload").mockRejectedValue(
+    new Error("Sin conexión"),
+  );
+  const user = userEvent.setup();
+  renderPortal();
+  const file = await screen.findByLabelText("Archivo para el cliente", {
+    selector: "input",
+  });
+  await user.upload(file, new File(["dato"], "copia.txt"));
+  const button = screen.getByRole("button", { name: "Subir documento" });
+  button.focus();
+  fireEvent.submit(button.closest("form")!);
+  expect(
+    await screen.findByText(
+      "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
+    ),
+  ).toBeVisible();
+  expect((file as HTMLInputElement).files?.[0]?.name).toBe("copia.txt");
+  expect(button).toHaveFocus();
+});
+
+it("confirma la subida y permite recuperar una lista que no se actualizó", async () => {
+  serve({ accesses: [], updates: [], documents: [] });
+  const original = fetchMock.getMockImplementation()!;
+  let documentRequests = 0;
+  fetchMock.mockImplementation(async (input, init) => {
+    if (
+      new URL((input as Request).url).pathname.endsWith("/portal/documents") &&
+      ++documentRequests === 2
+    ) {
+      return jsonResponse({}, 503);
+    }
+    return original(input, init);
+  });
+  vi.spyOn(sessionApi, "sessionUpload").mockResolvedValue(
+    jsonResponse({}, 201),
+  );
+  const user = userEvent.setup();
+  renderPortal();
+  await screen.findByText("Todavía no subió ningún documento.");
+  await user.upload(
+    await screen.findByLabelText("Archivo para el cliente", {
+      selector: "input",
+    }),
+    new File(["dato"], "copia.txt"),
+  );
+  const button = screen.getByRole("button", { name: "Subir documento" });
+  button.focus();
+  fireEvent.submit(button.closest("form")!);
+  expect(
+    await screen.findByText(
+      /El documento se subió, pero no pudimos actualizar la lista/,
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByText("Documento subido.", { selector: "p" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("Todavía no subió ningún documento."),
+  ).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: "Reintentar documentos" }),
+  );
+  expect(
+    await screen.findByText("Todavía no subió ningún documento."),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText(
+      /El documento se subió, pero no pudimos actualizar la lista/,
+    ),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Documentos para el cliente" }),
+  ).toHaveFocus();
 });
 
 it("en un caso archivado no deja subir documentos", async () => {
