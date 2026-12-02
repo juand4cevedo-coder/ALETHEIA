@@ -41,6 +41,7 @@ describe("Qué rutas renuevan la sesión ante un 401", () => {
     ["/api/v1/auth/refresh", false],
     ["/api/v1/auth/register", false],
     ["/api/v1/auth/verify-email", false],
+    ["/api/v1/invitations/accept", false],
     ["/precios", false],
     ["/api/v10/me", false],
   ])("%s → %s", (path, expected) => {

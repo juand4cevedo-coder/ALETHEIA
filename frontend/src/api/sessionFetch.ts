@@ -23,6 +23,7 @@ const AUTH_ROUTES_WITH_SESSION = new Set([
   `${API_PREFIX}/auth/logout`,
   `${API_PREFIX}/auth/logout-all`,
 ]);
+const INVITATION_ACCEPT_PATH = `${API_PREFIX}/invitations/accept`;
 
 /** Si un 401 de esta ruta se puede resolver renovando la sesión. */
 export function renewsSession(url: string): boolean {
@@ -32,6 +33,7 @@ export function renewsSession(url: string): boolean {
     !pathname.startsWith(API_PREFIX + "/")
   )
     return false;
+  if (pathname === INVITATION_ACCEPT_PATH) return false;
   if (!pathname.startsWith(AUTH_PREFIX)) return true;
   return AUTH_ROUTES_WITH_SESSION.has(pathname);
 }
