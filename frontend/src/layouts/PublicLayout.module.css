@@ -139,7 +139,7 @@
 .signIn {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
+  min-height: var(--touch-target);
   color: var(--text-2);
   text-decoration: none;
   font-size: 14px;

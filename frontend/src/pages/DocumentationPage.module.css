@@ -9,10 +9,20 @@
 }
 .sidebar,
 .contents {
+  --sticky-top: 100px;
   min-width: 0;
   align-self: start;
   position: sticky;
-  top: 100px;
+  top: var(--sticky-top);
+  max-height: calc(100dvh - var(--sticky-top) - var(--space-4));
+  overflow-y: auto;
+  padding-block: 4px;
+  scroll-padding: 6px;
+  scrollbar-gutter: stable;
+}
+
+.sidebar {
+  padding-inline: 4px;
 }
 .docsBrand {
   display: inline-flex;
@@ -241,6 +251,10 @@
   }
   .sidebar {
     position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    scrollbar-gutter: auto;
   }
   .sidebar nav {
     display: flex;
