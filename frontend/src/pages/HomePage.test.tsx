@@ -183,7 +183,11 @@ describe("Página de inicio (HU-001)", () => {
     expect(dialog).toHaveAttribute("open");
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
 
-    await user.click(within(dialog).getByRole("link", { name: "Precios" }));
+    await user.click(
+      within(dialog).getByRole("link", {
+        name: "Precios Planes claros para trabajar con su equipo.",
+      }),
+    );
     await waitFor(() => expect(dialog).not.toHaveAttribute("open"));
     expect(
       // El chunk de la página se carga aparte: en jsdom tarda más del 1 s predeterminado.

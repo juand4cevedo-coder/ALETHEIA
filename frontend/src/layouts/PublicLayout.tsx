@@ -218,13 +218,9 @@ export function PublicLayout() {
                   <FlechaDerechaIcon size={18} aria-hidden="true" />
                 </button>
               ))}
-              <Link
-                aria-label="Precios"
-                to={ROUTES.pricing}
-                onClick={closeMenu}
-              >
+              <Link to={ROUTES.pricing} onClick={closeMenu}>
                 <span>
-                  <strong>Precios</strong>
+                  <strong>Precios</strong>{" "}
                   <small>Planes claros para trabajar con su equipo.</small>
                 </span>
                 <FlechaDerechaIcon size={18} aria-hidden="true" />
