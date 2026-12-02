@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.adapters.evidence_storage import LocalEvidenceSink
 from app.adapters.keys import KeyWrapper, WrappedKey
 from app.api import client_portal as portal_api
+from app.core.case_keys import open_case_key
 from app.core.config import Settings
 from app.db.tenancy import TenantContext, set_tenant
 from app.models import AuditLog, ClientPortalDocument, CustodyEvent, Job, Organization
@@ -132,11 +133,9 @@ def test_el_despacho_sube_una_copia_y_el_cliente_la_descarga_verificada(
     assert [(item["id"], item["filename"]) for item in seen] == [(document_id, "resumen.pdf")]
     assert "storage_key" not in str(seen)
 
-    open_key = documents_service.open_case_key
-
     def abrir_fuera_de_transaccion(wrapper: KeyWrapper, wrapped: WrappedKey) -> tink.KeysetHandle:
         assert not db.in_transaction()
-        return open_key(wrapper, wrapped)
+        return open_case_key(wrapper, wrapped)
 
     monkeypatch.setattr(documents_service, "open_case_key", abrir_fuera_de_transaccion)
     response = _download(anonymous, settings, token, document_id)
