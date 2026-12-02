@@ -220,7 +220,11 @@ export function AppShell() {
                 </Button>
               </div>
             )}
-            {signedIn && <Outlet context={me.data} />}
+            {me.data !== undefined && (
+              <div hidden={!signedIn}>
+                <Outlet context={me.data} />
+              </div>
+            )}
           </main>
           {/* Información al consumidor también donde se contrata el plan (Ley 1480 de 2011,
               art. 50): los textos vigentes y el enlace a la autoridad. */}

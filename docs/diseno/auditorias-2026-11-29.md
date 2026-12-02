@@ -161,6 +161,10 @@ El criterio [2.2.5 de WCAG 2.2, nivel AAA](https://www.w3.org/WAI/WCAG22/Underst
 
 La corrección debe preservar la actividad sin entregar datos de una cuenta a otra ni guardar contraseñas o archivos de evidencia de forma insegura. Quedan pendientes la solución, las pruebas de expiración y reingreso para cada flujo afectado, y su verificación con tecnologías de asistencia. Esta revisión del código no cubre todos los formularios ni demuestra la conformidad del criterio en otras pantallas.
 
+Una falla de red o una respuesta distinta de 401 al renovar la sesión ya no se interpreta como una sesión vencida. Si falla temporalmente la consulta del perfil, el contenido se oculta mientras se ofrece el reintento y el formulario conserva su estado en memoria. Una prueba de soporte comprueba la recuperación del borrador tras ese fallo; otra conserva la redirección cuando la expiración está confirmada. Este cambio no conserva los borradores después de una expiración real y no cierra el criterio 2.2.5.
+
 ## Enlace de inicio en acceso
 
 En la pantalla de ingreso, el área del enlace «Inicio» medía 38 × 44 píxeles CSS a 390 píxeles de ancho. Se amplió a 44 × 44 píxeles y se mantuvo la alineación del texto. La medición posterior en la compilación local dio 44 × 44 a 390, 834 y 1440 píxeles de ancho, sin desborde horizontal en esas tres vistas. La API local no estaba conectada durante la revisión. El ajuste atiende el tamaño reforzado del objetivo de interacción; no acredita la conformidad de la pantalla completa. [WCAG 2.2, criterio 2.5.5](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html)
+
+En una revisión posterior se conectó la interfaz de desarrollo a una API de prueba y a PostgreSQL aislado. Al enviar el ingreso con los campos vacíos, el foco pasó al correo y ambos campos quedaron asociados a sus mensajes de error. En 390, 834 y 1440 píxeles no se observó desborde horizontal en ese estado. No se comprobó el ingreso autenticado ni se usaron tecnologías de asistencia en esa visita.

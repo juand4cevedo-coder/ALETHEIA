@@ -48,21 +48,18 @@ export function renewSession(): Promise<boolean> {
 }
 
 async function requestRenewal(): Promise<boolean> {
-  try {
-    const response = await globalThis.fetch(
-      new Request(new URL(REFRESH_PATH, window.location.origin), {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        // La API rechaza cualquier petición que cambie algo sin este encabezado (ADR-028).
-        headers: { [SAME_ORIGIN_HEADER]: "1" },
-      }),
-    );
-    return response.ok;
-  } catch {
-    // Sin red no hay renovación; la petición original conserva su 401.
-    return false;
-  }
+  const response = await globalThis.fetch(
+    new Request(new URL(REFRESH_PATH, window.location.origin), {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      // La API rechaza cualquier petición que cambie algo sin este encabezado (ADR-028).
+      headers: { [SAME_ORIGIN_HEADER]: "1" },
+    }),
+  );
+  if (response.ok) return true;
+  if (response.status === 401) return false;
+  throw new Error("No se pudo renovar la sesión.");
 }
 
 function queued(task: () => Promise<boolean>): Promise<boolean> {

@@ -252,6 +252,39 @@ describe("Espacio de trabajo protegido (API-014)", () => {
 });
 
 describe("Sesión vencida (NAV-004, MSG-012)", () => {
+  it("conserva el borrador si falla temporalmente la consulta de sesión", async () => {
+    let available = true;
+    fetchMock.mockImplementation(async (input) => {
+      const path = new URL((input as Request).url).pathname;
+      if (path === "/api/v1/me")
+        return available
+          ? jsonResponse(ME)
+          : jsonResponse({ status: 503 }, 503);
+      if (path === "/api/v1/support/tickets")
+        return jsonResponse({ items: [], next_cursor: null });
+      throw new Error(`Ruta inesperada: ${path}`);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/soporte");
+    const subject = await screen.findByRole("textbox", { name: "Asunto" });
+    await user.type(subject, "Consulta sin enviar");
+    available = false;
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    const retry = await screen.findByRole("button", {
+      name: "Intentar de nuevo",
+    });
+    available = true;
+    await user.click(retry);
+    expect(await screen.findByRole("textbox", { name: "Asunto" })).toHaveValue(
+      "Consulta sin enviar",
+    );
+    focusManager.setFocused(undefined);
+  });
+
   it("si la sesión vence con la pantalla abierta, lleva a ingresar con el aviso", async () => {
     let alive = true;
     fetchMock.mockImplementation(async (input) => {
