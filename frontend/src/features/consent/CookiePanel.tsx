@@ -126,8 +126,8 @@ export function CookiePanel({
               Cookies en ALETHEIA
             </p>
             <p className={styles.text}>
-              Usamos las cookies necesarias para su sesión. Medir de forma
-              anónima la velocidad del sitio es opcional.{" "}
+              Usamos cookies de sesión. Medir la velocidad del sitio de forma
+              anónima es opcional.{" "}
               <Link to={legalRoute("cookies")}>Política de cookies</Link>
               {" o "}
               <button

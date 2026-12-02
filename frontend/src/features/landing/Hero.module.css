@@ -189,6 +189,7 @@
   /* La foto empieza debajo del encabezado, que es fijo y la taparía, y el texto empieza donde ella
      termina: sin cabezas cortadas arriba ni un hueco oscuro en medio. */
   .hero {
+    --hero-photo-height: 75vw;
     align-items: start;
     min-height: 0;
   }
@@ -200,24 +201,31 @@
     right: 0;
     bottom: auto;
     left: 0;
-    height: auto;
-    aspect-ratio: 4 / 3;
+    height: var(--hero-photo-height);
   }
 
   .hero::before {
     background: linear-gradient(
       180deg,
       rgb(10 26 20 / 0%) 0,
-      rgb(10 26 20 / 0%) calc(var(--header-height) + 75vw - 140px),
-      rgb(10 26 20 / 92%) calc(var(--header-height) + 75vw - 8px),
-      #0a1a14 calc(var(--header-height) + 75vw + 40px)
+      rgb(10 26 20 / 0%)
+        calc(var(--header-height) + var(--hero-photo-height) - 140px),
+      rgb(10 26 20 / 92%)
+        calc(var(--header-height) + var(--hero-photo-height) - 8px),
+      #0a1a14 calc(var(--header-height) + var(--hero-photo-height) + 40px)
     );
   }
 
   .inner {
     grid-template-columns: minmax(0, 1fr);
-    padding-top: calc(75vw - 56px);
+    padding-top: calc(var(--hero-photo-height) - 56px);
     padding-bottom: 72px;
+  }
+}
+
+@media (max-width: 360px) {
+  .hero {
+    --hero-photo-height: min(75vw, 216px);
   }
 }
 
