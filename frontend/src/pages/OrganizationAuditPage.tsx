@@ -193,7 +193,11 @@ export function OrganizationAuditPage() {
         <Notice tone="error">Esta cuenta no administra el despacho.</Notice>
       ) : (
         <Panel title="Eventos de seguridad">
-          <div className={styles.filters} aria-label="Filtros de auditoría">
+          <div
+            className={styles.filters}
+            role="group"
+            aria-label="Filtros de auditoría"
+          >
             <Select
               label="Acción"
               value={action ?? ""}

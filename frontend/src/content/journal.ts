@@ -256,7 +256,7 @@ export const JOURNAL: JournalArticle[] = [
         paragraphs: [
           "Las dos herramientas no se excluyen. ALETHEIA está pensada para el trabajo de todos los días: cada archivo del caso queda con su huella y su sello desde que llega, sin un trámite aparte, y su historia queda en la cadena de custodia. Si una pieza concreta necesita además el estampado de una entidad acreditada, puede llevar ese mismo archivo a la entidad. La huella SHA-256 depende solo del contenido, así que, si la entidad también usa SHA-256, la huella que obtenga coincidirá con la que muestra ALETHEIA.",
           "Una forma de decidir es pensar en lo que tendrá que explicar en el proceso. Si basta con mostrar que el archivo no cambió desde que lo recibió y quién lo tuvo, el paquete de preservación reúne esa información en un solo lugar y cualquier persona lo puede revisar en el [verificador público](/verificador). Si el caso exige el respaldo de una entidad acreditada, ese estampado se pide aparte, a la entidad.",
-          "Los pasos para comprobar un paquete están en la [documentación](/docs/verificar-un-archivo). El sello de tiempo viene en todos los planes, junto con la cadena de custodia y el paquete de preservación; los precios están en [planes y precios](/precios).",
+          "La guía [Comprobar un paquete de preservación](/docs/verificar-un-archivo) explica los pasos. El sello de tiempo viene en todos los planes, junto con la cadena de custodia y el paquete de preservación; los precios están en [planes y precios](/precios).",
         ],
       },
     ],

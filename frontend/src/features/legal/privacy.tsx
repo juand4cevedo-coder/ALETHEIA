@@ -491,7 +491,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       id: "cookies",
-      title: "Cookies",
+      title: "Cookies del sitio",
       body: (
         <p>
           El sitio solo usa las cookies indispensables para mantener su sesión
