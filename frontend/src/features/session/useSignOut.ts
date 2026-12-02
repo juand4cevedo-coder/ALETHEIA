@@ -7,6 +7,7 @@ import {
 } from "../../api/generated/@tanstack/react-query.gen.ts";
 import { ROUTES } from "../../config/routes.ts";
 import { forgetSession } from "./sessionHint.ts";
+import { clearSupportDraft } from "../support/draft.ts";
 
 /** Qué sesiones se cerraron: la de este dispositivo o todas. */
 export type SignOutScope = "device" | "everywhere";
@@ -45,6 +46,7 @@ export function useSignOut() {
   const finish = (scope: SignOutScope) => {
     // Nada de la cuenta queda en la memoria de la página para quien use el equipo después.
     forgetSession();
+    clearSupportDraft();
     queryClient.clear();
     void navigate(ROUTES.signIn, {
       replace: true,

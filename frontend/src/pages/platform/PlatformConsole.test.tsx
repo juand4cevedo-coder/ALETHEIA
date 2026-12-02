@@ -76,6 +76,17 @@ function serve(routes: Record<string, Handler>, platformAdmin = true) {
 }
 
 describe("Resumen de la plataforma", () => {
+  it("identifica la cuenta de administración en el encabezado", async () => {
+    serve({ "GET /api/v1/platform/overview": () => jsonResponse(OVERVIEW) });
+    await renderRoute("/app/plataforma");
+
+    expect(
+      await screen.findByRole("button", {
+        name: /Opciones de la cuenta.*Administración de la plataforma/,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("mantiene disponible el resumen cuando falta la serie de nuevas cuentas", async () => {
     serve({
       "GET /api/v1/platform/overview": () =>

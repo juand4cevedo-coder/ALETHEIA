@@ -4,6 +4,10 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LEGAL_VERSION } from "../config/legal.ts";
+import {
+  readSupportDraft,
+  saveSupportDraft,
+} from "../features/support/draft.ts";
 import { allAxeViolations, seriousAxeViolations } from "../test/axe.ts";
 import { jsonResponse, renderRoute } from "../test/render.tsx";
 
@@ -252,6 +256,65 @@ describe("Espacio de trabajo protegido (API-014)", () => {
 });
 
 describe("Sesión vencida (NAV-004, MSG-012)", () => {
+  it.each([true, false])(
+    "restaura el borrador solo si vuelve a ingresar la misma cuenta: %s",
+    async (sameAccount) => {
+      let alive = true;
+      let userId = ME.id;
+      fetchMock.mockImplementation(async (input) => {
+        const path = new URL((input as Request).url).pathname;
+        if (path === "/api/v1/me")
+          return alive
+            ? jsonResponse({ ...ME, id: userId })
+            : jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/refresh")
+          return jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/login") {
+          alive = true;
+          if (!sameAccount) userId = "01890a5d-ac96-774b-bcce-b302099a8099";
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/auth/google/status")
+          return jsonResponse({ enabled: false });
+        if (path === "/api/v1/support/tickets")
+          return jsonResponse({ items: [], next_cursor: null });
+        throw new Error(`Ruta inesperada: ${path}`);
+      });
+      const user = userEvent.setup();
+      await renderRoute("/app/soporte");
+      await user.type(
+        await screen.findByRole("textbox", { name: "Asunto" }),
+        "Consulta pendiente",
+      );
+      await user.type(
+        screen.getByRole("textbox", { name: "Mensaje" }),
+        "Necesito revisar mi cuenta.",
+      );
+      alive = false;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await user.type(
+        await screen.findByLabelText("Correo electrónico"),
+        "ana@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("Contraseña"),
+        "contraseña de prueba",
+      );
+      await user.click(screen.getByRole("button", { name: "Ingresar" }));
+
+      expect(
+        await screen.findByRole("textbox", { name: "Asunto" }),
+      ).toHaveValue(sameAccount ? "Consulta pendiente" : "");
+      expect(screen.getByRole("textbox", { name: "Mensaje" })).toHaveValue(
+        sameAccount ? "Necesito revisar mi cuenta." : "",
+      );
+      focusManager.setFocused(undefined);
+    },
+  );
+
   it("conserva el borrador si falla temporalmente la consulta de sesión", async () => {
     let available = true;
     fetchMock.mockImplementation(async (input) => {
@@ -382,6 +445,13 @@ describe("Sesión del espacio de trabajo (HU-009)", () => {
     serve();
     const user = userEvent.setup();
     const { router } = await renderRoute("/app");
+    await screen.findByRole("heading", { level: 1, name: /, Ana$/ });
+    saveSupportDraft(ME.id, {
+      category: "support",
+      subject: "Consulta pendiente",
+      message: "Necesito ayuda con mi cuenta.",
+      request: null,
+    });
 
     await openMenu(user);
     await user.click(screen.getByRole("button", { name: /^Cerrar sesión/ }));
@@ -392,6 +462,7 @@ describe("Sesión del espacio de trabajo (HU-009)", () => {
     const [request] = requests("/api/v1/auth/logout");
     expect(request!.method).toBe("POST");
     expect(request!.headers.get("X-Aletheia-Request")).toBe("1");
+    expect(readSupportDraft(ME.id)).toBeNull();
     expect(
       await screen.findByText("Cerró la sesión en este dispositivo."),
     ).toBeInTheDocument();

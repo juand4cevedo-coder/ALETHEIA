@@ -26,6 +26,11 @@ import {
   TICKET_CATEGORY_LABELS,
   type TicketCategory,
 } from "../features/support/categories.ts";
+import {
+  clearSupportDraft,
+  readSupportDraft,
+  saveSupportDraft,
+} from "../features/support/draft.ts";
 import { formatDay } from "./platform/labels.ts";
 import { useCursorPager } from "./platform/pager.ts";
 import { Pager } from "./platform/shared.tsx";
@@ -35,21 +40,26 @@ export function SupportPage() {
   const me = useOutletContext<Me>();
   if (me.platform_admin)
     return <Navigate to={ROUTES.platformSupport} replace />;
-  return <CustomerSupportPage />;
+  return <CustomerSupportPage key={me.id} owner={me.id} />;
 }
 
 // Soporte y PQR: una sola puerta para pedir ayuda, consultar o reclamar sobre sus datos
 // personales, presentar una queja o pedir un reembolso. Cada solicitud recibe al instante su
 // radicado y la fecha límite de respuesta que fija la ley.
-function CustomerSupportPage() {
-  const [category, setCategory] = useState<TicketCategory>("support");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+function CustomerSupportPage({ owner }: { owner: string }) {
+  const [initial] = useState(() => readSupportDraft(owner));
+  const [category, setCategory] = useState<TicketCategory>(
+    initial?.category ?? "support",
+  );
+  const [subject, setSubject] = useState(initial?.subject ?? "");
+  const [message, setMessage] = useState(initial?.message ?? "");
   const [created, setCreated] = useState<SupportTicketOut | null>(null);
   const submitting = useRef(false);
   const draftRevision = useRef(0);
   const submittedRevision = useRef(0);
-  const lastRequest = useRef<{ key: string; content: string } | null>(null);
+  const lastRequest = useRef<{ key: string; content: string } | null>(
+    initial?.request ?? null,
+  );
   const pager = useCursorPager();
   const queryClient = useQueryClient();
   const tickets = useQuery(
@@ -64,6 +74,10 @@ function CustomerSupportPage() {
       if (draftRevision.current === submittedRevision.current) {
         setSubject("");
         setMessage("");
+        clearSupportDraft(owner);
+      } else {
+        const draft = readSupportDraft(owner);
+        if (draft) saveSupportDraft(owner, { ...draft, request: null });
       }
       setCreated(ticket);
       pager.reset();
@@ -86,6 +100,12 @@ function CustomerSupportPage() {
     if (lastRequest.current?.content !== content) {
       lastRequest.current = { key: crypto.randomUUID(), content };
     }
+    saveSupportDraft(owner, {
+      category,
+      subject,
+      message,
+      request: lastRequest.current,
+    });
     submitting.current = true;
     submittedRevision.current = draftRevision.current;
     setCreated(null);
@@ -111,6 +131,12 @@ function CustomerSupportPage() {
               onChange={(value) => {
                 draftRevision.current += 1;
                 setCategory(value);
+                saveSupportDraft(owner, {
+                  category: value,
+                  subject,
+                  message,
+                  request: lastRequest.current,
+                });
               }}
               options={TICKET_CATEGORIES}
             />
@@ -120,6 +146,12 @@ function CustomerSupportPage() {
               onChange={(event) => {
                 draftRevision.current += 1;
                 setSubject(event.target.value);
+                saveSupportDraft(owner, {
+                  category,
+                  subject: event.target.value,
+                  message,
+                  request: lastRequest.current,
+                });
               }}
               minLength={5}
               maxLength={120}
@@ -133,6 +165,12 @@ function CustomerSupportPage() {
               onChange={(event) => {
                 draftRevision.current += 1;
                 setMessage(event.target.value);
+                saveSupportDraft(owner, {
+                  category,
+                  subject,
+                  message: event.target.value,
+                  request: lastRequest.current,
+                });
               }}
               minLength={10}
               maxLength={3000}

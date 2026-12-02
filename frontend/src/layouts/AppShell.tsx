@@ -24,6 +24,7 @@ import { CONTACT_EMAIL, SITE_NAME, WORDMARK } from "../config/site.ts";
 import { TwoFactorRequired } from "../features/account/TwoFactorRequired.tsx";
 import { LegalRenewal } from "../features/legal/LegalRenewal.tsx";
 import { AccountMenu } from "../features/session/AccountMenu.tsx";
+import { discardSupportDraftForOtherUser } from "../features/support/draft.ts";
 import {
   forgetSession,
   rememberSession,
@@ -79,12 +80,15 @@ export function AppShell() {
 
   // El sitio público muestra «Ir a mis casos» mientras haya sesión (sessionHint.ts).
   useEffect(() => {
-    if (signedIn) rememberSession();
+    if (signedIn) {
+      rememberSession();
+      discardSupportDraftForOtherUser(me.data.id);
+    }
     if (sessionEnded) {
       forgetSession();
       queryClient.clear();
     }
-  }, [queryClient, signedIn, sessionEnded]);
+  }, [queryClient, signedIn, sessionEnded, me.data]);
 
   // Cambiar de pantalla cierra el cajón del celular.
   useEffect(() => {
