@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -14,6 +14,11 @@ beforeEach(() => {
 
 it("permite enviar una solicitud y verla en la cuenta", async () => {
   let ticket: Record<string, unknown> | null = null;
+  let release!: () => void;
+  const responseReady = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let submitted = 0;
   fetchMock.mockImplementation(async (input) => {
     const request = input as Request;
     const path = new URL(request.url).pathname;
@@ -35,6 +40,7 @@ it("permite enviar una solicitud y verla en la cuenta", async () => {
     if (path === "/api/v1/support/tickets" && request.method === "GET")
       return jsonResponse({ items: ticket ? [ticket] : [], next_cursor: null });
     if (path === "/api/v1/support/tickets" && request.method === "POST") {
+      submitted += 1;
       const body = (await request.json()) as {
         category: string;
         subject: string;
@@ -50,6 +56,7 @@ it("permite enviar una solicitud y verla en la cuenta", async () => {
         updated_at: "2026-11-13T15:00:00Z",
         closed_at: null,
       };
+      await responseReady;
       return jsonResponse(ticket, 201);
     }
     throw new Error(`Ruta inesperada: ${request.method} ${path}`);
@@ -69,10 +76,24 @@ it("permite enviar una solicitud y verla en la cuenta", async () => {
     screen.getByRole("textbox", { name: "Mensaje" }),
     "No puedo ingresar a mi cuenta.",
   );
-  await user.click(screen.getByRole("button", { name: "Enviar solicitud" }));
-  expect(
-    await screen.findByText("PQR-2026-00007", { selector: "strong" }),
-  ).toBeInTheDocument();
+  const submit = screen.getByRole("button", { name: "Enviar solicitud" });
+  const receipt = within(submit.closest("form")!).getByRole("status");
+  expect(receipt).toBeEmptyDOMElement();
+  expect(receipt).toHaveAttribute("aria-atomic", "true");
+  await user.click(submit);
+  expect(submit).toHaveFocus();
+  fireEvent.submit(submit.closest("form")!);
+  release();
+  await within(receipt).findByText("PQR-2026-00007", {
+    selector: "strong",
+  });
+  expect(receipt.querySelector("time")).toHaveAttribute(
+    "datetime",
+    "2026-11-13T15:00:00Z",
+  );
+  expect(within(receipt).getByText(/hora de Colombia/)).toBeInTheDocument();
+  expect(receipt).toHaveTextContent("La puede seguir en Mis solicitudes");
+  expect(submitted).toBe(1);
   expect((ticket as { category?: string } | null)?.category).toBe("data_query");
   await waitFor(() =>
     expect(screen.getByText("Consulta de ingreso")).toBeInTheDocument(),

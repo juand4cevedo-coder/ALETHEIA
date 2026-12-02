@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Link, Navigate, useOutletContext } from "react-router";
 
 import type { Me, SupportTicketOut } from "../api/generated";
 import {
   createSupportTicketMutation,
   ownSupportTicketsOptions,
+  ownSupportTicketsQueryKey,
 } from "../api/generated/@tanstack/react-query.gen.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { ChoiceCards } from "../components/ui/ChoiceCards.tsx";
@@ -45,6 +46,7 @@ function CustomerSupportPage() {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [created, setCreated] = useState<SupportTicketOut | null>(null);
+  const submitting = useRef(false);
   const pager = useCursorPager();
   const queryClient = useQueryClient();
   const tickets = useQuery(
@@ -54,16 +56,26 @@ function CustomerSupportPage() {
   );
   const create = useMutation({
     ...createSupportTicketMutation(),
-    onSuccess: async (ticket) => {
+    onSuccess: (ticket) => {
       setSubject("");
       setMessage("");
       setCreated(ticket);
       pager.reset();
-      await queryClient.invalidateQueries();
+    },
+    onSettled: async () => {
+      try {
+        await queryClient.invalidateQueries({
+          queryKey: ownSupportTicketsQueryKey(),
+        });
+      } finally {
+        submitting.current = false;
+      }
     },
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
     setCreated(null);
     create.mutate({
       body: { category, subject: subject.trim(), message: message.trim() },
@@ -105,20 +117,26 @@ function CustomerSupportPage() {
               required
               help="No incluya contraseñas, archivos de casos ni datos de terceros."
             />
-            {created && (
-              <Notice tone="success">
-                Radicamos su solicitud con el número{" "}
-                <strong>{created.filing_number}</strong>. Le responderemos a más
-                tardar el {formatDay(created.due_on)}.
-              </Notice>
-            )}
+            <div className={styles.receipt} role="status" aria-atomic="true">
+              {created && (
+                <Notice tone="success" announce={false}>
+                  Radicamos su solicitud con el número{" "}
+                  <strong>{created.filing_number}</strong> el{" "}
+                  <time dateTime={created.created_at}>
+                    {formatColombiaTime(created.created_at, { seconds: true })}
+                  </time>
+                  . La puede seguir en Mis solicitudes. Le responderemos a más
+                  tardar el {formatDay(created.due_on)}.
+                </Notice>
+              )}
+            </div>
             {create.isError && (
               <Notice tone="error">
-                No pudimos enviar la solicitud. Revise su conexión e inténtelo
-                de nuevo.
+                No pudimos confirmar el envío. Revise Mis solicitudes antes de
+                volver a intentarlo.
               </Notice>
             )}
-            <Button type="submit" busy={create.isPending}>
+            <Button type="submit" busy={create.isPending} keepFocusWhileBusy>
               Enviar solicitud
             </Button>
             <p className={styles.legal}>
