@@ -47,6 +47,7 @@ function CustomerSupportPage() {
   const [message, setMessage] = useState("");
   const [created, setCreated] = useState<SupportTicketOut | null>(null);
   const submitting = useRef(false);
+  const lastRequest = useRef<{ key: string; content: string } | null>(null);
   const pager = useCursorPager();
   const queryClient = useQueryClient();
   const tickets = useQuery(
@@ -56,9 +57,10 @@ function CustomerSupportPage() {
   );
   const create = useMutation({
     ...createSupportTicketMutation(),
-    onSuccess: (ticket) => {
-      setSubject("");
-      setMessage("");
+    onSuccess: (ticket, { body }) => {
+      lastRequest.current = null;
+      setSubject((value) => (value.trim() === body.subject ? "" : value));
+      setMessage((value) => (value.trim() === body.message ? "" : value));
       setCreated(ticket);
       pager.reset();
     },
@@ -75,10 +77,16 @@ function CustomerSupportPage() {
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (submitting.current) return;
+    const body = { category, subject: subject.trim(), message: message.trim() };
+    const content = JSON.stringify(body);
+    if (lastRequest.current?.content !== content) {
+      lastRequest.current = { key: crypto.randomUUID(), content };
+    }
     submitting.current = true;
     setCreated(null);
     create.mutate({
-      body: { category, subject: subject.trim(), message: message.trim() },
+      body,
+      headers: { "Idempotency-Key": lastRequest.current.key },
     });
   };
   return (
@@ -132,8 +140,8 @@ function CustomerSupportPage() {
             </div>
             {create.isError && (
               <Notice tone="error">
-                No pudimos confirmar el envío. Revise Mis solicitudes antes de
-                volver a intentarlo.
+                No pudimos confirmar el envío. Consulte Mis solicitudes o
+                reintente con los mismos datos para recuperar el radicado.
               </Notice>
             )}
             <Button type="submit" busy={create.isPending} keepFocusWhileBusy>

@@ -8870,12 +8870,22 @@ export type OwnSupportTicketsResponse =
 
 export type CreateSupportTicketData = {
   body: SupportTicketCreate;
+  headers?: {
+    /**
+     * Idempotency-Key
+     */
+    "Idempotency-Key"?: string | null;
+  };
   path?: never;
   query?: never;
   url: "/api/v1/support/tickets";
 };
 
 export type CreateSupportTicketErrors = {
+  /**
+   * La clave corresponde a una solicitud distinta.
+   */
+  409: Problem;
   /**
    * La solicitud tiene datos inválidos.
    */

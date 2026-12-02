@@ -7378,6 +7378,25 @@
             "sesion": []
           }
         ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -7395,6 +7414,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupportTicketOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La clave corresponde a una solicitud distinta.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }

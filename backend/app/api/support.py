@@ -1,16 +1,18 @@
 """Solicitudes de soporte de cada cuenta y bandeja de la plataforma."""
 
 import datetime
+import hashlib
 import uuid
 from typing import Annotated, Literal, cast
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_client_ip, get_principal, get_session
 from app.api.platform import get_platform_admin
 from app.models import AuditLog, SupportTicket, User
+from app.repositories.rate_limits import lock_key
 from app.schemas.support import (
     SupportTicketCreate,
     SupportTicketOut,
@@ -59,11 +61,33 @@ def _out(ticket: SupportTicket, *, email: str | None = None) -> SupportTicketOut
     )
 
 
+def _previous_request(
+    session: Session, user_id: uuid.UUID, request_key: uuid.UUID, body: SupportTicketCreate
+) -> SupportTicket | None:
+    digest = hashlib.sha256(b"support-ticket:" + user_id.bytes + request_key.bytes).digest()
+    lock_key(session, int.from_bytes(digest[:8], "big", signed=True))
+    ticket = session.scalar(
+        select(SupportTicket).where(
+            SupportTicket.user_id == user_id, SupportTicket.request_key == request_key
+        )
+    )
+    if ticket is not None and (ticket.category, ticket.subject, ticket.message) != (
+        body.category,
+        body.subject,
+        body.message,
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="La solicitud cambió.")
+    return ticket
+
+
 @router.post(
     "/support/tickets",
     status_code=status.HTTP_201_CREATED,
     summary="Crear solicitud de soporte",
-    responses={status.HTTP_429_TOO_MANY_REQUESTS: {"description": "Demasiadas solicitudes."}},
+    responses={
+        status.HTTP_409_CONFLICT: {"description": "La clave corresponde a una solicitud distinta."},
+        status.HTTP_429_TOO_MANY_REQUESTS: {"description": "Demasiadas solicitudes."},
+    },
 )
 def create_support_ticket(
     body: SupportTicketCreate,
@@ -71,12 +95,20 @@ def create_support_ticket(
     principal: Annotated[Principal, Depends(get_support_customer)],
     session: Annotated[Session, Depends(get_session)],
     client_ip: Annotated[str, Depends(get_client_ip)],
+    request_key: Annotated[uuid.UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> SupportTicketOut:
     response.headers["Cache-Control"] = "no-store"
+    if request_key is not None:
+        previous = _previous_request(session, principal.user_id, request_key, body)
+        if previous is not None:
+            receipt = _out(previous)
+            session.commit()
+            return receipt
     rate_limit.hit(session, rate_limit.SUPPORT_ACCOUNT, str(principal.user_id))
     received_at = datetime.datetime.now(datetime.UTC)
     ticket = SupportTicket(
         user_id=principal.user_id,
+        request_key=request_key,
         organization_id=principal.organization_id,
         category=body.category,
         filing_number=support_service.next_filing_number(session, received_at),

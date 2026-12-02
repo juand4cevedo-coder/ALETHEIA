@@ -12,13 +12,14 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
 
-it("permite enviar una solicitud y verla en la cuenta", async () => {
+it("recupera la constancia con la misma clave si se pierde la respuesta", async () => {
   let ticket: Record<string, unknown> | null = null;
   let release!: () => void;
   const responseReady = new Promise<void>((resolve) => {
     release = resolve;
   });
   let submitted = 0;
+  const keys: Array<string | null> = [];
   fetchMock.mockImplementation(async (input) => {
     const request = input as Request;
     const path = new URL(request.url).pathname;
@@ -41,12 +42,13 @@ it("permite enviar una solicitud y verla en la cuenta", async () => {
       return jsonResponse({ items: ticket ? [ticket] : [], next_cursor: null });
     if (path === "/api/v1/support/tickets" && request.method === "POST") {
       submitted += 1;
+      keys.push(request.headers.get("Idempotency-Key"));
       const body = (await request.json()) as {
         category: string;
         subject: string;
         message: string;
       };
-      ticket = {
+      ticket ??= {
         id: "01890a5d-ac96-774b-bcce-b302099a8058",
         ...body,
         filing_number: "PQR-2026-00007",
@@ -57,6 +59,7 @@ it("permite enviar una solicitud y verla en la cuenta", async () => {
         closed_at: null,
       };
       await responseReady;
+      if (submitted === 1) throw new TypeError("La respuesta se perdió");
       return jsonResponse(ticket, 201);
     }
     throw new Error(`Ruta inesperada: ${request.method} ${path}`);
@@ -84,6 +87,17 @@ it("permite enviar una solicitud y verla en la cuenta", async () => {
   expect(submit).toHaveFocus();
   fireEvent.submit(submit.closest("form")!);
   release();
+  expect(
+    await screen.findByText(/No pudimos confirmar el envío/),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Mensaje" })).toHaveValue(
+    "No puedo ingresar a mi cuenta.",
+  );
+  expect(submitted).toBe(1);
+  await waitFor(() =>
+    expect(submit).not.toHaveAttribute("aria-disabled", "true"),
+  );
+  await user.click(submit);
   await within(receipt).findByText("PQR-2026-00007", {
     selector: "strong",
   });
@@ -93,7 +107,9 @@ it("permite enviar una solicitud y verla en la cuenta", async () => {
   );
   expect(within(receipt).getByText(/hora de Colombia/)).toBeInTheDocument();
   expect(receipt).toHaveTextContent("La puede seguir en Mis solicitudes");
-  expect(submitted).toBe(1);
+  expect(keys).toHaveLength(2);
+  expect(keys[0]).toMatch(/^[0-9a-f-]{36}$/);
+  expect(keys[0]).toBe(keys[1]);
   expect((ticket as { category?: string } | null)?.category).toBe("data_query");
   await waitFor(() =>
     expect(screen.getByText("Consulta de ingreso")).toBeInTheDocument(),
