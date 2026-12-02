@@ -189,14 +189,14 @@
   gap: 12px;
   border: 1px solid var(--ink-hairline);
   background: var(--paper-raised);
-  padding: 12px 16px;
+  padding-inline: 16px;
   border-radius: 12px;
   color: var(--text-3);
 }
 .search input,
 .docsNav input {
   width: 100%;
-  min-height: 24px;
+  min-height: var(--touch-target);
   border: 0;
   background: none;
   color: var(--text);
@@ -483,12 +483,12 @@
 .docsNav > a {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
+  min-height: var(--touch-target);
   text-decoration: none;
   font-weight: 600;
 }
 .docsNav label {
-  padding: 12px;
+  padding-inline: 12px;
   background: var(--paper-raised);
   border: 1px solid var(--ink-hairline);
   border-radius: 8px;
@@ -498,6 +498,9 @@
   gap: 8px;
 }
 .docsNav nav a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
   padding: 12px;
   text-decoration: none;
   color: var(--text-2);
