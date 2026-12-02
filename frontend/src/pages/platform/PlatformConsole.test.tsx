@@ -76,6 +76,23 @@ function serve(routes: Record<string, Handler>, platformAdmin = true) {
 }
 
 describe("Resumen de la plataforma", () => {
+  it("mantiene disponible el resumen cuando falta la serie de nuevas cuentas", async () => {
+    serve({
+      "GET /api/v1/platform/overview": () =>
+        jsonResponse({ ...OVERVIEW, signups: [] }),
+    });
+    await renderRoute("/app/plataforma");
+
+    expect(
+      await screen.findByText(
+        "No hay datos sobre nuevas cuentas en este período.",
+      ),
+    ).toHaveAttribute("role", "status");
+    expect(
+      screen.getByRole("heading", { name: "Requiere su atención" }),
+    ).toBeInTheDocument();
+  });
+
   it("pone primero lo que exige una acción y enlaza a donde se resuelve", async () => {
     serve({ "GET /api/v1/platform/overview": () => jsonResponse(OVERVIEW) });
     const { container } = await renderRoute("/app/plataforma");
