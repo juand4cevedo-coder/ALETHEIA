@@ -50,6 +50,7 @@ def test_ruta_inexistente_responde_problem_details(client: TestClient) -> None:
     response = client.get("/no-existe")
 
     assert response.status_code == 404
+    assert response.headers["cache-control"] == "no-store"
     assert response.headers["content-type"] == PROBLEM_JSON
     assert response.json() == {
         "type": "about:blank",
@@ -87,10 +88,18 @@ def test_validacion_no_devuelve_el_valor_recibido(client: TestClient) -> None:
     _VALIDATION_PROBLEM.validate_python(body)
 
 
+def test_respuesta_sin_politica_explicita_no_se_almacena(client: TestClient) -> None:
+    response = client.get("/prueba/numero", params={"valor": 42})
+    assert response.status_code == 200
+    assert response.json() == 42
+    assert response.headers["cache-control"] == "no-store"
+
+
 def test_error_inesperado_no_expone_la_traza(client: TestClient) -> None:
     response = client.get("/prueba/falla")
 
     assert response.status_code == 500
+    assert response.headers["cache-control"] == "no-store"
     assert response.headers["content-type"] == PROBLEM_JSON
     assert response.json()["detail"] == "Ocurrió un error inesperado."
     assert response.json()["request_id"] == response.headers[REQUEST_ID_HEADER]

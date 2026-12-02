@@ -42,23 +42,25 @@ class RequestContextMiddleware:
         response_started = False
         started = time.perf_counter()
 
-        async def send_with_request_id(message: Message) -> None:
+        async def send_response(message: Message) -> None:
             nonlocal status, response_started
             if message["type"] == "http.response.start":
                 status = message["status"]
                 response_started = True
-                MutableHeaders(scope=message).append(REQUEST_ID_HEADER, request_id)
+                headers = MutableHeaders(scope=message)
+                headers.append(REQUEST_ID_HEADER, request_id)
+                headers.setdefault("Cache-Control", "no-store")
             await send(message)
 
         try:
-            await self.app(scope, receive, send_with_request_id)
+            await self.app(scope, receive, send_response)
         except Exception:
             # Si la respuesta ya empezó no se puede reemplazar: el servidor corta la conexión.
             if response_started:
                 raise
             logger.exception("Error inesperado")
             response = unexpected_error_response(Request(scope))
-            await response(scope, receive, send_with_request_id)
+            await response(scope, receive, send_response)
         finally:
             # La ruta va sin la cadena de consulta: puede llevar datos personales.
             logger.info(
