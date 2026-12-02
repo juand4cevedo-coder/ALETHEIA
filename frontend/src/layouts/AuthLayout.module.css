@@ -205,6 +205,8 @@
 .back {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
+  min-width: var(--touch-target);
   min-height: var(--touch-target);
   color: var(--text-2);
   font-size: 14px;

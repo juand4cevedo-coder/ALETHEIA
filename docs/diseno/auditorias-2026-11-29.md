@@ -154,3 +154,13 @@ Se recorrieron 24 vistas en Edge con respuestas simuladas, en claro y oscuro y e
 Pasaron 825 pruebas del frontend y 35 dirigidas tras el último ajuste de cookies. También pasaron la compilación final y 34 pruebas del backend local sobre el portal, sus documentos y los enlaces de evidencia. Los registros consultados por los auditores de dependencias del frontend y backend no devolvieron vulnerabilidades conocidas.
 
 La publicación de `v1.2.0` figura como exitosa en GitHub. La comprobación de solo lectura obtuvo HTTP 200 en el portal y estado `ok` en la API. El portal devolvió las cabeceras CSP y HSTS. Estas comprobaciones corresponden a la versión publicada en GitHub y al servicio consultado en producción. Los cambios locales de esta auditoría siguen pendientes de publicación. [Publicación de v1.2.0](https://github.com/juand4cevedo-coder/ALETHEIA/actions/runs/46318228572)
+
+## Reautenticación y borradores
+
+El criterio [2.2.5 de WCAG 2.2, nivel AAA](https://www.w3.org/WAI/WCAG22/Understanding/re-authenticating.html), exige que la persona pueda continuar sin perder datos después de volver a ingresar. La revisión del código muestra una brecha pendiente: cuando la consulta del perfil confirma que terminó la sesión, el espacio de trabajo se desmonta y redirige al ingreso. Formularios como el de soporte mantienen sus datos en el estado de la página, por lo que no hay un mecanismo que los restaure después de la redirección. Volver a la misma ruta no demuestra que se conserve el borrador.
+
+La corrección debe preservar la actividad sin entregar datos de una cuenta a otra ni guardar contraseñas o archivos de evidencia de forma insegura. Quedan pendientes la solución, las pruebas de expiración y reingreso para cada flujo afectado, y su verificación con tecnologías de asistencia. Esta revisión del código no cubre todos los formularios ni demuestra la conformidad del criterio en otras pantallas.
+
+## Enlace de inicio en acceso
+
+En la pantalla de ingreso, el área del enlace «Inicio» medía 38 × 44 píxeles CSS a 390 píxeles de ancho. Se amplió a 44 × 44 píxeles y se mantuvo la alineación del texto. La medición posterior en la compilación local dio 44 × 44 a 390, 834 y 1440 píxeles de ancho, sin desborde horizontal en esas tres vistas. La API local no estaba conectada durante la revisión. El ajuste atiende el tamaño reforzado del objetivo de interacción; no acredita la conformidad de la pantalla completa. [WCAG 2.2, criterio 2.5.5](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html)
