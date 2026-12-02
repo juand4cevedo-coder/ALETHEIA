@@ -21,7 +21,9 @@
      se pinta en los colores del modo oscuro: el panel siempre es oscuro. */
   --brand-text: #f3ede4;
   --seal: #d6b370;
-  background: #0c241b;
+  background:
+    radial-gradient(ellipse at 55% 32%, #21503d, transparent 69%),
+    linear-gradient(135deg, #0c241b 42%, #222c20);
 }
 .visual::before {
   content: "";

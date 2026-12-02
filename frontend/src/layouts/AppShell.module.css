@@ -176,9 +176,11 @@
   flex-direction: column;
   min-width: 0;
   min-height: calc(100dvh - var(--header-height));
-  /* El lienzo no es un solo color: arriba toma la menta de la marca y a los 560 px ya es el
-     papel. Da profundidad sin competir con los paneles. */
-  background: linear-gradient(180deg, var(--wash-menta) 0, var(--paper) 560px);
+  background:
+    radial-gradient(ellipse at 92% 0, var(--wash-oro), transparent 60%) top
+      right / min(100%, 780px) 490px no-repeat,
+    radial-gradient(ellipse 850px 650px at 0 0, var(--wash-menta), transparent),
+    var(--paper);
 }
 
 /* El contenido ocupa al menos una pantalla: el pie queda siempre debajo del pliegue, así no
@@ -303,7 +305,7 @@
     background: linear-gradient(
       180deg,
       var(--tint-1) 0%,
-      var(--wash-salvia) 100%
+      var(--paper-sunken) 100%
     );
     view-transition-name: workspace-sidebar;
   }

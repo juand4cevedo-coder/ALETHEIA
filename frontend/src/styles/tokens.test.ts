@@ -225,6 +225,18 @@ function ratio(a: string, b: string): number {
 }
 
 describe("legibilidad del modo oscuro", () => {
+  it.each(["--canvas-app", "--wash-menta", "--wash-oro", "--wash-salvia"])(
+    "el texto del espacio de trabajo alcanza AAA sobre %s en ambos temas",
+    (surface) => {
+      for (const text of ["--text", "--text-2", "--text-3"]) {
+        expect(contrast(text, surface)).toBeGreaterThanOrEqual(7);
+        expect(
+          ratio(darkValue(text), darkValue(surface)),
+        ).toBeGreaterThanOrEqual(7);
+      }
+    },
+  );
+
   it("el texto del botón principal alcanza AAA en reposo y al apuntarlo", () => {
     for (const fill of ["--action-fill", "--action-fill-hover"]) {
       expect(
