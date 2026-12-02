@@ -57,6 +57,8 @@ SELLER_TAX: Final = "Persona natural no responsable de IVA"
 SELLER_ADDRESS: Final = "Avenida 40 # 62-56, Bello, Antioquia, Colombia"
 SELLER_EMAIL: Final = "contacto@aletheia.sbs"
 SELLER_SITE: Final = "aletheia.sbs"
+TERMS_URL: Final = f"https://{SELLER_SITE}/legal/terminos"
+CONSUMER_AUTHORITY_URL: Final = "https://www.sic.gov.co/"
 
 # Colores del comprobante. El texto usa al menos 7:1 sobre el fondo en el que se imprime.
 INK: Final = HexColor("#07573e")
@@ -572,24 +574,39 @@ def render(receipt: PaymentReceipt) -> bytes:
     y -= box_h + 22
 
     # Nota legal y contacto.
-    consumer_notice = (
-        "Conserve este comprobante. Sus derechos como consumidor están en los términos y "
-        "condiciones de aletheia.sbs y ante la Superintendencia de Industria y Comercio "
-        "(www.sic.gov.co)."
+    consumer_notice = "Conserve este comprobante. Consulte sus derechos como consumidor."
+    consumer_links = (
+        ("Términos y condiciones de ALETHEIA", TERMS_URL),
+        ("Superintendencia de Industria y Comercio", CONSUMER_AUTHORITY_URL),
     )
     reserve(
         5
         + 11.5
-        * sum(len(_lines(text, SANS, 8, CONTENT_W)) for text in (NOT_AN_INVOICE, consumer_notice))
+        * (
+            1
+            + sum(
+                len(_lines(text, SANS, 8, CONTENT_W)) for text in (NOT_AN_INVOICE, consumer_notice)
+            )
+        )
     )
     with structure.text("P"):
         y = _text(
             pdf, MARGIN, y, NOT_AN_INVOICE, color=MUTED, size=8, width=CONTENT_W, leading=11.5
         )
     with structure.text("P"):
-        _text(
+        y = _text(
             pdf, MARGIN, y - 5, consumer_notice, color=MUTED, size=8, width=CONTENT_W, leading=11.5
         )
+    x = MARGIN
+    for label, url in consumer_links:
+        width = pdfmetrics.stringWidth(label, SANS, 8)
+        with structure.link(url, label, (x, y - 2, x + width, y + 8)):
+            _text(pdf, x, y, label, color=INK_DEEP, size=8)
+        with structure.artifact():
+            pdf.setStrokeColor(INK_DEEP)
+            pdf.setLineWidth(0.6)
+            pdf.line(x, y - 1.5, x + width, y - 1.5)
+        x += width + 16
 
     footer()
     pdf.showPage()
@@ -668,7 +685,7 @@ def render_html(receipt: PaymentReceipt) -> str:
 <p>{escape(NOT_AN_INVOICE)}</p>
 <p>Conserve este comprobante. Consulte sus derechos como consumidor en los
 <a href="/legal/terminos">términos y condiciones de ALETHEIA</a> y ante la
-<a href="https://www.sic.gov.co/">Superintendencia de Industria y Comercio</a>.</p>
+<a href="{CONSUMER_AUTHORITY_URL}">Superintendencia de Industria y Comercio</a>.</p>
 <nav aria-label="Acciones del comprobante">
 <a href="/api/v1/billing/receipts/{receipt.id}/pdf">Descargar este comprobante en PDF</a>
 <a href="/app/facturacion">Volver a facturación</a>

@@ -59,6 +59,7 @@ def test_el_pdf_mantiene_contraste_reforzado_en_sus_superficies() -> None:
     for text, background in (
         (receipt_pdf.INK, receipt_pdf.WATERMARK),
         (receipt_pdf.BRASS, receipt_pdf.WATERMARK),
+        (receipt_pdf.INK_DEEP, white),
         (receipt_pdf.MUTED, white),
         (receipt_pdf.MUTED, receipt_pdf.WATERMARK),
         (receipt_pdf.MUTED, receipt_pdf.TINT),
@@ -116,6 +117,8 @@ def test_el_pdf_conserva_datos_largos_y_reserva_espacio_para_el_pie() -> None:
         assert str(dictionary(cell["/A"])["/Scope"]) == "/Column"
     assert all(len(array(row["/K"])) == 4 for row in rows)
 
+    assert_receipt_links(reader)
+
     receipt.buyer_name = "Lucía Gómez"
     receipt.buyer_email = "lucia@example.com"
     receipt.plan_name = "Profesional"
@@ -123,6 +126,27 @@ def test_el_pdf_conserva_datos_largos_y_reserva_espacio_para_el_pie() -> None:
     single = PdfReader(io.BytesIO(receipt_pdf.render(receipt)), strict=True)
     assert len(single.pages) == 1
     assert_tagged_pages(single, structure(single)[1])
+    assert_receipt_links(single)
+
+
+def assert_receipt_links(reader: PdfReader) -> None:
+    document, parents = structure(reader)
+    annotations = reader.pages[-1].annotations
+    assert annotations is not None
+    links = [
+        node for node in array(document["/K"]) if dictionary(node.get_object())["/S"] == "/Link"
+    ]
+    expected = [
+        ("Términos y condiciones de ALETHEIA", receipt_pdf.TERMS_URL),
+        ("Superintendencia de Industria y Comercio", receipt_pdf.CONSUMER_AUTHORITY_URL),
+    ]
+    for ref, link_ref, (label, url) in zip(annotations, links, expected, strict=True):
+        annotation = dictionary(ref.get_object())
+        element = dictionary(link_ref.get_object())
+        assert annotation["/Contents"] == label == element["/Alt"]
+        assert dictionary(annotation["/A"])["/URI"] == url
+        assert parents[annotation["/StructParent"]] == link_ref
+        assert dictionary(array(element["/K"])[1]).raw_get("/Obj") == ref
 
 
 def test_un_pago_aprobado_emite_un_comprobante_con_su_numero(
