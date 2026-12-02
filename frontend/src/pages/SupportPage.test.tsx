@@ -116,6 +116,69 @@ it("recupera la constancia con la misma clave si se pierde la respuesta", async 
   );
 });
 
+it("conserva el borrador completo si se edita durante el envío", async () => {
+  let release!: () => void;
+  const responseReady = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  fetchMock.mockImplementation(async (input) => {
+    const request = input as Request;
+    const path = new URL(request.url).pathname;
+    if (path === "/api/v1/me")
+      return jsonResponse({
+        id: "01890a5d-ac96-774b-bcce-b302099a8057",
+        full_name: "Ana Restrepo",
+        email: "ana@example.com",
+        email_verified: true,
+        platform_admin: false,
+        permissions: [],
+        organization: null,
+        legal: {
+          accepted_version: LEGAL_VERSION,
+          current_version: LEGAL_VERSION,
+          acceptance_required: false,
+        },
+      });
+    if (path === "/api/v1/support/tickets" && request.method === "GET")
+      return jsonResponse({ items: [], next_cursor: null });
+    if (path === "/api/v1/support/tickets" && request.method === "POST") {
+      await responseReady;
+      return jsonResponse(
+        {
+          id: "01890a5d-ac96-774b-bcce-b302099a8058",
+          filing_number: "PQR-2026-00007",
+          category: "support",
+          subject: "Consulta inicial",
+          message: "Necesito ayuda con mi cuenta.",
+          due_on: "2026-12-04",
+          status: "open",
+          created_at: "2026-11-13T15:00:00Z",
+          updated_at: "2026-11-13T15:00:00Z",
+          closed_at: null,
+        },
+        201,
+      );
+    }
+    throw new Error(`Ruta inesperada: ${request.method} ${path}`);
+  });
+  const user = userEvent.setup();
+  await renderRoute("/app/soporte");
+  const subject = await screen.findByRole("textbox", { name: "Asunto" });
+  const message = screen.getByRole("textbox", { name: "Mensaje" });
+  await user.type(subject, "Consulta inicial");
+  await user.type(message, "Necesito ayuda con mi cuenta.");
+  await user.click(screen.getByRole("button", { name: "Enviar solicitud" }));
+  await user.clear(subject);
+  await user.type(subject, "Otra consulta");
+  release();
+
+  expect(
+    await screen.findByText("PQR-2026-00007", { selector: "strong" }),
+  ).toBeInTheDocument();
+  expect(subject).toHaveValue("Otra consulta");
+  expect(message).toHaveValue("Necesito ayuda con mi cuenta.");
+});
+
 it("dirige al propietario a las solicitudes recibidas y oculta el soporte de cliente", async () => {
   fetchMock.mockImplementation(async (input) => {
     const request = input as Request;

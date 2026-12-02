@@ -47,6 +47,8 @@ function CustomerSupportPage() {
   const [message, setMessage] = useState("");
   const [created, setCreated] = useState<SupportTicketOut | null>(null);
   const submitting = useRef(false);
+  const draftRevision = useRef(0);
+  const submittedRevision = useRef(0);
   const lastRequest = useRef<{ key: string; content: string } | null>(null);
   const pager = useCursorPager();
   const queryClient = useQueryClient();
@@ -57,10 +59,12 @@ function CustomerSupportPage() {
   );
   const create = useMutation({
     ...createSupportTicketMutation(),
-    onSuccess: (ticket, { body }) => {
+    onSuccess: (ticket) => {
       lastRequest.current = null;
-      setSubject((value) => (value.trim() === body.subject ? "" : value));
-      setMessage((value) => (value.trim() === body.message ? "" : value));
+      if (draftRevision.current === submittedRevision.current) {
+        setSubject("");
+        setMessage("");
+      }
       setCreated(ticket);
       pager.reset();
     },
@@ -83,6 +87,7 @@ function CustomerSupportPage() {
       lastRequest.current = { key: crypto.randomUUID(), content };
     }
     submitting.current = true;
+    submittedRevision.current = draftRevision.current;
     setCreated(null);
     create.mutate({
       body,
@@ -103,13 +108,19 @@ function CustomerSupportPage() {
             <ChoiceCards
               legend="Tipo de solicitud"
               value={category}
-              onChange={setCategory}
+              onChange={(value) => {
+                draftRevision.current += 1;
+                setCategory(value);
+              }}
               options={TICKET_CATEGORIES}
             />
             <Field
               label="Asunto"
               value={subject}
-              onChange={(event) => setSubject(event.target.value)}
+              onChange={(event) => {
+                draftRevision.current += 1;
+                setSubject(event.target.value);
+              }}
               minLength={5}
               maxLength={120}
               required
@@ -119,7 +130,10 @@ function CustomerSupportPage() {
               multiline
               rows={6}
               value={message}
-              onChange={(event) => setMessage(event.target.value)}
+              onChange={(event) => {
+                draftRevision.current += 1;
+                setMessage(event.target.value);
+              }}
               minLength={10}
               maxLength={3000}
               required
