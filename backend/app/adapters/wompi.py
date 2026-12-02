@@ -357,7 +357,12 @@ def firma_de_webhook_es_valida(payload: dict[str, Any], events_secret: str) -> b
         return False
     propiedades = firma.get("properties")
     checksum = firma.get("checksum")
-    if not isinstance(propiedades, list) or not propiedades or not isinstance(checksum, str):
+    if (
+        not isinstance(propiedades, list)
+        or not propiedades
+        or not isinstance(checksum, str)
+        or re.fullmatch(r"[0-9a-fA-F]{64}", checksum) is None
+    ):
         return False
     try:
         valores = "".join(str(_valor_de(data, str(propiedad))) for propiedad in propiedades)

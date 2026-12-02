@@ -339,8 +339,10 @@ def wompi_webhook(
     # (guía de Events). Un cuerpo que no es JSON se ignora con 200, para no gastar reintentos
     # en algo que nunca va a procesarse.
     try:
-        payload: dict[str, Any] = json.loads(cuerpo)
+        payload: object = json.loads(cuerpo)
     except ValueError:
+        return Response(status_code=status.HTTP_200_OK)
+    if not isinstance(payload, dict):
         return Response(status_code=status.HTTP_200_OK)
     try:
         creds = wompi.credenciales_de(settings)
