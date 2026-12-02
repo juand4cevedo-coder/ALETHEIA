@@ -169,25 +169,30 @@
   height: 100dvh;
   max-height: 100dvh;
   margin: 0;
-  padding: 0 var(--space-6) var(--space-8);
+  padding: 0;
   border: 0;
   border-radius: 0;
   background: var(--paper);
   color: var(--text);
-  overflow-y: auto;
+  overflow: hidden;
 }
 .sheet::backdrop {
   background: var(--paper);
 }
 .sheetHead {
-  position: sticky;
-  z-index: 2;
-  top: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
   min-height: 72px;
+  padding-inline: var(--space-6);
   background: var(--paper);
+}
+
+.sheetContent {
+  min-height: 0;
+  padding: var(--space-1) var(--space-6) var(--space-8);
+  overflow-y: auto;
+  scroll-padding-block: var(--space-2);
 }
 .sheetHead button {
   display: flex;
@@ -263,6 +268,11 @@
   background: var(--action-fill);
   color: var(--on-ink);
   text-decoration: none;
+}
+
+.mobileFeature:focus-visible {
+  outline-color: var(--brass-400);
+  outline-offset: -4px;
 }
 .mobileFeature h2 {
   margin-top: var(--space-5);
@@ -541,6 +551,8 @@
   transform: translateX(4px);
 }
 .sheet[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   animation: sheet-in 320ms var(--ease-out) both;
 }
 

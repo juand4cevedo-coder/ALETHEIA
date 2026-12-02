@@ -182,60 +182,69 @@ export function PublicLayout() {
             <span className="visually-hidden">Cerrar el menú</span>
           </button>
         </div>
-        {selectedGroup ? (
-          <Suspense
-            fallback={
-              <p className={styles.mobileEyebrow} role="status">
-                Cargando
-              </p>
-            }
-          >
-            <MobileGroupDetail group={selectedGroup} close={closeMenu} />
-          </Suspense>
-        ) : (
-          <nav className={styles.mobileMenu} aria-label="Navegación móvil">
-            {GROUPS.map((group, index) => (
-              <button
-                key={group.title}
-                ref={(button) => {
-                  groupButtons.current[index] = button;
-                }}
-                type="button"
-                style={{ "--i": index } as CSSProperties}
-                onClick={() => {
-                  previousGroup.current = index;
-                  setMobileGroup(index);
-                }}
+        <div
+          className={styles.sheetContent}
+          key={selectedGroup?.title ?? "menu"}
+        >
+          {selectedGroup ? (
+            <Suspense
+              fallback={
+                <p className={styles.mobileEyebrow} role="status">
+                  Cargando
+                </p>
+              }
+            >
+              <MobileGroupDetail group={selectedGroup} close={closeMenu} />
+            </Suspense>
+          ) : (
+            <nav className={styles.mobileMenu} aria-label="Navegación móvil">
+              {GROUPS.map((group, index) => (
+                <button
+                  key={group.title}
+                  ref={(button) => {
+                    groupButtons.current[index] = button;
+                  }}
+                  type="button"
+                  style={{ "--i": index } as CSSProperties}
+                  onClick={() => {
+                    previousGroup.current = index;
+                    setMobileGroup(index);
+                  }}
+                >
+                  <span>
+                    <strong>{group.title}</strong>
+                    <small>{group.feature.text}</small>
+                  </span>
+                  <FlechaDerechaIcon size={18} aria-hidden="true" />
+                </button>
+              ))}
+              <Link
+                aria-label="Precios"
+                to={ROUTES.pricing}
+                onClick={closeMenu}
               >
                 <span>
-                  <strong>{group.title}</strong>
-                  <small>{group.feature.text}</small>
+                  <strong>Precios</strong>
+                  <small>Planes claros para trabajar con su equipo.</small>
                 </span>
                 <FlechaDerechaIcon size={18} aria-hidden="true" />
-              </button>
-            ))}
-            <Link aria-label="Precios" to={ROUTES.pricing} onClick={closeMenu}>
-              <span>
-                <strong>Precios</strong>
-                <small>Planes claros para trabajar con su equipo.</small>
-              </span>
-              <FlechaDerechaIcon size={18} aria-hidden="true" />
-            </Link>
-            <Link to={ROUTES.verifier} onClick={closeMenu}>
-              <span>
-                <strong>Comprobar un archivo</strong>
-                <small>Vea si un archivo es el mismo que se guardó.</small>
-              </span>
-              <FlechaDerechaIcon size={18} aria-hidden="true" />
-            </Link>
-            <Link to={access.to} onClick={closeMenu}>
-              <span>
-                <strong>{access.label}</strong>
-              </span>
-              <FlechaDerechaIcon size={18} aria-hidden="true" />
-            </Link>
-          </nav>
-        )}
+              </Link>
+              <Link to={ROUTES.verifier} onClick={closeMenu}>
+                <span>
+                  <strong>Comprobar un archivo</strong>
+                  <small>Vea si un archivo es el mismo que se guardó.</small>
+                </span>
+                <FlechaDerechaIcon size={18} aria-hidden="true" />
+              </Link>
+              <Link to={access.to} onClick={closeMenu}>
+                <span>
+                  <strong>{access.label}</strong>
+                </span>
+                <FlechaDerechaIcon size={18} aria-hidden="true" />
+              </Link>
+            </nav>
+          )}
+        </div>
       </dialog>
       <main
         key={location.pathname}
