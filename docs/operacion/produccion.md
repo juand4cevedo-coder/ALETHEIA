@@ -320,6 +320,8 @@ Después de integrar `release/X.Y.Z` en `develop`, espere a que CI termine con �
 4. Envía el documento `aletheia-desplegar` con `infra/prod/ssm/enviar.sh` y muestra la salida del servidor.
 5. Ejecuta `infra/prod/prueba-de-humo.sh` desde internet. Si falla, envía la misma orden con la acción `revertir`.
 
+Tras comprobar la salud de la versión, el servidor retira las imágenes sin etiqueta de la API y de la web con más de siete días. Conserva las referencias del despliegue activo, el anterior y el último fallido. Si falta una imagen referenciada o falla la limpieza, el registro avisa para revisar el disco.
+
 Tras verificar la publicación, se sincroniza `main` mediante un pull request para que su contenido corresponda al código desplegado.
 
 En el servidor, el documento trae la etiqueta, comprueba su firma y deja `/opt/aletheia` en ella antes de ejecutar `infra/prod/desplegar.sh`. El script descarga las imágenes, aplica las migraciones, actualiza los contenedores y consulta la salud por HTTPS desde la misma máquina. Si algo falla, vuelve solo a la versión anterior.

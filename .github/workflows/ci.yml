@@ -90,6 +90,9 @@ jobs:
       - name: Comprobar el cálculo de métricas
         run: bash ../infra/tests/test-metricas.sh
 
+      - name: Comprobar la limpieza de imágenes
+        run: bash ../infra/tests/test-limpiar-imagenes.sh
+
       - name: Crear los usuarios de la base
         # El mismo script que usa el contenedor de desarrollo; psql viene en la imagen.
         env:
