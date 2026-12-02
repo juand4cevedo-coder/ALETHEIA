@@ -323,20 +323,24 @@ def prepare_download(
     organization_id = access.organization_id
     case_id = case.id
     wrapped = WrappedKey(case.wrapped_key, case.key_version)
+    filename = document.filename
+    size_bytes = document.size_bytes
+    sha256 = document.sha256
+    storage_key = document.storage_key
+    session.commit()  # La conexión vuelve al pool antes de consultar KMS y S3.
+    cipher = open_case_key(wrapper, wrapped).primitive(streaming_aead.StreamingAead)
     download = PreparedDownload(
-        document.filename,
-        document.size_bytes,
-        document.sha256,
-        document.storage_key,
-        ASSOCIATED_PREFIX + case_id.bytes + document.id.bytes,
-        open_case_key(wrapper, wrapped).primitive(streaming_aead.StreamingAead),
+        filename,
+        size_bytes,
+        sha256,
+        storage_key,
+        ASSOCIATED_PREFIX + case_id.bytes + document_id.bytes,
+        cipher,
         settings,
     )
-    session.commit()  # KMS y S3 se consultan sin una transacción abierta.
     for _ in download.chunks():
         pass  # Verifica todo el contenido antes de registrar y ofrecer la descarga.
-    # La verificación no toca la base, pero si algo dejó una transacción abierta mientras tanto,
-    # se cierra: la comprobación final debe leer el estado vigente del enlace en una propia.
+    # La comprobación final relee el acceso en una transacción nueva.
     if session.in_transaction():
         session.commit()
     with session.begin():

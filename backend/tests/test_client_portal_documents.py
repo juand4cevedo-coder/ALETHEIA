@@ -8,12 +8,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import tink
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.adapters.evidence_storage import LocalEvidenceSink
+from app.adapters.keys import KeyWrapper, WrappedKey
 from app.api import client_portal as portal_api
 from app.core.config import Settings
 from app.db.tenancy import TenantContext, set_tenant
@@ -106,7 +108,11 @@ def _audit(db: Session, office: Oficina, action: str) -> int:
 
 
 def test_el_despacho_sube_una_copia_y_el_cliente_la_descarga_verificada(
-    dispositivo: NuevoCliente, db: Session, settings: Settings, storage: Path
+    dispositivo: NuevoCliente,
+    db: Session,
+    settings: Settings,
+    storage: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     office, lawyer, case_id, anonymous, token = _setup(dispositivo, db, settings)
 
@@ -126,6 +132,13 @@ def test_el_despacho_sube_una_copia_y_el_cliente_la_descarga_verificada(
     assert [(item["id"], item["filename"]) for item in seen] == [(document_id, "resumen.pdf")]
     assert "storage_key" not in str(seen)
 
+    open_key = documents_service.open_case_key
+
+    def abrir_fuera_de_transaccion(wrapper: KeyWrapper, wrapped: WrappedKey) -> tink.KeysetHandle:
+        assert not db.in_transaction()
+        return open_key(wrapper, wrapped)
+
+    monkeypatch.setattr(documents_service, "open_case_key", abrir_fuera_de_transaccion)
     response = _download(anonymous, settings, token, document_id)
 
     assert response.status_code == 200, response.text
