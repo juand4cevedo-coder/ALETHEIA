@@ -62,9 +62,10 @@
     linear-gradient(
       90deg,
       rgb(10 26 20 / 94%) 0%,
-      rgb(10 26 20 / 84%) 55%,
-      rgb(10 26 20 / 42%) 68%,
-      rgb(10 26 20 / 8%) 82%
+      rgb(10 26 20 / 88%) 55%,
+      rgb(10 26 20 / 78%) 72%,
+      rgb(10 26 20 / 58%) 82%,
+      rgb(10 26 20 / 8%) 100%
     ),
     linear-gradient(180deg, transparent 72%, var(--paper) 100%);
 }
