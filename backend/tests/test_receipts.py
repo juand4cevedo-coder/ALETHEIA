@@ -134,7 +134,9 @@ def assert_receipt_links(reader: PdfReader) -> None:
     annotations = reader.pages[-1].annotations
     assert annotations is not None
     links = [
-        node for node in array(document["/K"]) if dictionary(node.get_object())["/S"] == "/Link"
+        node
+        for node in array(document["/K"])
+        if str(dictionary(node.get_object())["/S"]) == "/Link"
     ]
     expected = [
         ("Términos y condiciones de ALETHEIA", receipt_pdf.TERMS_URL),
@@ -143,8 +145,8 @@ def assert_receipt_links(reader: PdfReader) -> None:
     for ref, link_ref, (label, url) in zip(annotations, links, expected, strict=True):
         annotation = dictionary(ref.get_object())
         element = dictionary(link_ref.get_object())
-        assert annotation["/Contents"] == label == element["/Alt"]
-        assert dictionary(annotation["/A"])["/URI"] == url
+        assert str(annotation["/Contents"]) == label == str(element["/Alt"])
+        assert str(dictionary(annotation["/A"])["/URI"]) == url
         assert parents[annotation["/StructParent"]] == link_ref
         assert dictionary(array(element["/K"])[1]).raw_get("/Obj") == ref
 
