@@ -22,16 +22,18 @@ CI comprobó las migraciones de ida y vuelta para el commit de la candidata. No 
 
 ## Verificación de la candidata
 
-El commit `444fea35be0410e0bbb9b2236b1f8b2cade505e5` pasó CI y CodeQL. GitHub ejecutó 1.045 pruebas del backend en PostgreSQL aislado y 939 pruebas frontend en 113 archivos. También pasaron formato, lint, tipos y compilación.
+El commit `61f089e2c3514da33549a993e54c76a6a94668ce` pasó CI y CodeQL. GitHub ejecutó 1.045 pruebas del backend en PostgreSQL aislado y 939 pruebas frontend en 113 archivos. También pasaron dependencias, imágenes, formato, lint, tipos y compilación.
 
-En la compilación local, axe-core revisó 60 estados de 10 rutas públicas, dos temas y tres anchos, sin infracciones ni desbordes detectados. En Edge se recorrieron 800 pasos de Tab en esas rutas, en modo claro y oscuro a 390 × 844 px; ningún control enfocado dentro de `Reveal` quedó oculto o fuera del viewport. El JavaScript inicial midió 118,79 kB gzip, con un límite de 125 kB.
+En la compilación local, axe-core revisó 240 estados de 40 rutas públicas, dos temas y tres anchos, sin infracciones automáticas ni desbordes horizontales. Dejó 476 comprobaciones de contraste como incompletas. La medición complementaria por píxeles no fue concluyente en fondos superpuestos; estos resultados no acreditan conformidad AAA.
+
+En Edge se recorrieron 3.200 pasos de Tab en 80 vistas de esas 40 rutas, en modo claro y oscuro a 390 × 844 px. No se encontraron controles enfocados sin indicador visible, dentro de `Reveal` ocultos o fuera del viewport, ni desbordes horizontales. Las 80 vistas respondieron HTTP 200. La API de desarrollo respondió `status=ok` y `database=ok`; la base local quedó en la migración `0076`. El JavaScript inicial midió 118,79 kB gzip, con un límite de 125 kB.
 
 Las comprobaciones de producción del 3 de diciembre fueron consultas GET: las ocho rutas públicas respondieron HTTP 200 con CSP y HSTS, y el endpoint de salud devolvió `status=ok`, `database=ok`. No identifican la revisión desplegada ni prueban 1.2.1.
 
 ## Pendiente antes de publicar
 
 - Probar con una expiración real de sesión y reautenticación los borradores de los flujos afectados.
-- Completar la revisión manual con tecnologías de asistencia. Las comprobaciones automáticas y de teclado no demuestran conformidad global con WCAG 2.2 AAA.
+- Resolver mediante revisión manual las 476 comprobaciones de contraste incompletas y probar con tecnologías de asistencia. Las comprobaciones automáticas y de teclado no demuestran conformidad global con WCAG 2.2 AAA.
 - Validar el checkout de Wompi y S3 en producción cuando haya credenciales y entorno aprobados.
 - Completar las revisiones jurídica y de seguridad correspondientes.
 - Obtener autorización explícita de despliegue, publicar y verificar la versión desplegada.
