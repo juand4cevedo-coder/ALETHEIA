@@ -28,6 +28,8 @@ En la compilación local, axe-core revisó 240 estados de 40 rutas públicas, do
 
 En Edge se recorrieron 3.200 pasos de Tab en 80 vistas de esas 40 rutas, en modo claro y oscuro a 390 × 844 px. No se encontraron controles enfocados sin indicador visible, dentro de `Reveal` ocultos o fuera del viewport, ni desbordes horizontales. Las 80 vistas respondieron HTTP 200. La API de desarrollo respondió `status=ok` y `database=ok`; la base local quedó en la migración `0076`. El JavaScript inicial midió 118,79 kB gzip, con un límite de 125 kB.
 
+En el frontend conectado a la API local, axe-core revisó las pantallas iniciales de ingreso y registro en 12 estados (dos temas y tres anchos), sin infracciones ni desbordes. No hubo errores de consola. Quedaron 14 comprobaciones de contraste incompletas; no se enviaron formularios ni se probaron credenciales reales.
+
 Las comprobaciones de producción del 3 de diciembre fueron consultas GET: las ocho rutas públicas respondieron HTTP 200 con CSP y HSTS, y el endpoint de salud devolvió `status=ok`, `database=ok`. No identifican la revisión desplegada ni prueban 1.2.1.
 
 ## Pendiente antes de publicar
