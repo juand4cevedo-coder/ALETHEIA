@@ -119,8 +119,9 @@
 
 /* Enlace dentro de la frase del aviso, con el mismo aspecto que el de la política. */
 .configure {
-  display: inline-block;
-  min-block-size: 24px;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);

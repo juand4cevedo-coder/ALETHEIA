@@ -170,6 +170,9 @@
   top: 8px;
   left: 8px;
   z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
   transform: translateY(-200%);
   background: var(--paper-sunken);
   color: var(--text);
@@ -189,6 +192,7 @@
 .brand {
   display: inline-flex;
   align-items: center;
+  min-height: var(--touch-target);
   gap: 8px;
   color: var(--brand-text);
   font-family: var(--font-sans);

@@ -4,8 +4,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: var(--touch-target);
-  height: var(--touch-target);
+  width: 48px;
+  height: 48px;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
   padding: 0;
   border: 0;
   border-radius: var(--radius-pill);

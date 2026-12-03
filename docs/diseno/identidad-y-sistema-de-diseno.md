@@ -19,12 +19,12 @@ Los valores viven en `frontend/src/styles/tokens.css`, la única fuente de la pa
 | `--ink-900` | `#07573E` | `#0E7D5B` | Esmeralda: marca y acción principal |
 | `--ink-700` | `#064A35` | `#0B6A4D` | Esmeralda profundo para otras superficies de marca |
 | `--action-fill`, `--action-fill-hover` | `#07573E`, `#064A35` | `#07573E`, `#064A35` | Relleno del botón principal y su estado al apuntarlo |
-| `--brand-text` | `#0B5943` | `#6EDBB0` | Esmeralda como texto; verde menta en el oscuro |
-| `--seal`, `--seal-line` | `#86610F`, `#E3C98C` | `#E0C070`, `#6E5D2B` | Oro: solo donde hay sello, custodia o algo de valor |
+| `--brand-text`, `--ink-500`, `--brass-600` | `#0B5641` | `#74DEB6` | Esmeralda para enlaces y otros textos de marca |
+| `--seal`, `--seal-line` | `#86610F`, `#E3C98C` | `#E0C070`, `#D6B370` | Oro: solo donde hay sello, custodia o algo de valor |
 | `--seal-strong` | `#624609` | `#ECD193` | Texto dorado sobre papel y fichas de fundamento legal |
 | `--wash-menta`, `--wash-oro`, `--wash-salvia` | `#DFF0E7`, `#F5ECD5`, `#E6EEDD` | `#1A3D32`, `#2B2C19`, `#1D3529` | Ambientes de color de cada sección |
-| `--text`, `--text-2`, `--text-3` | `#13201B`, `#3E4D46`, `#43514A` | `#F1F7F3`, `#CFE0D8`, `#A9BFB5` | Texto sobre las superficies principales |
-| `--ok`, `--warn`, `--err` | `#18593D`, `#69420E`, `#922125` | `#7FD1A6`, `#E8BB6F`, `#FFA1A6` | Estados, siempre acompañados de texto |
+| `--text`, `--text-2`, `--text-3` | `#13201B`, `#3E4D46`, `#36433C` | `#F1F7F3`, `#CFE0D8`, `#BFD0C8` | Texto sobre las superficies principales |
+| `--ok`, `--warn`, `--err` | `#17563A`, `#69420E`, `#922125` | `#90DCB3`, `#EFC782`, `#FFBBC0` | Estados, siempre acompañados de texto |
 
 La psicología del color es deliberada. El esmeralda es el color de la calma, el equilibrio y la confianza, y casi ningún programa jurídico lo usa; el oro dice que lo guardado tiene valor; el marfil cansa menos que el blanco. Cada sección de la portada toma su ambiente (menta, oro o salvia) con degradados lineales que nacen y terminan en el papel, así la página cambia de tono sin cortes. No se usan halos ni degradados radiales.
 

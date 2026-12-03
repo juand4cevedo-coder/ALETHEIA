@@ -234,6 +234,9 @@
 }
 
 .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
   color: var(--brand-text);
   font-weight: 650;
 }
