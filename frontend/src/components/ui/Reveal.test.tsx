@@ -84,7 +84,11 @@ describe("Reveal: nunca deja el contenido invisible", () => {
 
   it("muestra y desconecta una sección oculta cuando recibe foco de teclado", async () => {
     stubObserver();
-    render(<Reveal>texto<button>Acción</button></Reveal>);
+    render(
+      <Reveal>
+        texto<button>Acción</button>
+      </Reveal>,
+    );
     const action = screen.getByRole("button", { name: "Acción" });
     const scrollIntoView = vi.fn();
     action.scrollIntoView = scrollIntoView;
