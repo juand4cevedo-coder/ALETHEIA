@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { CaseMemberOut, CaseTaskOut } from "../../api/generated";
 import {
@@ -72,6 +72,7 @@ export function TaskSection({
   const [serverSearch, setServerSearch] = useState("");
   const [status, setStatus] = useState<TaskStatus | "">("");
   const [assignee, setAssignee] = useState("");
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const searchError = caseSearchError(search);
   const query = {
     status: status || undefined,
@@ -101,7 +102,9 @@ export function TaskSection({
     <section aria-labelledby="case-tasks-title" className={styles.section}>
       <div className={styles.heading}>
         <div>
-          <h2 id="case-tasks-title">Tareas y plazos</h2>
+          <h2 id="case-tasks-title" ref={headingRef} tabIndex={-1}>
+            Tareas y plazos
+          </h2>
           <p>
             Trabajo asignado al equipo. Los casos archivados conservan esta
             información en modo de consulta.
@@ -179,6 +182,7 @@ export function TaskSection({
               currentUserId={currentUserId}
               canManage={canManage}
               caseOpen={caseOpen}
+              onStatusUpdated={() => headingRef.current?.focus()}
             />
           ))}
         </ol>
@@ -458,18 +462,22 @@ function TaskCard({
   currentUserId,
   canManage,
   caseOpen,
+  onStatusUpdated,
 }: {
   task: CaseTaskOut;
   caseId: string;
   currentUserId: string;
   canManage: boolean;
   caseOpen: boolean;
+  onStatusUpdated: () => void;
 }) {
   const queryClient = useQueryClient();
+  const actionRef = useRef<HTMLButtonElement>(null);
   const [now] = useState(() => Date.now());
   const mutation = useMutation({
     ...updateCaseTaskStatusMutation(),
     onSuccess: async () => {
+      if (document.activeElement === actionRef.current) onStatusUpdated();
       await queryClient.invalidateQueries({
         queryKey: listCaseTasksQueryKey({ path: { case_id: caseId } }),
       });
@@ -481,11 +489,13 @@ function TaskCard({
     new Date(task.due_at).getTime() < now &&
     task.status !== "completed" &&
     task.status !== "canceled";
-  const setStatus = (status: TaskStatus) =>
+  const setStatus = (status: TaskStatus, button: HTMLButtonElement) => {
+    actionRef.current = button;
     mutation.mutate({
       path: { case_id: caseId, task_id: task.id },
       body: { status },
     });
+  };
 
   return (
     <li className={styles.task}>
@@ -545,7 +555,8 @@ function TaskCard({
               variant="secondary"
               size="sm"
               busy={mutation.isPending}
-              onClick={() => setStatus("in_progress")}
+              keepFocusWhileBusy
+              onClick={(event) => setStatus("in_progress", event.currentTarget)}
             >
               Iniciar
             </Button>
@@ -554,7 +565,8 @@ function TaskCard({
             <Button
               size="sm"
               busy={mutation.isPending}
-              onClick={() => setStatus("completed")}
+              keepFocusWhileBusy
+              onClick={(event) => setStatus("completed", event.currentTarget)}
             >
               Completar
             </Button>
@@ -564,7 +576,8 @@ function TaskCard({
               variant="secondary"
               size="sm"
               busy={mutation.isPending}
-              onClick={() => setStatus("pending")}
+              keepFocusWhileBusy
+              onClick={(event) => setStatus("pending", event.currentTarget)}
             >
               Reabrir tarea
             </Button>
@@ -574,7 +587,8 @@ function TaskCard({
               variant="secondary"
               size="sm"
               busy={mutation.isPending}
-              onClick={() => setStatus("canceled")}
+              keepFocusWhileBusy
+              onClick={(event) => setStatus("canceled", event.currentTarget)}
             >
               Cancelar tarea
             </Button>

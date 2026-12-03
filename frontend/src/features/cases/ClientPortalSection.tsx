@@ -38,9 +38,8 @@ const STATUS_LABEL: Record<PortalAccessOut["status"], string> = {
   revoked: "Sin acceso",
 };
 
-// Portal del cliente (ADR-054): el cliente entra con un enlace a su correo y solo ve el título y
-// el estado del caso y los avisos que se publican aquí. Notas, tareas y evidencias no se
-// comparten por esta vía.
+// El portal muestra al cliente el estado del caso y lo que el despacho comparte con él.
+// Las notas, tareas y evidencias del caso no se comparten automáticamente.
 export function ClientPortalSection({
   caseId,
   caseOpen,
@@ -73,18 +72,13 @@ export function ClientPortalSection({
   }, [unread, marking, markFailed, markAsRead, caseId]);
   const countId = useId();
   const documents = useQuery(listPortalDocumentsOptions({ path }));
-  const removeDocument = useMutation({
-    ...removePortalDocumentMutation(),
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: listPortalDocumentsQueryKey({ path }),
-      }),
-  });
   const fileForm = useRef<HTMLFormElement>(null);
   const uploadButton = useRef<HTMLButtonElement>(null);
   const uploadInFlight = useRef(false);
   const documentsTitle = useRef<HTMLHeadingElement>(null);
+  const removeDocumentButton = useRef<HTMLButtonElement>(null);
   const accessesTitle = useRef<HTMLHeadingElement>(null);
+  const revokeButton = useRef<HTMLButtonElement>(null);
   const messagesTitle = useRef<HTMLHeadingElement>(null);
   const updatesTitle = useRef<HTMLHeadingElement>(null);
   const documentFileId = useId();
@@ -95,6 +89,16 @@ export function ClientPortalSection({
   const [fileInvalid, setFileInvalid] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [refreshWarning, setRefreshWarning] = useState(false);
+  const removeDocument = useMutation({
+    ...removePortalDocumentMutation(),
+    onSettled: async () => {
+      if (document.activeElement === removeDocumentButton.current)
+        documentsTitle.current?.focus();
+      await queryClient.invalidateQueries({
+        queryKey: listPortalDocumentsQueryKey({ path }),
+      });
+    },
+  });
 
   useEffect(() => {
     if (fileInvalid)
@@ -200,7 +204,7 @@ export function ClientPortalSection({
     ...inviteClientMutation(),
     onSuccess: async (_, variables) => {
       setInviteMessage(
-        `Le enviamos el enlace a ${variables.body?.client_email}. Si ya tenía acceso, el enlace anterior dejó de servir.`,
+        `Registramos la invitación para ${variables.body?.client_email}. El correo puede tardar unos minutos. Si ya tenía acceso, el enlace anterior dejó de servir.`,
       );
       setInviteFailure("");
       setName("");
@@ -223,7 +227,11 @@ export function ClientPortalSection({
 
   const revoke = useMutation({
     ...revokeClientAccessMutation(),
-    onSuccess: refreshAccesses,
+    onSuccess: async () => {
+      if (document.activeElement === revokeButton.current)
+        accessesTitle.current?.focus();
+      await refreshAccesses();
+    },
   });
 
   const publish = useMutation({
@@ -305,9 +313,10 @@ export function ClientPortalSection({
         </h2>
         <p>
           Su cliente entra con un enlace que le llega al correo, sin crear
-          cuenta. Allí ve el título y el estado del caso y los avisos que
-          publique aquí; nada más. Antes de ver el caso, acepta un aviso sobre
-          el tratamiento de sus datos.
+          cuenta. Allí ve el título y el estado del caso, los avisos y los
+          documentos que comparta aquí. También puede escribirle al despacho.
+          Antes de ver el caso, acepta un aviso sobre el tratamiento de sus
+          datos.
         </p>
       </div>
 
@@ -438,15 +447,18 @@ export function ClientPortalSection({
                   <Button
                     variant="secondary"
                     size="sm"
+                    aria-label={`Quitar acceso a ${access.client_name} (${access.client_email})`}
                     busy={
                       revoke.isPending &&
                       revoke.variables?.path.access_id === access.id
                     }
-                    onClick={() =>
+                    keepFocusWhileBusy
+                    onClick={(event) => {
+                      revokeButton.current = event.currentTarget;
                       revoke.mutate({
                         path: { case_id: caseId, access_id: access.id },
-                      })
-                    }
+                      });
+                    }}
                   >
                     Quitar acceso
                   </Button>
@@ -568,36 +580,48 @@ export function ClientPortalSection({
           documents.data.items.length === 0 && (
             <p className={styles.muted}>Todavía no subió ningún documento.</p>
           )}
-        {documents.data && documents.data.items.length > 0 && (
-          <ul className={styles.list} aria-label="Documentos para el cliente">
-            {documents.data.items.map((item) => (
-              <li key={item.id} className={styles.row}>
-                <div>
-                  <strong>{item.filename}</strong>
-                  <span className={styles.muted}>
-                    {formatBytes(item.size_bytes)}, subido por{" "}
-                    {item.uploaded_by_name} el{" "}
-                    {formatColombiaTime(item.created_at)}
-                  </span>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  busy={
-                    removeDocument.isPending &&
-                    removeDocument.variables?.path.document_id === item.id
-                  }
-                  onClick={() =>
-                    removeDocument.mutate({
-                      path: { case_id: caseId, document_id: item.id },
-                    })
-                  }
-                >
-                  Quitar
-                </Button>
-              </li>
-            ))}
-          </ul>
+        {!documents.isError &&
+          !refreshWarning &&
+          documents.data &&
+          documents.data.items.length > 0 && (
+            <ul className={styles.list} aria-label="Documentos para el cliente">
+              {documents.data.items.map((item) => (
+                <li key={item.id} className={styles.row}>
+                  <div>
+                    <strong>{item.filename}</strong>
+                    <span className={styles.muted}>
+                      {formatBytes(item.size_bytes)}, subido por{" "}
+                      {item.uploaded_by_name} el{" "}
+                      {formatColombiaTime(item.created_at)}
+                    </span>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label={`Quitar documento ${item.filename}`}
+                    busy={
+                      removeDocument.isPending &&
+                      removeDocument.variables?.path.document_id === item.id
+                    }
+                    keepFocusWhileBusy
+                    onClick={(event) => {
+                      removeDocumentButton.current = event.currentTarget;
+                      removeDocument.mutate({
+                        path: { case_id: caseId, document_id: item.id },
+                      });
+                    }}
+                  >
+                    Quitar
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        {removeDocument.isError && (
+          <Notice tone="error">
+            No recibimos confirmación. Actualice la página y revise la lista de
+            documentos antes de intentarlo otra vez.
+          </Notice>
         )}
       </div>
 

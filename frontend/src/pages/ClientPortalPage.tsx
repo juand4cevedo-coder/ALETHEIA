@@ -186,8 +186,8 @@ function ClientPortalVisit({ token }: { token: string | null }) {
               <>
                 {!renew.isSuccess && (
                   <p>
-                    Si el acceso sigue vigente, le enviamos un enlace nuevo al
-                    correo con que lo invitaron.
+                    Si el acceso cumple las condiciones, puede pedir un enlace
+                    nuevo para el correo con que lo invitaron.
                   </p>
                 )}
                 <Button
@@ -196,7 +196,8 @@ function ClientPortalVisit({ token }: { token: string | null }) {
                   keepFocusWhileBusy
                   aria-disabled={renew.isSuccess || undefined}
                   onClick={() => {
-                    if (!renew.isPending) renew.mutate({ body: { token } });
+                    if (!renew.isPending && !renew.isSuccess)
+                      renew.mutate({ body: { token } });
                   }}
                 >
                   {renew.isSuccess
@@ -218,8 +219,10 @@ function ClientPortalVisit({ token }: { token: string | null }) {
             )}
             {renew.isSuccess && (
               <p role="status">
-                Si el acceso sigue vigente, enviamos un enlace nuevo al correo
-                con que lo invitaron. Revise también la carpeta de spam.
+                Si el acceso cumple las condiciones, solicitamos el envío de un
+                enlace nuevo al correo con que lo invitaron. Puede tardar unos
+                minutos. Si no llega, revise la carpeta de spam o contacte al
+                despacho.
               </p>
             )}
             {!token && (

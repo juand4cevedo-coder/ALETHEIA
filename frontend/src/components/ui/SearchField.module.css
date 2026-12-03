@@ -70,6 +70,7 @@
 }
 
 .clear:focus-visible {
+  outline-width: var(--focus-inset-width);
   outline-offset: -3px;
 }
 

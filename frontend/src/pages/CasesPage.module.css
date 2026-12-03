@@ -173,6 +173,7 @@
 }
 
 .book [data-book-focus]:focus-visible {
+  outline-width: var(--focus-inset-width);
   outline-offset: -4px;
 }
 
@@ -347,7 +348,7 @@
 /* El foco se ve en toda la fila, que es lo que lleva al caso. */
 .title:focus-visible::after {
   border-radius: var(--radius-sm);
-  outline: 2px solid var(--brass-600);
+  outline: var(--focus-inset-width) solid var(--brass-600);
   outline-offset: -3px;
 }
 

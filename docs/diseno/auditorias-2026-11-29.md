@@ -163,6 +163,8 @@ La corrección debe preservar la actividad sin entregar datos de una cuenta a ot
 
 Una falla de red o una respuesta distinta de 401 al renovar la sesión ya no se interpreta como una sesión vencida. Si falla temporalmente la consulta del perfil, el contenido se oculta mientras se ofrece el reintento y el formulario conserva su estado en memoria. Una prueba de soporte comprueba la recuperación del borrador tras ese fallo; otra conserva la redirección cuando la expiración está confirmada. Este cambio no conserva los borradores después de una expiración real y no cierra el criterio 2.2.5.
 
+El formulario de soporte conserva ahora su borrador en la memoria de la pestaña durante la reautenticación. Se restaura únicamente para la misma cuenta; al ingresar con otra cuenta, cerrar sesión o cerrar la cuenta se descarta. Las pruebas simulan el vencimiento y el reingreso con la misma cuenta y con otra, además del cierre voluntario. Cerrar o recargar la pestaña descarta el borrador. Los demás formularios y las pruebas con tecnologías de asistencia siguen pendientes, por lo que el criterio aún no se considera cumplido en toda la plataforma.
+
 ## Enlace de inicio en acceso
 
 En la pantalla de ingreso, el área del enlace «Inicio» medía 38 × 44 píxeles CSS a 390 píxeles de ancho. Se amplió a 44 × 44 píxeles y se mantuvo la alineación del texto. La medición posterior en la compilación local dio 44 × 44 a 390, 834 y 1440 píxeles de ancho, sin desborde horizontal en esas tres vistas. La API local no estaba conectada durante la revisión. El ajuste atiende el tamaño reforzado del objetivo de interacción; no acredita la conformidad de la pantalla completa. [WCAG 2.2, criterio 2.5.5](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html)

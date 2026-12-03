@@ -402,7 +402,7 @@ describe("Cambiar la contraseña con sesión (HU-010, API-013)", () => {
     finish(new Response(null, { status: 204 }));
     expect(
       await screen.findByText(
-        "Su contraseña cambió. Le enviamos un aviso por correo.",
+        "Su contraseña cambió. El aviso por correo puede tardar unos minutos.",
       ),
     ).toBeVisible();
   });

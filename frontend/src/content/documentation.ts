@@ -272,8 +272,8 @@ export const DOCUMENTATION: DocArticle[] = [
         steps: [
           "Abra Equipo y pulse Invitar a una persona.",
           "Escriba el correo y elija el rol.",
-          "Pulse Enviar invitación. La persona recibe un enlace para aceptarla.",
-          "En la lista puede reenviar o revocar una invitación pendiente.",
+          "Pulse Enviar la invitación. La persona recibe un enlace para aceptarla.",
+          "En la lista puede revocar una invitación pendiente. Para enviar otra, revoque la anterior y cree una nueva.",
         ],
       },
       {
@@ -313,8 +313,9 @@ export const DOCUMENTATION: DocArticle[] = [
         id: "invitar",
         title: "Invítelo",
         steps: [
-          "Abra el caso y baje hasta Portal del cliente.",
+          "Abra el caso y seleccione la pestaña Portal del cliente.",
           "En Invitar a un cliente, escriba su nombre y su correo.",
+          "Confirme que su cliente lo autorizó a tratar sus datos y compartirlos por el portal.",
           "Envíe la invitación. En Clientes con acceso puede pulsar Quitar acceso cuando quiera.",
         ],
         paragraphs: [],

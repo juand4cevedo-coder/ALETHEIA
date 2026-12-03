@@ -32,7 +32,7 @@ function statusOf(item: ExportListItemOut) {
 const CONTENTS = [
   "Los archivos originales, tal como se conservaron.",
   "La huella SHA-256 de cada uno y un manifiesto con todas ellas.",
-  "La cadena de custodia completa y su sello de tiempo externo.",
+  "La cadena de custodia y, cuando esté disponible, su sello de tiempo externo.",
   "Un informe con el alcance del paquete, para quien lo reciba.",
 ];
 

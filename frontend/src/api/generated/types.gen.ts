@@ -575,6 +575,12 @@ export type CaseDetail = {
    */
   member_count: number;
   /**
+   * Created By
+   *
+   * Identificador de quien abrió el caso.
+   */
+  created_by: string;
+  /**
    * Members
    *
    * Equipo del caso.

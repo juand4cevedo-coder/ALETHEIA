@@ -69,12 +69,56 @@ it("agrega una nota, vacía el campo y vuelve a leer la lista", async () => {
     await screen.findByText("Cliente confirmó la fecha"),
   ).toBeInTheDocument();
   await waitFor(() => expect(box).toHaveValue(""));
+  expect(screen.getByRole("heading", { name: "Notas del caso" })).toHaveFocus();
   const post = fetchMock.mock.calls.find(
     ([input]) => (input as Request).method === "POST",
   );
   expect(new URL((post![0] as Request).url).pathname).toBe(
     `/api/v1/cases/${CASE_ID}/notes`,
   );
+});
+
+it("no mueve el foco si la persona sale del formulario mientras se guarda", async () => {
+  let finish!: (response: Response) => void;
+  fetchMock.mockImplementation(async (input) => {
+    const request = input as Request;
+    if (request.method === "POST") {
+      return new Promise<Response>((resolve) => {
+        finish = resolve;
+      });
+    }
+    return jsonResponse({ items: [], next_cursor: null });
+  });
+  const user = userEvent.setup();
+  renderNotes();
+  render(<button>Otro control</button>);
+  await user.type(screen.getByRole("textbox", { name: "Nueva nota" }), "Nota");
+  await user.click(screen.getByRole("button", { name: "Agregar nota" }));
+  const other = screen.getByRole("button", { name: "Otro control" });
+  await user.click(other);
+  finish(jsonResponse(note("n2", "Nota"), 201));
+  await waitFor(() =>
+    expect(screen.getByRole("textbox", { name: "Nueva nota" })).toHaveValue(""),
+  );
+  expect(other).toHaveFocus();
+});
+
+it("conserva el texto y el foco si no se puede guardar la nota", async () => {
+  fetchMock.mockImplementation(async (input) => {
+    const request = input as Request;
+    return request.method === "POST"
+      ? jsonResponse({ detail: "No disponible" }, 503)
+      : jsonResponse({ items: [], next_cursor: null });
+  });
+  const user = userEvent.setup();
+  renderNotes();
+  const box = screen.getByRole("textbox", { name: "Nueva nota" });
+  await user.type(box, "Nota pendiente");
+  const submit = screen.getByRole("button", { name: "Agregar nota" });
+  await user.click(submit);
+  expect(await screen.findByText(/No pudimos guardar la nota/)).toBeVisible();
+  expect(box).toHaveValue("Nota pendiente");
+  expect(submit).toHaveFocus();
 });
 
 it("en un caso archivado muestra las notas sin ofrecer escribir otra", async () => {

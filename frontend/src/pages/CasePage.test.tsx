@@ -46,6 +46,7 @@ const DETAIL: CaseDetail = {
   retention_until: null,
   retention_basis: null,
   legal_hold: false,
+  created_by: ME.id,
   created_by_name: "Laura Gómez",
   member_count: 1,
   evidence_count: 2,
@@ -643,6 +644,25 @@ describe("Página del caso (HU-015)", () => {
     expect(within(member).getByText("Abrió el caso")).toBeInTheDocument();
   });
 
+  it("distingue a quien abrió el caso cuando hay nombres iguales", async () => {
+    const other = {
+      ...DETAIL.members[0]!,
+      user_id: "01890a5d-ac96-774b-bcce-b302099a8061",
+      email: "otra-laura@example.com",
+      added_at: "2026-11-09T15:32:07Z",
+    };
+    serve(() =>
+      jsonResponse({ ...DETAIL, members: [other, ...DETAIL.members] }),
+    );
+    const user = userEvent.setup();
+    await openCase();
+    await user.click(screen.getByRole("tab", { name: /Equipo/ }));
+    const panel = screen.getByRole("tabpanel", { name: /Equipo/ });
+    const members = within(panel).getAllByRole("listitem");
+    expect(within(members[0]!).queryByText("Abrió el caso")).toBeNull();
+    expect(within(members[1]!).getByText("Abrió el caso")).toBeInTheDocument();
+  });
+
   it("el abogado crea y asigna tareas con plazo y prioridad", async () => {
     const user = userEvent.setup();
     let tasks: CaseTaskOut[] = [];
@@ -820,6 +840,47 @@ describe("Página del caso (HU-015)", () => {
         screen.getByRole("list", { name: "Tareas del caso" }),
       ).findByText("Completada"),
     ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Tareas y plazos" }),
+    ).toHaveFocus();
+  });
+
+  it("respeta el foco si cambia de control mientras se actualiza una tarea", async () => {
+    const user = userEvent.setup();
+    let current = TASK;
+    let finish!: (response: Response) => void;
+    serve(() => jsonResponse(DETAIL));
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input as Request;
+      const path = new URL(request.url).pathname;
+      if (
+        request.method === "GET" &&
+        path === `/api/v1/cases/${CASE_ID}/tasks`
+      ) {
+        return jsonResponse({ items: [current], next_cursor: null });
+      }
+      if (
+        request.method === "PATCH" &&
+        path === `/api/v1/cases/${CASE_ID}/tasks/${TASK_ID}/status`
+      ) {
+        return new Promise<Response>((resolve) => {
+          finish = resolve;
+        });
+      }
+      return original(input, init);
+    });
+
+    await openCase();
+    await user.click(screen.getByRole("tab", { name: "Tareas y plazos" }));
+    await user.click(await screen.findByRole("button", { name: "Completar" }));
+    await user.tab();
+    const cancel = screen.getByRole("button", { name: "Cancelar tarea" });
+    expect(cancel).toHaveFocus();
+    current = { ...current, status: "completed" };
+    finish(jsonResponse(current));
+    expect(await screen.findByText("Completada")).toBeVisible();
+    expect(cancel).toHaveFocus();
   });
 
   it("filtra tareas en el servidor y conserva el historial cerrado en consulta", async () => {
@@ -925,6 +986,9 @@ describe("Página del caso (HU-015)", () => {
     );
     await user.click(screen.getByRole("button", { name: "Asignar al caso" }));
     expect(await screen.findByText("Sofía Ruiz")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Equipo del caso" }),
+    ).toHaveFocus();
 
     await user.click(
       screen.getByRole("button", { name: /Retirar a Sofía Ruiz del caso/ }),
@@ -933,6 +997,9 @@ describe("Página del caso (HU-015)", () => {
     await screen.findByText(
       "Persona retirada del caso. Sigue perteneciendo al despacho.",
     );
+    expect(
+      screen.getByRole("heading", { name: "Equipo del caso" }),
+    ).toHaveFocus();
     expect(screen.queryByText("Sofía Ruiz")).not.toBeInTheDocument();
   });
 

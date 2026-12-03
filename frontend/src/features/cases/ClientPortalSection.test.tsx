@@ -127,7 +127,8 @@ it("explica qué ve el cliente y que todavía no hay nadie invitado", async () =
   expect(
     screen.getByText("Todavía no publicó ningún aviso."),
   ).toBeInTheDocument();
-  expect(screen.getByText(/nada más/)).toBeInTheDocument();
+  expect(screen.getByText(/documentos que comparta aquí/)).toBeInTheDocument();
+  expect(screen.getByText(/puede escribirle al despacho/)).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Enviar invitación" }),
   ).toHaveAttribute("aria-disabled", "true");
@@ -175,7 +176,7 @@ it("invita a un cliente, avisa a dónde llegó el enlace y lo lista", async () =
   await user.click(enviar);
 
   expect(
-    await screen.findByText(/Le enviamos el enlace a maria@example.com/),
+    await screen.findByText(/Registramos la invitación para maria@example.com/),
   ).toBeInTheDocument();
   expect(enviar).toHaveFocus();
   expect(enviar).toHaveAttribute("aria-disabled", "true");
@@ -197,13 +198,20 @@ it("quita el acceso de un cliente", async () => {
   renderPortal();
 
   await user.click(
-    await screen.findByRole("button", { name: "Quitar acceso" }),
+    await screen.findByRole("button", {
+      name: "Quitar acceso a María Pérez (maria@example.com)",
+    }),
   );
 
   expect(await screen.findByText(/Sin acceso/)).toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Quitar acceso" }),
+    screen.queryByRole("button", {
+      name: "Quitar acceso a María Pérez (maria@example.com)",
+    }),
   ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Clientes con acceso" }),
+  ).toHaveFocus();
 });
 
 it("publica un aviso, vacía el campo y lo muestra", async () => {
@@ -314,11 +322,94 @@ it("lista los documentos para el cliente y deja quitarlos", async () => {
 
   expect(await screen.findByText("resumen.pdf")).toBeInTheDocument();
   expect(screen.getByText(/subido por Laura Gómez/)).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Quitar" }));
+  await user.click(
+    screen.getByRole("button", { name: "Quitar documento resumen.pdf" }),
+  );
 
   expect(
     await screen.findByText("Todavía no subió ningún documento."),
   ).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Documentos para el cliente" }),
+  ).toHaveFocus();
+});
+
+it("avisa si no se confirma el retiro de un documento", async () => {
+  serve({
+    accesses: [],
+    updates: [],
+    documents: [
+      {
+        id: "01890a5d-ac96-774b-bcce-b302099a8010",
+        filename: "resumen.pdf",
+        size_bytes: 2048,
+        created_at: "2026-11-22T21:30:00Z",
+        uploaded_by_name: "Laura Gómez",
+        sha256: "a".repeat(64),
+      },
+    ],
+  });
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (input, init) =>
+    (input as Request).method === "DELETE"
+      ? jsonResponse({}, 503)
+      : original(input, init),
+  );
+  const user = userEvent.setup();
+  renderPortal();
+  await user.click(
+    await screen.findByRole("button", { name: "Quitar documento resumen.pdf" }),
+  );
+  expect(await screen.findByText(/No recibimos confirmación/)).toBeVisible();
+  expect(screen.getByText("resumen.pdf")).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Documentos para el cliente" }),
+  ).toHaveFocus();
+});
+
+it("no muestra documentos desactualizados si falla la consulta después del retiro", async () => {
+  serve({
+    accesses: [],
+    updates: [],
+    documents: [
+      {
+        id: "01890a5d-ac96-774b-bcce-b302099a8010",
+        filename: "resumen.pdf",
+        size_bytes: 2048,
+        created_at: "2026-11-22T21:30:00Z",
+        uploaded_by_name: "Laura Gómez",
+        sha256: "a".repeat(64),
+      },
+    ],
+  });
+  const original = fetchMock.getMockImplementation()!;
+  let reads = 0;
+  fetchMock.mockImplementation(async (input, init) => {
+    const request = input as Request;
+    if (
+      request.method === "GET" &&
+      new URL(request.url).pathname.endsWith("/portal/documents") &&
+      ++reads === 2
+    ) {
+      return jsonResponse({}, 503);
+    }
+    return original(input, init);
+  });
+  const user = userEvent.setup();
+  renderPortal();
+  await user.click(
+    await screen.findByRole("button", { name: "Quitar documento resumen.pdf" }),
+  );
+  expect(
+    await screen.findByText("No pudimos consultar los documentos."),
+  ).toBeVisible();
+  expect(screen.queryByText("resumen.pdf")).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: "Reintentar documentos" }),
+  );
+  expect(
+    await screen.findByText("Todavía no subió ningún documento."),
+  ).toBeVisible();
 });
 
 it("asocia el archivo vacío al selector antes de enfocar", async () => {

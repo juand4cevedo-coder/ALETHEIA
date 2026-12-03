@@ -128,8 +128,10 @@
   --line-control: #798881;
 
   --focus-outline-color: var(--brass-600);
+  --focus-width: 2px;
+  --focus-inset-width: 3px;
   --ring-focus:
-    0 0 0 1px var(--brass-600),
+    0 0 0 var(--focus-width) var(--brass-600),
     0 0 0 4px color-mix(in srgb, var(--brass-600) 22%, transparent);
 
   /* Sombras de dos capas con tinte de bosque: una de contacto, corta y definida, y otra de

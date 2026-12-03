@@ -10167,6 +10167,12 @@
             "title": "Member Count",
             "description": "Personas asignadas al caso."
           },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By",
+            "description": "Identificador de quien abrió el caso."
+          },
           "members": {
             "items": {
               "$ref": "#/components/schemas/CaseMemberOut"
@@ -10205,6 +10211,7 @@
           "legal_hold",
           "created_by_name",
           "member_count",
+          "created_by",
           "members",
           "recent_events",
           "evidence_count"

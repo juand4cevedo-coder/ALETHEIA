@@ -312,9 +312,9 @@ export function RecoverTwoFactorPage() {
               Revise su correo
             </h1>
             <p>
-              Si la cuenta existe y tiene el segundo factor activo, le enviamos
-              los pasos. El enlace vence en una hora; si no le llega en unos
-              minutos, revise la carpeta de spam.
+              Si la cuenta existe y tiene el segundo factor activo, solicitamos
+              el envío de los pasos. El enlace vence en una hora; si no le llega
+              en unos minutos, revise la carpeta de spam.
             </p>
           </section>
         )}
@@ -389,9 +389,9 @@ export function RecoverTwoFactorPage() {
                   ? colombianDate(availableAt)
                   : "dentro de 24 horas"}
               </strong>{" "}
-              (hora de Colombia). Le enviamos un correo con un enlace para
-              cancelarla si no fue usted, y avisamos a los dueños de su
-              despacho.
+              (hora de Colombia). El correo con el enlace para cancelar la
+              solicitud puede tardar unos minutos. Si hay otra persona
+              responsable de su despacho, también se prepara un aviso para ella.
             </p>
             <p>
               Mientras tanto, si encuentra su teléfono e ingresa con un código,

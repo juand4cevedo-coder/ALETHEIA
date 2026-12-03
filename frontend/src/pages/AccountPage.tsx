@@ -239,7 +239,7 @@ function PasswordCard() {
     >
       {changed && (
         <Notice tone="success">
-          Su contraseña cambió. Le enviamos un aviso por correo.
+          Su contraseña cambió. El aviso por correo puede tardar unos minutos.
         </Notice>
       )}
       {failure && (

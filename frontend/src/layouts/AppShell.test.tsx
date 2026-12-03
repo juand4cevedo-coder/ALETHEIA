@@ -219,10 +219,10 @@ describe("Espacio de trabajo protegido (API-014)", () => {
     );
 
     const confirmation = await within(notice).findByText(
-      /Le enviamos un enlace nuevo a/,
+      /Si su cuenta aún necesita verificación/,
     );
     expect(confirmation).toHaveTextContent(
-      `Le enviamos un enlace nuevo a ${ME.email}.`,
+      `Si su cuenta aún necesita verificación, solicitamos el envío de un enlace nuevo a ${ME.email}.`,
     );
     expect(confirmation).toHaveFocus();
     const resend = fetchMock.mock.calls

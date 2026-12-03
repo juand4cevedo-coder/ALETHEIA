@@ -53,8 +53,7 @@ export function FirstSteps({
     {
       key: "prueba",
       title: "Suba la primera prueba",
-      description:
-        "Queda guardada tal como llegó, con su huella y la hora exacta en que la recibió.",
+      description: "Se conserva con su huella y la fecha y hora de carga.",
       to: latestCaseId ? `${ROUTES.cases}/${latestCaseId}` : ROUTES.cases,
       action: latestCaseId ? "Subir la primera prueba" : "Ir a mis casos",
       done: totals.evidences > 0,

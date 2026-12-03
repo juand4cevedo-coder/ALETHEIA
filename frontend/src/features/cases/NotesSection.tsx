@@ -36,6 +36,7 @@ export function NotesSection({
   const [error, setError] = useState("");
   const countId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
   const query = { limit: 20 };
   const listing = useInfiniteQuery({
     ...listCaseNotesInfiniteOptions({ path: { case_id: caseId }, query }),
@@ -47,6 +48,8 @@ export function NotesSection({
   const create = useMutation({
     ...createCaseNoteMutation(),
     onSuccess: async () => {
+      if (document.activeElement === submitRef.current)
+        titleRef.current?.focus();
       setBody("");
       setError("");
       await queryClient.invalidateQueries({
@@ -73,11 +76,7 @@ export function NotesSection({
   return (
     <section aria-labelledby="case-notes-title" className={styles.section}>
       <div className={styles.heading}>
-        <h2
-          id="case-notes-title"
-          ref={titleRef}
-          tabIndex={caseOpen ? undefined : -1}
-        >
+        <h2 id="case-notes-title" ref={titleRef} tabIndex={-1}>
           Notas del caso
         </h2>
         <p>
@@ -103,8 +102,10 @@ export function NotesSection({
             </span>
           </Field>
           <Button
+            ref={submitRef}
             type="submit"
             busy={create.isPending}
+            keepFocusWhileBusy
             disabled={body.trim() === ""}
           >
             Agregar nota

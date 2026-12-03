@@ -76,7 +76,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 2.25rem;
+  min-height: var(--touch-target);
   padding: 0 var(--space-4);
   border: 1px solid var(--line-control);
   border-radius: 999px;
@@ -93,14 +93,13 @@
 }
 
 .chip[aria-pressed="true"] {
-  border-color: var(--ink-900);
-  background: var(--ink-900);
+  border-color: var(--action-fill);
+  background: var(--action-fill);
   color: var(--on-ink);
 }
 
 .count {
   font-variant-numeric: lining-nums proportional-nums;
-  opacity: 0.75;
 }
 
 .empty {

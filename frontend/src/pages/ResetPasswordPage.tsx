@@ -204,8 +204,8 @@ export function ResetPasswordPage() {
               Su contraseña cambió
             </h1>
             <p>
-              Cerramos la sesión en todos sus dispositivos y le enviamos un
-              aviso por correo. Ingrese con su contraseña nueva.
+              Cerramos la sesión en todos sus dispositivos. El aviso por correo
+              puede tardar unos minutos. Ingrese con su contraseña nueva.
             </p>
             <ButtonLink to={ROUTES.signIn}>Ingresar</ButtonLink>
           </section>

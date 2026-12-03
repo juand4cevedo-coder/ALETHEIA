@@ -236,6 +236,7 @@ class EvidenceDetailOut(EvidenceSummaryOut):
 class CaseDetail(CaseOut):
     """El caso con su equipo y sus últimos eventos (API-024)."""
 
+    created_by: uuid.UUID = Field(description="Identificador de quien abrió el caso.")
     members: list[CaseMemberOut] = Field(description="Equipo del caso.")
     recent_events: list[CustodyEventOut] = Field(
         description="Últimos eventos de la cadena, del más reciente al más antiguo."

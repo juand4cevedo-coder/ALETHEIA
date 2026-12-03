@@ -81,16 +81,17 @@ export function ResendVerification({
       <p className={styles.sent} ref={confirmationRef} tabIndex={-1}>
         {sessionEmail === undefined ? (
           <>
-            Si hay una cuenta por verificar con <strong>{email}</strong>, le
-            enviamos un enlace nuevo.
+            Si hay una cuenta por verificar con <strong>{email}</strong>,
+            solicitamos el envío de un enlace nuevo.
           </>
         ) : (
           <>
-            Le enviamos un enlace nuevo a{" "}
-            <strong translate="no">{email}</strong>.
+            Si su cuenta aún necesita verificación, solicitamos el envío de un
+            enlace nuevo a <strong translate="no">{email}</strong>.
           </>
         )}{" "}
-        Si no lo ve en la bandeja de entrada, revise la carpeta de spam.
+        El correo puede tardar unos minutos. Si no lo ve en la bandeja de
+        entrada, revise la carpeta de spam.
       </p>
     );
   }

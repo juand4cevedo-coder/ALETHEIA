@@ -78,7 +78,9 @@ describe("Portal del cliente (ADR-054)", () => {
     );
 
     expect(
-      await screen.findByText(/enviamos un enlace nuevo al correo/),
+      await screen.findByText(
+        /solicitamos el envío de un enlace nuevo al correo/,
+      ),
     ).toBeInTheDocument();
     expect(await requests(RENEW)[0]!.json()).toEqual({ token: TOKEN });
     expect(
@@ -87,6 +89,8 @@ describe("Portal del cliente (ADR-054)", () => {
     expect(
       screen.getByRole("button", { name: "Solicitud enviada" }),
     ).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Solicitud enviada" }));
+    expect(requests(RENEW)).toHaveLength(1);
   });
 
   it("pide aceptar el aviso de datos antes de mostrar el caso", async () => {

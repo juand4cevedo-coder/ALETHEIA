@@ -81,12 +81,6 @@
   white-space: nowrap;
 }
 
-.platformShort {
-  color: var(--text-2);
-  font-size: var(--font-size-label);
-  line-height: var(--line-height-label);
-}
-
 .chevron {
   flex: none;
   color: var(--text-3);
@@ -246,10 +240,6 @@
 }
 
 @media (min-width: 560px) {
-  .platformShort {
-    display: none;
-  }
-
   .who {
     position: static;
     display: grid;

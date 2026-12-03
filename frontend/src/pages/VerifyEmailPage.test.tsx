@@ -80,7 +80,7 @@ describe("Verificar el correo (HU-006, CP-006)", () => {
       /Si hay una cuenta por verificar con/,
     );
     expect(confirmation).toHaveTextContent(
-      "Si hay una cuenta por verificar con ana@example.com, le enviamos un enlace nuevo.",
+      "Si hay una cuenta por verificar con ana@example.com, solicitamos el envío de un enlace nuevo.",
     );
     expect(confirmation).toHaveFocus();
     expect(await requestBody(1)).toEqual({

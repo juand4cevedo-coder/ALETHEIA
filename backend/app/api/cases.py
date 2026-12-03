@@ -785,6 +785,7 @@ def read_case(
         ) from None
     return CaseDetail(
         **_case_out(view).model_dump(),
+        created_by=view.case.created_by,
         members=[
             CaseMemberOut.model_validate(
                 {

@@ -81,11 +81,6 @@ export function AccountMenu({ me }: { me: Me }) {
             <span className={styles.organization}>{organization}</span>
           )}
         </span>
-        {me.platform_admin && (
-          <span className={styles.platformShort} aria-hidden="true">
-            Plataforma
-          </span>
-        )}
         <ChevronAbajoIcon
           className={styles.chevron}
           size={16}

@@ -273,6 +273,7 @@
 
 .mobileFeature:focus-visible {
   outline-color: var(--brass-400);
+  outline-width: var(--focus-inset-width);
   outline-offset: -4px;
 }
 .mobileFeature h2 {

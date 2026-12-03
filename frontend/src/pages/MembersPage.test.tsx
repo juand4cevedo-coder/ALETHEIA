@@ -220,7 +220,7 @@ describe("Miembros e invitaciones (UI-021, HU-011)", () => {
     );
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Enviamos la invitación a marta@example.com.",
+      "Registramos la invitación para marta@example.com.",
     );
     const [request] = requests("POST", "/api/v1/organization/invitations");
     expect(await request!.json()).toEqual({
@@ -453,7 +453,7 @@ describe("Cambiar el rol y retirar (UI-021, HU-013)", () => {
 
     await user.click(
       await screen.findByRole("button", {
-        name: "Dejar el despacho a cargo de Carlos Gómez",
+        name: "Entregar el despacho a Carlos Gómez",
       }),
     );
     await user.click(
@@ -487,7 +487,7 @@ describe("Cambiar el rol y retirar (UI-021, HU-013)", () => {
 
     await screen.findByText("Carlos Gómez");
     expect(
-      screen.queryByRole("button", { name: /^Dejar el despacho a cargo de / }),
+      screen.queryByRole("button", { name: /^Entregar el despacho a / }),
     ).not.toBeInTheDocument();
   });
 

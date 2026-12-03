@@ -177,7 +177,8 @@
 }
 
 .link:focus-visible {
-  box-shadow: var(--ring-focus);
+  outline-width: var(--focus-inset-width);
+  outline-offset: -4px;
 }
 
 .icon {

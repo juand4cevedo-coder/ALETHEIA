@@ -415,7 +415,7 @@ export const HELP = [
   {
     slug: "invitar-al-equipo",
     title: "Invitar a su equipo",
-    text: "Abra Equipo, pulse Invitar a una persona, escriba su correo y elija el rol. La persona recibe un enlace para aceptar. En la misma lista puede reenviar o revocar las invitaciones pendientes.",
+    text: "Abra Equipo, pulse Invitar a una persona, escriba su correo y elija el rol. La persona recibe un enlace para aceptar. Para enviar otra invitación, revoque la pendiente y cree una nueva.",
     related: "/app/miembros",
   },
   {
