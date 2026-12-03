@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Reveal } from "./Reveal.tsx";
@@ -80,6 +80,24 @@ describe("Reveal: nunca deja el contenido invisible", () => {
     render(<Reveal>texto</Reveal>);
     callback([{ isIntersecting: false }]);
     expect(content()).toHaveAttribute("data-visible", "false");
+  });
+
+  it("muestra y desconecta una sección oculta cuando recibe foco de teclado", async () => {
+    stubObserver();
+    render(<Reveal>texto<button>Acción</button></Reveal>);
+    const action = screen.getByRole("button", { name: "Acción" });
+    const scrollIntoView = vi.fn();
+    action.scrollIntoView = scrollIntoView;
+    callback([{ isIntersecting: false }]);
+    expect(content()).toHaveAttribute("data-visible", "false");
+
+    action.focus();
+
+    expect(content()).toHaveAttribute("data-visible", "true");
+    expect(disconnect).toHaveBeenCalled();
+    await waitFor(() =>
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" }),
+    );
   });
 
   it("se muestra al cruzar y no vuelve a ocultarse", () => {
