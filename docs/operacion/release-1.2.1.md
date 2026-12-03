@@ -1,6 +1,6 @@
 # Aletheia 1.2.1
 
-**Estado:** candidata de release. La versión 1.2.1 no está publicada.
+**Estado:** publicada en producción el 3 de diciembre de 2026 mediante la etiqueta firmada `v1.2.1`.
 
 ## Cambios
 
@@ -22,7 +22,7 @@ CI comprobó las migraciones de ida y vuelta para el commit de la candidata. No 
 
 ## Verificación de la candidata
 
-El commit `61f089e2c3514da33549a993e54c76a6a94668ce` pasó CI y CodeQL. GitHub ejecutó 1.045 pruebas del backend en PostgreSQL aislado y 939 pruebas frontend en 113 archivos. También pasaron dependencias, imágenes, formato, lint, tipos y compilación.
+El commit `1892f218a452f772305dd974d53db5223418db7d` pasó CI y CodeQL en la PR #314. En `develop`, el merge `f983691a66fce637de4881b5aa05a3857a8a7034` volvió a pasar CI y CodeQL. La etiqueta firmada `v1.2.1` apunta a ese merge. Pasaron las pruebas backend y frontend, migraciones de ida y vuelta, auditorías de dependencias, formato, lint, tipos y construcción de las imágenes de producción.
 
 En la compilación local, axe-core revisó 320 estados de 40 rutas públicas, dos temas y cuatro anchos (320, 390, 834 y 1.440 px); las secciones `Reveal` y los acordeones estaban abiertos. El barrido no encontró infracciones automáticas, desbordes horizontales ni objetivos accionables menores de 44 × 44 px; los enlaces dentro de texto se trataron conforme a la excepción de WCAG 2.5.5. Axe dejó 474 resultados incompletos de contraste (17.638 instancias de elementos distribuidas en 264 selectores). Son verificaciones que la herramienta no pudo resolver, no fallas confirmadas. La clasificación de los elementos incompletos encontró 183 pares únicos con fondo sólido; ninguno quedó por debajo de 7:1 y el mínimo fue 7,57:1. A 320 px, una revisión aislada midió 113 pares con fondo sólido; el mínimo fue 8,01:1. Los 12 pares sobre el degradado de las cabeceras legales usan texto y fondos de los mismos tokens, ahora cubiertos en ambos temas por pruebas del peor caso. La medición directa de 48 etiquetas de fecha y responsable en las cuatro políticas, tres anchos y ambos temas dio un mínimo de 7,199:1. La primera captura de página completa no se acepta como evidencia: en páginas largas alteró los fondos de secciones fuera del área visible. Los estados interactivos siguen pendientes; no se declara conformidad global AAA.
 
@@ -38,15 +38,14 @@ En Edge se recorrieron 3.200 pasos de Tab en 80 vistas de esas 40 rutas, en modo
 
 En el frontend conectado a la API local, axe-core revisó las pantallas iniciales de ingreso y registro en 12 estados (dos temas y tres anchos), sin infracciones ni desbordes. No hubo errores de consola. Quedaron 14 comprobaciones de contraste incompletas; no se enviaron formularios ni se probaron credenciales reales.
 
-Las comprobaciones de producción del 3 de diciembre fueron consultas GET: las ocho rutas públicas respondieron HTTP 200 con CSP y HSTS, y el endpoint de salud devolvió `status=ok`, `database=ok`. No identifican la revisión desplegada ni prueban 1.2.1.
+El flujo `Publicar` #90 desplegó la etiqueta firmada `v1.2.1` el 3 de diciembre. Terminaron correctamente la validación de etiqueta, la publicación de las imágenes, el despliegue por SSM y la prueba de humo externa; no fue necesaria la reversión. Después, la portada respondió HTTP 200, `/api/v1/health` devolvió `status=ok` y `database=ok`, y el nombre del bundle JavaScript coincidió con el build local del mismo commit. La prueba de humo comprobó cabeceras de seguridad, redirecciones, salud de API, contenido público prerenderizado, rutas de error, restricciones de origen, caché y compresión.
 
-## Pendiente antes de publicar
+## Seguimiento posterior a la publicación
 
 - Probar con una expiración real de sesión y reautenticación los borradores de los flujos afectados.
 - Resolver mediante medición las comprobaciones de contraste que axe dejó incompletas y probar con tecnologías de asistencia. Las comprobaciones automáticas y de teclado no demuestran conformidad global con WCAG 2.2 AAA.
 - Validar el checkout de Wompi y S3 en producción cuando haya credenciales y entorno aprobados.
 - Completar las revisiones jurídica y de seguridad correspondientes.
-- Obtener autorización explícita de despliegue, publicar y verificar la versión desplegada.
 - Sincronizar después la documentación de versión en Drive y la guía de sustentación.
 
-La [PR #314](https://github.com/juand4cevedo-coder/ALETHEIA/pull/314) sigue abierta en borrador.
+La [PR #314](https://github.com/juand4cevedo-coder/ALETHEIA/pull/314) quedó integrada en `develop`.
