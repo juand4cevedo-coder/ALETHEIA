@@ -8,9 +8,8 @@
   }
 }
 
-/* Cada tono define tres valores: el color del icono y del filete, el tinte del fondo y el borde.
-   El filete a la izquierda dice el tono antes de leer; el texto siempre va en el color de lectura,
-   así el contraste no depende del tono. */
+/* Cada tono define el color del icono, el tinte del fondo y el borde.
+   El texto siempre va en el color de lectura, así el contraste no depende del tono. */
 .notice {
   --tone: var(--ink-500);
   --tone-tint: color-mix(in srgb, var(--ink-500) 6%, var(--paper-raised));
@@ -20,34 +19,20 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-3)
-    calc(var(--space-4) + 2px);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--tone-line);
   border-radius: 12px;
   background: var(--tone-tint);
   color: var(--text);
   font-size: var(--font-size-ui);
   line-height: var(--line-height-ui);
-  overflow: hidden;
   animation: notice-enter var(--motion-enter) var(--ease-out);
-}
-
-.notice::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: var(--tone);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .notice {
     animation: none;
   }
-}
-
-.notice:focus {
-  outline: none;
 }
 
 /* Una acción que salió bien (caso abierto, invitación enviada) no es una verificación: el
@@ -95,13 +80,13 @@
   text-underline-offset: 3px;
 }
 
-/* Cerrar un aviso informativo: discreto hasta que se apunta, con un área táctil de 32 px. */
+/* Cerrar un aviso informativo: discreto hasta que se apunta, con un área táctil de 44 px. */
 .dismiss {
   flex: none;
   display: grid;
   place-items: center;
-  inline-size: 32px;
-  block-size: 32px;
+  inline-size: var(--control-height-sm);
+  block-size: var(--control-height-sm);
   margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0 auto;
   border: 0;
   border-radius: 8px;
@@ -116,9 +101,4 @@
 .dismiss:hover {
   background: color-mix(in srgb, var(--tone) 10%, transparent);
   color: var(--text);
-}
-
-.dismiss:focus-visible {
-  outline: none;
-  box-shadow: var(--ring-focus);
 }

@@ -37,11 +37,13 @@ class SupportTicket(Base):
         Index("ix_support_tickets_status_due_on", "status", "due_on"),
         # "Mis solicitudes de soporte": filtra por persona y ordena por el cursor (IDX-014).
         Index("ix_support_tickets_user_id_id", "user_id", "id"),
+        Index("uq_support_tickets_request_key", "user_id", "request_key", unique=True),
     )
 
     id: Mapped[UUIDv7Pk]
     # Nulo solo en una solicitud de cotización que llegó del formulario público.
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    request_key: Mapped[uuid.UUID | None]
     contact_name: Mapped[str | None]
     contact_email: Mapped[str | None]
     organization_id: Mapped[uuid.UUID | None] = mapped_column(

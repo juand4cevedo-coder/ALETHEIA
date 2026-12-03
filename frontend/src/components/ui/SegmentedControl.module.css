@@ -1,63 +1,60 @@
 .control {
-  position: relative;
   display: inline-flex;
+  flex-wrap: wrap;
   justify-self: start;
-  gap: 2px;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
   margin: 0;
   padding: 4px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background: var(--tint-2);
-}
-
-.thumb {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  border-radius: var(--radius-pill);
-  background: var(--paper-raised);
-  box-shadow:
-    0 1px 3px rgb(12 32 25 / 12%),
-    var(--brass-hairline);
-  transition:
-    transform 320ms var(--ease-out),
-    width 320ms var(--ease-out);
 }
 
 .option {
   position: relative;
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
+  justify-content: center;
+  min-block-size: var(--touch-target);
+  min-inline-size: var(--touch-target);
+  max-inline-size: 100%;
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   color: var(--text-2);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   font-weight: 550;
   cursor: pointer;
-  transition: color var(--motion-base) var(--ease-standard);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .option input {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
   opacity: 0;
   cursor: pointer;
 }
 
-.option:hover,
 .option:has(input:checked) {
+  border-color: var(--line-control);
+  background: var(--paper-raised);
   color: var(--text);
 }
 
 .option:has(input:focus-visible) {
-  box-shadow: var(--ring-focus);
+  z-index: 1;
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .thumb {
-    transition: none;
+@media (forced-colors: active) {
+  .option:has(input:checked) {
+    border-color: Highlight;
   }
 }

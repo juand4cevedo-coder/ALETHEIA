@@ -68,7 +68,7 @@
 .number {
   display: block;
   margin-bottom: 12px;
-  color: var(--seal);
+  color: var(--seal-strong);
   font-family: var(--font-mono);
   font-size: 13px;
   letter-spacing: 0.08em;

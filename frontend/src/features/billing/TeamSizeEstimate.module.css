@@ -57,7 +57,6 @@
 
 .input:focus-visible {
   border-color: var(--brass-600);
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 

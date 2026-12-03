@@ -7,6 +7,15 @@ import {
 } from "../../api/generated/@tanstack/react-query.gen.ts";
 import { ROUTES } from "../../config/routes.ts";
 import { forgetSession } from "./sessionHint.ts";
+import { clearSupportDraft } from "../support/draft.ts";
+import { clearNoteDraft } from "../cases/noteDraft.ts";
+import { clearNewCaseDraft } from "../cases/newCaseDraft.ts";
+import { clearTaskDraft } from "../cases/taskDraft.ts";
+import { clearPortalDraft } from "../cases/portalDraft.ts";
+import { clearPortalFileDraft } from "../cases/portalFileDraft.ts";
+import { clearTemplateDraft } from "../cases/templateDraft.ts";
+import { clearEvidenceDraft } from "../cases/evidenceDraft.ts";
+import { clearInvitationDraft } from "../members/invitationDraft.ts";
 
 /** Qué sesiones se cerraron: la de este dispositivo o todas. */
 export type SignOutScope = "device" | "everywhere";
@@ -45,6 +54,15 @@ export function useSignOut() {
   const finish = (scope: SignOutScope) => {
     // Nada de la cuenta queda en la memoria de la página para quien use el equipo después.
     forgetSession();
+    clearSupportDraft();
+    clearNoteDraft();
+    clearNewCaseDraft();
+    clearTaskDraft();
+    clearPortalDraft();
+    clearPortalFileDraft();
+    clearTemplateDraft();
+    clearEvidenceDraft();
+    clearInvitationDraft();
     queryClient.clear();
     void navigate(ROUTES.signIn, {
       replace: true,

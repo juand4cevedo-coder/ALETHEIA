@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -46,6 +47,7 @@ const DETAIL: CaseDetail = {
   retention_until: null,
   retention_basis: null,
   legal_hold: false,
+  created_by: ME.id,
   created_by_name: "Laura Gómez",
   member_count: 1,
   evidence_count: 2,
@@ -155,6 +157,239 @@ beforeEach(() => {
 });
 
 describe("Página del caso (HU-015)", () => {
+  it.each([true, false])(
+    "recupera los datos de la carga al reingresar solo para la misma cuenta: %s",
+    async (sameAccount) => {
+      let alive = true;
+      let userId = ME.id;
+      serve(() => jsonResponse(DETAIL));
+      const original = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) => {
+        const path = new URL((input as Request).url).pathname;
+        if (path === "/api/v1/me")
+          return alive
+            ? jsonResponse({ ...ME, id: userId })
+            : jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/refresh")
+          return jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/login") {
+          alive = true;
+          if (!sameAccount) userId = "otra-cuenta";
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/auth/google/status")
+          return jsonResponse({ enabled: false });
+        return original(input, init);
+      });
+      const user = userEvent.setup();
+      await renderRoute(`/app/casos/${CASE_ID}#evidencias`);
+      await user.type(
+        await screen.findByLabelText("Origen declarado"),
+        "Entregado por el cliente",
+      );
+      await user.upload(
+        screen.getByLabelText("Archivo"),
+        new File(["datos"], "muestra.txt"),
+      );
+      alive = false;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await user.type(
+        await screen.findByLabelText("Correo electrónico"),
+        "laura@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("Contraseña"),
+        "contraseña de prueba",
+      );
+      await user.click(screen.getByRole("button", { name: "Ingresar" }));
+      expect(await screen.findByLabelText("Origen declarado")).toHaveValue(
+        sameAccount ? "Entregado por el cliente" : "",
+      );
+      expect(screen.getByLabelText("Archivo")).toHaveValue("");
+      focusManager.setFocused(undefined);
+    },
+  );
+  it.each([true, false])(
+    "recupera el aviso del portal al reingresar solo para la misma cuenta: %s",
+    async (sameAccount) => {
+      let alive = true;
+      let userId = ME.id;
+      serve(() => jsonResponse(DETAIL));
+      const original = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) => {
+        const path = new URL((input as Request).url).pathname;
+        if (path === "/api/v1/me")
+          return alive
+            ? jsonResponse({ ...ME, id: userId })
+            : jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/refresh")
+          return jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/login") {
+          alive = true;
+          if (!sameAccount) userId = "otra-cuenta";
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/auth/google/status")
+          return jsonResponse({ enabled: false });
+        if (path.endsWith("/portal/messages"))
+          return jsonResponse({ items: [], unread_count: 0 });
+        if (path.includes("/portal/")) return jsonResponse({ items: [] });
+        return original(input, init);
+      });
+      const user = userEvent.setup();
+      await renderRoute(`/app/casos/${CASE_ID}#portal`);
+      await user.type(
+        await screen.findByLabelText("Nuevo aviso"),
+        "Aviso pendiente",
+      );
+      await user.type(
+        screen.getByLabelText("Nombre del cliente"),
+        "María Pérez",
+      );
+      await user.upload(
+        screen.getByLabelText("Archivo para el cliente"),
+        new File(["copia ficticia"], "copia.txt"),
+      );
+      alive = false;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await user.type(
+        await screen.findByLabelText("Correo electrónico"),
+        "laura@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("Contraseña"),
+        "contraseña de prueba",
+      );
+      await user.click(screen.getByRole("button", { name: "Ingresar" }));
+      expect(await screen.findByLabelText("Nuevo aviso")).toHaveValue(
+        sameAccount ? "Aviso pendiente" : "",
+      );
+      expect(screen.getByLabelText("Nombre del cliente")).toHaveValue(
+        sameAccount ? "María Pérez" : "",
+      );
+      expect(screen.getByLabelText("Archivo para el cliente")).toHaveValue("");
+      focusManager.setFocused(undefined);
+    },
+  );
+  it.each([true, false])(
+    "recupera la tarea al reingresar solo para la misma cuenta: %s",
+    async (sameAccount) => {
+      let alive = true;
+      let userId = ME.id;
+      serve(() => jsonResponse(DETAIL));
+      const original = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) => {
+        const path = new URL((input as Request).url).pathname;
+        if (path === "/api/v1/me")
+          return alive
+            ? jsonResponse({ ...ME, id: userId })
+            : jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/refresh")
+          return jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/login") {
+          alive = true;
+          if (!sameAccount) userId = "otra-cuenta";
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/auth/google/status")
+          return jsonResponse({ enabled: false });
+        if (path === `/api/v1/cases/${CASE_ID}/tasks`)
+          return jsonResponse({ items: [], next_cursor: null });
+        return original(input, init);
+      });
+      const user = userEvent.setup();
+      await openCase();
+      await user.click(screen.getByRole("tab", { name: "Tareas y plazos" }));
+      await user.click(screen.getByRole("button", { name: "Nueva tarea" }));
+      await user.type(screen.getByLabelText("Tarea"), "Preparar audiencia");
+      await user.type(
+        screen.getByLabelText("Instrucciones"),
+        "Revisar documentos",
+      );
+      alive = false;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await user.type(
+        await screen.findByLabelText("Correo electrónico"),
+        "laura@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("Contraseña"),
+        "contraseña de prueba",
+      );
+      await user.click(screen.getByRole("button", { name: "Ingresar" }));
+      await screen.findByRole("heading", { name: DETAIL.title });
+      await user.click(screen.getByRole("tab", { name: "Tareas y plazos" }));
+      await user.click(screen.getByRole("button", { name: "Nueva tarea" }));
+      expect(screen.getByLabelText("Tarea")).toHaveValue(
+        sameAccount ? "Preparar audiencia" : "",
+      );
+      expect(screen.getByLabelText("Instrucciones")).toHaveValue(
+        sameAccount ? "Revisar documentos" : "",
+      );
+      focusManager.setFocused(undefined);
+    },
+  );
+  it.each([true, false])(
+    "recupera la nota al reingresar solo para la misma cuenta: %s",
+    async (sameAccount) => {
+      let alive = true;
+      let userId = ME.id;
+      serve(() => jsonResponse(DETAIL));
+      const original = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) => {
+        const path = new URL((input as Request).url).pathname;
+        if (path === "/api/v1/me")
+          return alive
+            ? jsonResponse({ ...ME, id: userId })
+            : jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/refresh")
+          return jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/login") {
+          alive = true;
+          if (!sameAccount) userId = "01890a5d-ac96-774b-bcce-b302099a8099";
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/auth/google/status")
+          return jsonResponse({ enabled: false });
+        if (path === `/api/v1/cases/${CASE_ID}/notes`)
+          return jsonResponse({ items: [], next_cursor: null });
+        return original(input, init);
+      });
+      const user = userEvent.setup();
+      await renderRoute(`/app/casos/${CASE_ID}#notas`);
+      await user.type(
+        await screen.findByRole("textbox", { name: "Nueva nota" }),
+        "Nota pendiente",
+      );
+      alive = false;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await user.type(
+        await screen.findByLabelText("Correo electrónico"),
+        "laura@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("Contraseña"),
+        "contraseña de prueba",
+      );
+      await user.click(screen.getByRole("button", { name: "Ingresar" }));
+      expect(
+        await screen.findByRole("textbox", { name: "Nueva nota" }),
+      ).toHaveValue(sameAccount ? "Nota pendiente" : "");
+      focusManager.setFocused(undefined);
+    },
+  );
   it("cierra y archiva sin presentar la acción como eliminación", async () => {
     let current = DETAIL;
     serve(() => jsonResponse(current));
@@ -177,7 +412,7 @@ describe("Página del caso (HU-015)", () => {
       }
       return original(input, init);
     });
-    await openCase();
+    await openCase({ justOpened: true });
 
     await userEvent.click(
       screen.getByRole("button", { name: "Cerrar y archivar" }),
@@ -194,6 +429,9 @@ describe("Página del caso (HU-015)", () => {
       await screen.findByText("Caso cerrado y trasladado al archivo."),
     ).toBeVisible();
     expect(screen.getByText("Archivo de casos cerrados")).toBeVisible();
+    expect(
+      screen.queryByText(/Siga con la primera prueba/),
+    ).not.toBeInTheDocument();
     expect(
       fetchMock.mock.calls.some(
         ([input]) => (input as Request).method === "POST",
@@ -224,6 +462,63 @@ describe("Página del caso (HU-015)", () => {
     expect(
       screen.queryByRole("button", { name: "Cerrar y archivar" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("conserva el foco durante el cierre y retira el error al abrir otra confirmación", async () => {
+    serve(() => jsonResponse(DETAIL));
+    const original = fetchMock.getMockImplementation()!;
+    let finish!: (response: Response) => void;
+    const leaveOpen = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input as Request;
+      if (
+        request.method === "POST" &&
+        new URL(request.url).pathname.endsWith("/close")
+      ) {
+        return leaveOpen;
+      }
+      return original(input, init);
+    });
+    const user = userEvent.setup();
+    await openCase();
+    const trigger = screen.getByRole("button", { name: "Cerrar y archivar" });
+    await user.click(trigger);
+    const dialog = screen.getByRole("dialog", {
+      name: "Cerrar y archivar el caso",
+    });
+    const cancel = within(dialog).getByRole("button", { name: "Cancelar" });
+    const confirm = within(dialog).getByRole("button", {
+      name: "Cerrar y conservar",
+    });
+
+    expect(cancel).toHaveFocus();
+    await user.click(confirm);
+    expect(confirm).toHaveFocus();
+    expect(confirm).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Enter}");
+    await user.click(cancel);
+    expect(dialog).toBeVisible();
+    expect(
+      fetchMock.mock.calls.filter(
+        ([input]) => (input as Request).method === "POST",
+      ),
+    ).toHaveLength(1);
+
+    finish(
+      jsonResponse(
+        { status: 409, detail: "El expediente se encuentra bloqueado." },
+        409,
+      ),
+    );
+    await within(dialog).findByText("El expediente se encuentra bloqueado.");
+    await user.click(cancel);
+    await user.click(trigger);
+    expect(
+      within(dialog).queryByText("El expediente se encuentra bloqueado."),
+    ).not.toBeInTheDocument();
+    expect(cancel).toHaveFocus();
   });
 
   it("el propietario gestiona el bloqueo jurídico y el abogado no", async () => {
@@ -481,7 +776,7 @@ describe("Página del caso (HU-015)", () => {
     ).toBe(true);
   });
 
-  it("comprueba la cadena y muestra el primer evento alterado", async () => {
+  it("comprueba la cadena y muestra el primer evento con inconsistencia", async () => {
     const user = userEvent.setup();
     serve(
       () => jsonResponse(DETAIL),
@@ -504,7 +799,9 @@ describe("Página del caso (HU-015)", () => {
       .click(screen.getByRole("tab", { name: /Historial/ }));
     await screen.findByText("Sin verificar");
     await user.click(screen.getByRole("button", { name: "Verificar cadena" }));
-    expect(await screen.findByText("Cadena alterada")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Inconsistencia en la cadena"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/^La cadena no cierra en el evento #1/),
     ).toBeInTheDocument();
@@ -581,6 +878,25 @@ describe("Página del caso (HU-015)", () => {
     expect(within(member).getByText("Abrió el caso")).toBeInTheDocument();
   });
 
+  it("distingue a quien abrió el caso cuando hay nombres iguales", async () => {
+    const other = {
+      ...DETAIL.members[0]!,
+      user_id: "01890a5d-ac96-774b-bcce-b302099a8061",
+      email: "otra-laura@example.com",
+      added_at: "2026-11-09T15:32:07Z",
+    };
+    serve(() =>
+      jsonResponse({ ...DETAIL, members: [other, ...DETAIL.members] }),
+    );
+    const user = userEvent.setup();
+    await openCase();
+    await user.click(screen.getByRole("tab", { name: /Equipo/ }));
+    const panel = screen.getByRole("tabpanel", { name: /Equipo/ });
+    const members = within(panel).getAllByRole("listitem");
+    expect(within(members[0]!).queryByText("Abrió el caso")).toBeNull();
+    expect(within(members[1]!).getByText("Abrió el caso")).toBeInTheDocument();
+  });
+
   it("el abogado crea y asigna tareas con plazo y prioridad", async () => {
     const user = userEvent.setup();
     let tasks: CaseTaskOut[] = [];
@@ -639,7 +955,7 @@ describe("Página del caso (HU-015)", () => {
       description: TASK.description,
       priority: "high",
       assigned_to: ME.id,
-      due_at: new Date(dueInDays(7)).toISOString(),
+      due_at: `${dueInDays(7).slice(0, 10)}T22:00:00.000Z`,
     });
     expect(await screen.findByText(TASK.title)).toBeVisible();
     expect(screen.getByText("Prioridad alta")).toBeVisible();
@@ -758,6 +1074,47 @@ describe("Página del caso (HU-015)", () => {
         screen.getByRole("list", { name: "Tareas del caso" }),
       ).findByText("Completada"),
     ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Tareas y plazos" }),
+    ).toHaveFocus();
+  });
+
+  it("respeta el foco si cambia de control mientras se actualiza una tarea", async () => {
+    const user = userEvent.setup();
+    let current = TASK;
+    let finish!: (response: Response) => void;
+    serve(() => jsonResponse(DETAIL));
+    const original = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input, init) => {
+      const request = input as Request;
+      const path = new URL(request.url).pathname;
+      if (
+        request.method === "GET" &&
+        path === `/api/v1/cases/${CASE_ID}/tasks`
+      ) {
+        return jsonResponse({ items: [current], next_cursor: null });
+      }
+      if (
+        request.method === "PATCH" &&
+        path === `/api/v1/cases/${CASE_ID}/tasks/${TASK_ID}/status`
+      ) {
+        return new Promise<Response>((resolve) => {
+          finish = resolve;
+        });
+      }
+      return original(input, init);
+    });
+
+    await openCase();
+    await user.click(screen.getByRole("tab", { name: "Tareas y plazos" }));
+    await user.click(await screen.findByRole("button", { name: "Completar" }));
+    await user.tab();
+    const cancel = screen.getByRole("button", { name: "Cancelar tarea" });
+    expect(cancel).toHaveFocus();
+    current = { ...current, status: "completed" };
+    finish(jsonResponse(current));
+    expect(await screen.findByText("Completada")).toBeVisible();
+    expect(cancel).toHaveFocus();
   });
 
   it("filtra tareas en el servidor y conserva el historial cerrado en consulta", async () => {
@@ -863,6 +1220,9 @@ describe("Página del caso (HU-015)", () => {
     );
     await user.click(screen.getByRole("button", { name: "Asignar al caso" }));
     expect(await screen.findByText("Sofía Ruiz")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Equipo del caso" }),
+    ).toHaveFocus();
 
     await user.click(
       screen.getByRole("button", { name: /Retirar a Sofía Ruiz del caso/ }),
@@ -871,6 +1231,9 @@ describe("Página del caso (HU-015)", () => {
     await screen.findByText(
       "Persona retirada del caso. Sigue perteneciendo al despacho.",
     );
+    expect(
+      screen.getByRole("heading", { name: "Equipo del caso" }),
+    ).toHaveFocus();
     expect(screen.queryByText("Sofía Ruiz")).not.toBeInTheDocument();
   });
 
@@ -1094,6 +1457,33 @@ describe("Página del caso (HU-015)", () => {
 });
 
 describe("Pestañas del caso por ancla", () => {
+  it.each([
+    ["assistant", "expediente"],
+    ["admin", "portal"],
+  ])(
+    "mantiene Pruebas disponible para %s al llegar a una sección restringida",
+    async (role, hash) => {
+      serve(() => jsonResponse(DETAIL));
+      const original = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) => {
+        if (new URL((input as Request).url).pathname === "/api/v1/me") {
+          return jsonResponse({
+            ...ME,
+            organization: { ...ME.organization, role },
+          });
+        }
+        return original(input, init);
+      });
+      await renderRoute(`/app/casos/${CASE_ID}#${hash}`);
+      const evidence = await screen.findByRole("tab", {
+        name: /^Pruebas/,
+        selected: true,
+      });
+      expect(evidence).toHaveAttribute("tabindex", "0");
+      expect(screen.getByRole("tabpanel", { name: /^Pruebas/ })).toBeVisible();
+    },
+  );
+
   it("cambia de pestaña cuando un aviso lleva a otra ancla del mismo caso", async () => {
     serve(() => jsonResponse(DETAIL));
     const { router } = await openCase();

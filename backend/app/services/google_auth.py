@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.adapters.google_oidc import GoogleIdentity
 from app.core.config import Settings
 from app.core.legal import LEGAL_VERSION
+from app.db.locks import lock_second_factor
 from app.db.tenancy import TenantContext, set_tenant
 from app.models import AuditLog, OAuthIdentity, Organization, Subscription, User
 from app.repositories import accounts as accounts_repository
@@ -163,6 +164,8 @@ def login(
     user = session.get(User, identity.user_id)
     if user is None:
         raise GoogleIdentityNotLinkedError
+    lock_second_factor(session, user.id)
+    session.refresh(user)
     if user.status != "active":
         raise GoogleAccountBlockedError
     if has_second_factor(session, user.id):

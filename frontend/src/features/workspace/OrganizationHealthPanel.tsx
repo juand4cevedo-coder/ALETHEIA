@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 
 import { organizationHealthOptions } from "../../api/generated/@tanstack/react-query.gen.ts";
 import { ButtonLink } from "../../components/ui/ButtonLink.tsx";
+import { Button } from "../../components/ui/Button.tsx";
 import { Notice } from "../../components/ui/Notice.tsx";
 import { StatTile } from "../../components/ui/StatTile.tsx";
 import {
@@ -35,6 +37,15 @@ function usagePercent(used: number, limit: number | null | undefined): number {
 // de la organización (plan, almacenamiento, cupo y seguridad de la última semana).
 export function OrganizationHealthPanel() {
   const health = useQuery(organizationHealthOptions());
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const returnFocus = useRef(false);
+
+  useEffect(() => {
+    if (returnFocus.current && health.isSuccess && health.data?.security) {
+      returnFocus.current = false;
+      headingRef.current?.focus();
+    }
+  }, [health.isSuccess, health.data]);
 
   if (health.isPending) {
     // Reserva el alto del panel: si no, al llegar los datos empuja todo lo de abajo.
@@ -52,13 +63,33 @@ export function OrganizationHealthPanel() {
   // Una respuesta con otra forma no debe tumbar el inicio: se trata como «sin datos».
   if (health.isError || !health.data?.security) {
     return (
-      <Notice tone="error">
-        <p>No pudimos consultar la salud del despacho.</p>
-      </Notice>
+      <div className={styles.error}>
+        <Notice tone="error">
+          <p>No pudimos consultar la salud del despacho.</p>
+        </Notice>
+        <Button
+          variant="secondary"
+          size="sm"
+          busy={health.isFetching}
+          keepFocusWhileBusy
+          onBlur={() => {
+            returnFocus.current = false;
+          }}
+          onClick={(event) => {
+            returnFocus.current =
+              document.activeElement === event.currentTarget;
+            void health.refetch();
+          }}
+        >
+          Intentar de nuevo
+        </Button>
+      </div>
     );
   }
 
   const data = health.data;
+  const hasStorageLimit =
+    data.storage_limit_bytes !== null && data.storage_limit_bytes > 0;
   const percent = usagePercent(
     data.storage_used_bytes,
     data.storage_limit_bytes,
@@ -81,7 +112,9 @@ export function OrganizationHealthPanel() {
     <section className={styles.panel} aria-labelledby="salud-despacho">
       <div className={styles.head}>
         <div>
-          <h2 id="salud-despacho">Salud del despacho</h2>
+          <h2 id="salud-despacho" ref={headingRef} tabIndex={-1}>
+            Salud del despacho
+          </h2>
           <p>
             {[
               data.plan_name ? `Plan ${data.plan_name}` : "Sin plan",
@@ -118,12 +151,14 @@ export function OrganizationHealthPanel() {
                 : ""}
             </strong>
           </div>
-          <meter
-            min={0}
-            max={100}
-            value={percent}
-            aria-label={`Almacenamiento usado: ${percent} %`}
-          />
+          {hasStorageLimit && (
+            <meter
+              min={0}
+              max={100}
+              value={percent}
+              aria-label={`Almacenamiento usado: ${percent} %`}
+            />
+          )}
           {nearLimit && (
             <p className={styles.hint}>
               Se acerca al límite de su plan: conviene liberar espacio o cambiar

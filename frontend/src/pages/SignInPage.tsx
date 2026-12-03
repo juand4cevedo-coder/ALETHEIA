@@ -4,7 +4,13 @@ import { useCaptcha } from "../features/captcha/useCaptcha.ts";
 import { SecondFactorStep } from "../features/auth/SecondFactorStep.tsx";
 import { SocialAccess } from "../features/auth/SocialAccess.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import type { SignInError } from "../api/generated";
@@ -97,6 +103,12 @@ export function SignInPage() {
     Partial<Record<SignInField, HTMLInputElement | null>>
   >({});
   const alertRef = useRef<HTMLDivElement>(null);
+  const focusField = useRef<SignInField | null>(null);
+  const [focusAttempt, setFocusAttempt] = useState(0);
+  useLayoutEffect(() => {
+    if (focusAttempt && focusField.current)
+      fieldRefs.current[focusField.current]?.focus();
+  }, [focusAttempt]);
   useEffect(() => {
     if (problem && problem.kind !== "invalidCredentials")
       alertRef.current?.focus();
@@ -153,7 +165,8 @@ export function SignInPage() {
       if (found?.kind === "invalidCredentials") {
         // Se conserva el correo y se pide de nuevo la contraseña, que es lo que suele fallar.
         setValues((current) => ({ ...current, password: "" }));
-        fieldRefs.current.password?.focus();
+        focusField.current = "password";
+        setFocusAttempt((attempt) => attempt + 1);
         return;
       }
       if (found) return;
@@ -167,7 +180,10 @@ export function SignInPage() {
 
   function focusFirstError(found: SignInErrors) {
     const first = SIGN_IN_FIELDS.find((field) => found[field]);
-    if (first) fieldRefs.current[first]?.focus();
+    if (first) {
+      focusField.current = first;
+      setFocusAttempt((attempt) => attempt + 1);
+    }
   }
 
   function bind(field: SignInField) {
@@ -184,7 +200,7 @@ export function SignInPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (signIn.isPending) return;
+    if (signIn.isPending || signedIn || captcha.waiting) return;
     setSubmitted(true);
     setProblem(null);
     const found = validateSignIn(values);
@@ -314,6 +330,7 @@ export function SignInPage() {
               type="submit"
               block
               busy={signIn.isPending || signedIn || captcha.waiting}
+              keepFocusWhileBusy
             >
               {signIn.isPending || signedIn ? "Ingresando" : "Ingresar"}
             </Button>

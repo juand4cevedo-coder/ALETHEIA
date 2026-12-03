@@ -21,40 +21,43 @@
   --paper-warm: #eef2ea;
 
   /* Marca: botón principal, enlaces y superficies de marca a sangre completa. */
-  --ink-900: #0b6e4f;
-  --ink-700: #08573f;
-  --ink-500: #0a7a57;
+  --ink-900: #07573e;
+  --ink-700: #064a35;
+  --ink-500: #0b5641;
+  --action-fill: #07573e;
+  --action-fill-hover: #064a35;
 
   /* Esmeralda como texto: enlaces, íconos activos y etiquetas de marca. Es uno más hondo que el
      de relleno en el claro y un verde menta en el oscuro, donde el de relleno no alcanza 4,5 a 1. */
-  --brand-text: #0a6448;
+  --brand-text: #0b5641;
   --brand-text-strong: #074a35;
   /* Esmeralda profundo sobre superficies que siguen claras en los dos modos: el botón principal
      invertido sobre una superficie de marca. */
   --brand-on-light: #074a35;
 
   /* Acento: filetes, subrayados, anillo de foco y estado activo. */
-  --brass-600: #0a6448;
+  --brass-600: #0b5641;
   --brass-400: #bfe6d4;
 
   /* Latón: el sello y la custodia. Solo donde hay un sello de tiempo, una cadena verificada o
      una marca de integridad; nunca como adorno. */
   --seal: #86610f;
-  --seal-strong: #6a4c0b;
+  --seal-strong: #624609;
   --seal-tint: #f6eedb;
   --seal-line: #e3c98c;
 
   --text: #13201b;
   --text-2: #3e4d46;
-  --text-3: #56645e;
+  --text-3: #36433c;
 
   --on-ink: #f6fffb;
-  --on-ink-2: #d6f0e4;
+  --on-ink-2: #eafaf2;
 
   /* Los estados siempre van acompañados de texto: el color no es su único portador. */
-  --ok: #1f6b4a;
-  --warn: #8a5a18;
-  --err: #9b2226;
+  --ok: #17563a;
+  --warn: #69420e;
+  --err: #922125;
+  --danger-action-text: var(--err);
 
   --font-sans:
     "Schibsted Grotesk Variable", "Schibsted Grotesk Fallback", system-ui,
@@ -78,25 +81,25 @@
   --line-height-section-sm: 40px;
   --tracking-section: -0.018em;
   --font-size-title: 28px;
-  --line-height-title: 34px;
+  --line-height-title: max(34px, 1.25em);
   --tracking-title: -0.02em;
   --font-size-subtitle: 18px;
-  --line-height-subtitle: 28px;
+  --line-height-subtitle: max(28px, 1.35em);
   --tracking-subtitle: -0.01em;
   --font-size-body: 16px;
-  --line-height-body: 26px;
+  --line-height-body: max(26px, 1.35em);
   --font-size-ui: 15px;
-  --line-height-ui: 22px;
+  --line-height-ui: max(22px, 1.35em);
 
   --font-size-control-touch: 16px;
   --font-size-support: 13px;
   /* 13 px es el menor tamaño de lectura; 12 px solo en etiquetas en mayúsculas. */
-  --line-height-support: 18px;
+  --line-height-support: max(18px, 1.35em);
   --font-size-label: 12px;
-  --line-height-label: 16px;
+  --line-height-label: max(16px, 1.3em);
   --tracking-label: 0.08em;
   --font-size-mono: 13px;
-  --line-height-mono: 20px;
+  --line-height-mono: max(20px, 1.35em);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -124,8 +127,11 @@
   /* Contorno de todo lo que se puede tocar: 3 a 1 como mínimo contra las tres superficies de papel. */
   --line-control: #798881;
 
+  --focus-outline-color: var(--brass-600);
+  --focus-width: 2px;
+  --focus-inset-width: 3px;
   --ring-focus:
-    0 0 0 1px var(--brass-600),
+    0 0 0 var(--focus-width) var(--brass-600),
     0 0 0 4px color-mix(in srgb, var(--brass-600) 22%, transparent);
 
   /* Sombras de dos capas con tinte de bosque: una de contacto, corta y definida, y otra de
@@ -240,29 +246,32 @@
 
   --ink-900: #0e7d5b;
   --ink-700: #0b6a4d;
-  --ink-500: #6edbb0;
+  --ink-500: #74deb6;
+  --action-fill: #07573e;
+  --action-fill-hover: #064a35;
 
-  --brand-text: #6edbb0;
+  --brand-text: #74deb6;
   --brand-text-strong: #a6eccf;
 
-  --brass-600: #6edbb0;
+  --brass-600: #74deb6;
   --brass-400: #a6eccf;
 
   --seal: #e0c070;
   --seal-strong: #ecd193;
   --seal-tint: #2a2a17;
-  --seal-line: #6e5d2b;
+  --seal-line: #d6b370;
 
   --text: #f1f7f3;
   --text-2: #cfe0d8;
-  --text-3: #a9bfb5;
+  --text-3: #bfd0c8;
 
   --on-ink: #f6fffb;
   --on-ink-2: #eafaf2;
 
-  --ok: #7fd1a6;
-  --warn: #e8bb6f;
-  --err: #ff9a9f;
+  --ok: #90dcb3;
+  --warn: #efc782;
+  --err: #ffbbc0;
+  --danger-action-text: #ffc4c8;
 
   --line-control: #8aa197;
   --ink-hairline: #33493f;
@@ -282,7 +291,7 @@
   --scrim-soft: rgb(3 10 8 / 45%);
   --surface-inverse: #0a1511;
   --on-inverse: #f6fffb;
-  --on-inverse-2: #b4c8bf;
+  --on-inverse-2: #d5e3dc;
   --err-tint: rgb(255 154 159 / 10%);
   --ok-tint: rgb(127 209 166 / 10%);
   --warn-tint: rgb(232 187 111 / 12%);
@@ -298,7 +307,7 @@
 @media (min-width: 900px) {
   :root {
     --font-size-body: 17px;
-    --line-height-body: 28px;
+    --line-height-body: max(28px, 1.35em);
   }
 }
 

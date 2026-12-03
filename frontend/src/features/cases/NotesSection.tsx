@@ -3,7 +3,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 
 import {
   createCaseNoteMutation,
@@ -17,6 +17,7 @@ import { LibroIcon } from "../../components/ui/icons.tsx";
 import { Notice } from "../../components/ui/Notice.tsx";
 import { apiProblem } from "../auth/apiProblem.ts";
 import { formatColombiaTime } from "./dates.ts";
+import { clearNoteDraft, readNoteDraft, saveNoteDraft } from "./noteDraft.ts";
 import styles from "./NotesSection.module.css";
 
 const MAX_LENGTH = 4000;
@@ -27,14 +28,19 @@ const MAX_LENGTH = 4000;
 export function NotesSection({
   caseId,
   caseOpen,
+  owner,
 }: {
   caseId: string;
   caseOpen: boolean;
+  owner: string;
 }) {
   const queryClient = useQueryClient();
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(() => readNoteDraft(owner, caseId));
   const [error, setError] = useState("");
   const countId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const submittedBody = useRef("");
   const query = { limit: 20 };
   const listing = useInfiniteQuery({
     ...listCaseNotesInfiniteOptions({ path: { case_id: caseId }, query }),
@@ -46,7 +52,10 @@ export function NotesSection({
   const create = useMutation({
     ...createCaseNoteMutation(),
     onSuccess: async () => {
+      if (document.activeElement === submitRef.current)
+        titleRef.current?.focus();
       setBody("");
+      clearNoteDraft(owner, caseId, submittedBody.current);
       setError("");
       await queryClient.invalidateQueries({
         queryKey: listCaseNotesQueryKey({ path: { case_id: caseId } }),
@@ -66,13 +75,16 @@ export function NotesSection({
     event.preventDefault();
     const text = body.trim();
     if (!text || create.isPending) return;
+    submittedBody.current = body;
     create.mutate({ path: { case_id: caseId }, body: { body: text } });
   }
 
   return (
     <section aria-labelledby="case-notes-title" className={styles.section}>
       <div className={styles.heading}>
-        <h2 id="case-notes-title">Notas del caso</h2>
+        <h2 id="case-notes-title" ref={titleRef} tabIndex={-1}>
+          Notas del caso
+        </h2>
         <p>
           Apuntes internos del equipo. No forman parte de la cadena de custodia,
           no se editan ni se borran: si algo cambia, agregue una nota nueva.
@@ -89,28 +101,37 @@ export function NotesSection({
             maxLength={MAX_LENGTH}
             describedBy={countId}
             disabled={create.isPending}
-            onChange={(event) => setBody(event.target.value)}
+            onChange={(event) => {
+              setBody(event.target.value);
+              saveNoteDraft(owner, caseId, event.target.value);
+            }}
           >
             <span id={countId} className={styles.count}>
               {body.length} de {MAX_LENGTH}
             </span>
           </Field>
           <Button
+            ref={submitRef}
             type="submit"
             busy={create.isPending}
+            keepFocusWhileBusy
             disabled={body.trim() === ""}
           >
             Agregar nota
           </Button>
         </form>
       ) : (
-        <Notice tone="info" dismissId="caso-archivado-notas">
+        <Notice
+          tone="info"
+          dismissId="caso-archivado-notas"
+          dismissFocusRef={titleRef}
+        >
           <p>El caso está archivado: sus notas se conservan en consulta.</p>
         </Notice>
       )}
       {error && (
         <Notice tone="error">
-          <p role="alert">{error}</p>
+          <p>{error}</p>
         </Notice>
       )}
 

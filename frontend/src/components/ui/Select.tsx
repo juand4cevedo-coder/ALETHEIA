@@ -2,7 +2,11 @@ import {
   type ReactNode,
   type Ref,
   type SelectHTMLAttributes,
+  useEffect,
   useId,
+  useLayoutEffect,
+  useRef,
+  useState,
 } from "react";
 
 import fieldStyles from "./Field.module.css";
@@ -40,10 +44,58 @@ export function Select({
   ...selectProps
 }: SelectProps) {
   const id = useId();
+  const selectRef = useRef<HTMLSelectElement | null>(null);
+  const measureRef = useRef<HTMLSpanElement>(null);
+  const [selectedLabel, setSelectedLabel] = useState("");
+  const [truncated, setTruncated] = useState(false);
   const helpId = help && !error ? `${id}-help` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy =
     [extraDescription, helpId, errorId].filter(Boolean).join(" ") || undefined;
+
+  useLayoutEffect(() => {
+    setSelectedLabel(selectRef.current?.selectedOptions[0]?.text ?? "");
+  }, [selectProps.value, selectProps.defaultValue, options]);
+
+  useEffect(() => {
+    const form = selectRef.current?.form;
+    if (!form) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reset = () => {
+      timer = setTimeout(() => {
+        setSelectedLabel(selectRef.current?.selectedOptions[0]?.text ?? "");
+      }, 0);
+    };
+    form.addEventListener("reset", reset);
+    return () => {
+      form.removeEventListener("reset", reset);
+      clearTimeout(timer);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const select = selectRef.current;
+    const measure = measureRef.current;
+    if (!select || !measure) return;
+    const update = () => {
+      const style = getComputedStyle(select);
+      const available =
+        select.clientWidth -
+        parseFloat(style.paddingLeft || "0") -
+        parseFloat(style.paddingRight || "0");
+      setTruncated(available > 0 && measure.offsetWidth > available);
+    };
+    update();
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(select);
+    observer?.observe(measure);
+    window.addEventListener("resize", update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [selectedLabel]);
 
   return (
     <div className={fieldStyles.field}>
@@ -56,11 +108,21 @@ export function Select({
       >
         <select
           {...selectProps}
-          ref={ref}
+          ref={(node) => {
+            selectRef.current = node;
+            if (typeof ref === "function") ref(node);
+            else if (ref) ref.current = node;
+          }}
           id={id}
           className={`${fieldStyles.input} ${styles.select}`}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
+          onChange={(event) => {
+            setSelectedLabel(
+              event.currentTarget.selectedOptions[0]?.text ?? "",
+            );
+            selectProps.onChange?.(event);
+          }}
         >
           {options.map((option) => (
             <option key={option.value} value={option.value}>
@@ -74,6 +136,16 @@ export function Select({
           aria-hidden="true"
         />
       </div>
+      <span className={styles.measureBox} aria-hidden="true">
+        <span ref={measureRef} className={styles.measure}>
+          {selectedLabel}
+        </span>
+      </span>
+      {truncated && (
+        <p className={styles.fullValue} aria-hidden="true">
+          {selectedLabel}
+        </p>
+      )}
       {children}
       {error ? (
         <p id={errorId} className={fieldStyles.error}>

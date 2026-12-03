@@ -29,6 +29,10 @@
   justify-self: start;
 }
 
+.receipt:empty {
+  position: absolute;
+}
+
 .legal {
   color: var(--text-3);
   font-size: var(--font-size-support);
@@ -87,6 +91,9 @@
 
 .details summary {
   width: fit-content;
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
+  align-content: center;
   margin-top: var(--space-1);
   color: var(--brand-text);
   font-size: var(--font-size-support);

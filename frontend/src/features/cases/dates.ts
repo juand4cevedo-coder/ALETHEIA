@@ -31,7 +31,7 @@ export function formatColombiaDate(iso: string): string {
   }).format(new Date(iso));
 }
 
-function colombiaDay(date: Date): string {
+export function colombiaDay(date: Date): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(date);
 }
 

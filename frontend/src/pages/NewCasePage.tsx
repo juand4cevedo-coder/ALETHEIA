@@ -38,6 +38,12 @@ import {
 } from "../features/cases/filingNumber.ts";
 import { OpeningRecordPreview } from "../features/cases/OpeningRecordPreview.tsx";
 import {
+  clearNewCaseDraft,
+  readNewCaseDraft,
+  saveNewCaseDraft,
+  type NewCaseDraft,
+} from "../features/cases/newCaseDraft.ts";
+import {
   PRACTICE_AREA_LABELS,
   type PracticeArea,
 } from "../features/cases/practiceAreas.ts";
@@ -61,9 +67,9 @@ type FieldErrors = Partial<Record<FieldKey, string>>;
 // Orden de los campos en el formulario: el foco va al primero que tenga un error.
 const FIELD_ORDER: readonly FieldKey[] = [
   "title",
-  "filingNumber",
   "practiceArea",
   "internalReference",
+  "filingNumber",
   "court",
 ];
 
@@ -179,18 +185,46 @@ export function NewCasePage() {
 function NewCaseForm({ me }: { me: Me }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState("");
-  const [filing, setFiling] = useState("");
-  const [practiceArea, setPracticeArea] = useState<PracticeArea | "">("");
-  const [internalReference, setInternalReference] = useState("");
-  const [court, setCourt] = useState("");
+  const organization = me.organization?.id ?? "";
+  const [initial] = useState(() => readNewCaseDraft(me.id, organization));
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [filing, setFiling] = useState(initial?.filing ?? "");
+  const [practiceArea, setPracticeArea] = useState<PracticeArea | "">(
+    initial?.practiceArea ?? "",
+  );
+  const [internalReference, setInternalReference] = useState(
+    initial?.internalReference ?? "",
+  );
+  const [court, setCourt] = useState(initial?.court ?? "");
+  useEffect(() => {
+    saveNewCaseDraft(me.id, organization, {
+      title,
+      filing,
+      practiceArea,
+      internalReference,
+      court,
+    });
+  }, [
+    me.id,
+    organization,
+    title,
+    filing,
+    practiceArea,
+    internalReference,
+    court,
+  ]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<Failure | null>(null);
   const [verifying, setVerifying] = useState(false);
   // El botón se deshabilita al enviar, pero un doble clic llega antes de que React lo pinte:
   // esta marca descarta el segundo envío (punto de revisión 3).
   const submitting = useRef(false);
+  const submittedDraft = useRef<NewCaseDraft | null>(null);
   const failureRef = useRef<HTMLDivElement>(null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const fieldToFocus = useRef<RefObject<
+    HTMLInputElement | HTMLSelectElement | null
+  > | null>(null);
 
   const titleRef = useRef<HTMLInputElement>(null);
   const filingRef = useRef<HTMLInputElement>(null);
@@ -233,6 +267,8 @@ function NewCaseForm({ me }: { me: Me }) {
   const create = useMutation({
     ...createCaseMutation(),
     onSuccess: (created) => {
+      if (submittedDraft.current)
+        clearNewCaseDraft(me.id, organization, submittedDraft.current);
       // El libro de casos y el conteo del menú ya no están al día: se vuelven a pedir.
       void queryClient.invalidateQueries({
         queryKey: [{ _id: listCasesQueryKey()[0]._id }],
@@ -276,10 +312,15 @@ function NewCaseForm({ me }: { me: Me }) {
     if (failure) failureRef.current?.focus();
   }, [failure]);
 
+  useEffect(() => {
+    fieldToFocus.current?.current?.focus();
+    fieldToFocus.current = null;
+  }, [errors]);
+
   function showFieldErrors(next: FieldErrors) {
-    setErrors(next);
     const first = FIELD_ORDER.find((key) => next[key]);
-    if (first) refs[first].current?.focus();
+    fieldToFocus.current = first ? refs[first] : null;
+    setErrors(next);
   }
 
   function clearError(key: FieldKey) {
@@ -331,7 +372,9 @@ function NewCaseForm({ me }: { me: Me }) {
       body.internal_reference = internalReference.trim();
     }
     if (court.trim()) body.court = court.trim();
+    submitRef.current?.focus();
     submitting.current = true;
+    submittedDraft.current = readNewCaseDraft(me.id, organization);
     create.mutate({ body });
   }
 
@@ -351,7 +394,7 @@ function NewCaseForm({ me }: { me: Me }) {
             noValidate
             onSubmit={handleSubmit}
           >
-            <fieldset className={styles.group}>
+            <fieldset className={styles.group} disabled={create.isPending}>
               <legend className={styles.legend}>Datos del caso</legend>
               <Field
                 ref={titleRef}
@@ -410,7 +453,7 @@ function NewCaseForm({ me }: { me: Me }) {
               </div>
             </fieldset>
 
-            <fieldset className={styles.group}>
+            <fieldset className={styles.group} disabled={create.isPending}>
               <legend className={styles.legend}>
                 Proceso judicial{" "}
                 <span className={styles.legendNote}>
@@ -525,14 +568,33 @@ function NewCaseForm({ me }: { me: Me }) {
             )}
 
             <div className={styles.actions}>
-              <p className={styles.note}>
-                Usted quedará como miembro del caso.
-              </p>
+              <div className={styles.review}>
+                <a href="#registro-apertura">Revisar el registro de apertura</a>
+                <p className={styles.note}>
+                  Usted quedará como miembro del caso.
+                </p>
+              </div>
               <div className={styles.buttons}>
-                <ButtonLink to={ROUTES.cases} variant="secondary" size="sm">
+                <ButtonLink
+                  to={ROUTES.cases}
+                  variant="secondary"
+                  size="sm"
+                  aria-disabled={create.isPending || undefined}
+                  onClick={(event) => {
+                    if (submitting.current || create.isPending)
+                      event.preventDefault();
+                  }}
+                >
                   Cancelar
                 </ButtonLink>
-                <Button type="submit" size="sm" busy={create.isPending}>
+                <Button
+                  ref={submitRef}
+                  id="confirmar-apertura"
+                  type="submit"
+                  size="sm"
+                  busy={create.isPending}
+                  keepFocusWhileBusy
+                >
                   {create.isPending ? "Abriendo el caso" : "Abrir el caso"}
                 </Button>
               </div>
@@ -542,6 +604,7 @@ function NewCaseForm({ me }: { me: Me }) {
 
         <div className={styles.previewPanel}>
           <OpeningRecordPreview
+            id="registro-apertura"
             title={title.trim()}
             filingNumber={filingValid ? digits : undefined}
             internalReference={internalReference.trim() || undefined}
@@ -553,6 +616,9 @@ function NewCaseForm({ me }: { me: Me }) {
             organization={me.organization?.name ?? ""}
             ready={ready}
           />
+          <a className={styles.backToForm} href="#confirmar-apertura">
+            Volver a la apertura
+          </a>
         </div>
       </div>
 

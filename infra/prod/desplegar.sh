@@ -156,6 +156,10 @@ desplegar() {
         return 1
     fi
     registrar "Listo: $version está en producción."
+    if ! (source "$REPO/infra/prod/limpiar-imagenes.sh" &&
+        limpiar_imagenes "$REGISTRO" "$ACTUAL" "$ANTERIOR" "$FALLIDO"); then
+        registrar "No se completó la limpieza de imágenes antiguas. Revise el espacio del disco."
+    fi
 }
 
 revertir() {

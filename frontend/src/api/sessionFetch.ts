@@ -23,6 +23,7 @@ const AUTH_ROUTES_WITH_SESSION = new Set([
   `${API_PREFIX}/auth/logout`,
   `${API_PREFIX}/auth/logout-all`,
 ]);
+const INVITATION_ACCEPT_PATH = `${API_PREFIX}/invitations/accept`;
 
 /** Si un 401 de esta ruta se puede resolver renovando la sesión. */
 export function renewsSession(url: string): boolean {
@@ -32,6 +33,7 @@ export function renewsSession(url: string): boolean {
     !pathname.startsWith(API_PREFIX + "/")
   )
     return false;
+  if (pathname === INVITATION_ACCEPT_PATH) return false;
   if (!pathname.startsWith(AUTH_PREFIX)) return true;
   return AUTH_ROUTES_WITH_SESSION.has(pathname);
 }
@@ -48,21 +50,18 @@ export function renewSession(): Promise<boolean> {
 }
 
 async function requestRenewal(): Promise<boolean> {
-  try {
-    const response = await globalThis.fetch(
-      new Request(new URL(REFRESH_PATH, window.location.origin), {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-        // La API rechaza cualquier petición que cambie algo sin este encabezado (ADR-028).
-        headers: { [SAME_ORIGIN_HEADER]: "1" },
-      }),
-    );
-    return response.ok;
-  } catch {
-    // Sin red no hay renovación; la petición original conserva su 401.
-    return false;
-  }
+  const response = await globalThis.fetch(
+    new Request(new URL(REFRESH_PATH, window.location.origin), {
+      method: "POST",
+      credentials: "same-origin",
+      cache: "no-store",
+      // La API rechaza cualquier petición que cambie algo sin este encabezado (ADR-028).
+      headers: { [SAME_ORIGIN_HEADER]: "1" },
+    }),
+  );
+  if (response.ok) return true;
+  if (response.status === 401) return false;
+  throw new Error("No se pudo renovar la sesión.");
 }
 
 function queued(task: () => Promise<boolean>): Promise<boolean> {

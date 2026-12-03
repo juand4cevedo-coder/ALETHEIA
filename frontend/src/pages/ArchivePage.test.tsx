@@ -103,6 +103,77 @@ beforeEach(() => {
 });
 
 describe("Banco de datos", () => {
+  it("recupera las cifras cuando la consulta falla", async () => {
+    let summaries = 0;
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL((input as Request).url);
+      if (url.pathname === "/api/v1/me") return jsonResponse(ME);
+      if (url.pathname === "/api/v1/archive/summary") {
+        summaries += 1;
+        return summaries === 1
+          ? new Response(null, { status: 503 })
+          : jsonResponse(SUMMARY);
+      }
+      if (url.pathname === "/api/v1/cases") {
+        return jsonResponse({
+          items: [],
+          next_cursor: null,
+          totals: { open: 0, closed: 0, custody_events: 0 },
+        });
+      }
+      throw new Error(`Ruta inesperada: ${url.pathname}`);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/banco-de-datos");
+    await user.click(
+      await screen.findByRole("button", { name: "Reintentar cifras" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Banco de datos" }),
+    ).toHaveFocus();
+    expect(
+      await screen.findByRole("region", { name: "Cifras del archivo" }),
+    ).toBeVisible();
+    expect(summaries).toBe(2);
+  });
+
+  it("permite recuperar los años cuando la consulta sin filtros falla", async () => {
+    let unfiltered = 0;
+    fetchMock.mockImplementation(async (input) => {
+      const url = new URL((input as Request).url);
+      if (url.pathname === "/api/v1/me") return jsonResponse(ME);
+      if (url.pathname === "/api/v1/archive/summary") {
+        if (url.searchParams.has("search")) return jsonResponse(SUMMARY);
+        unfiltered += 1;
+        return unfiltered === 1
+          ? new Response(null, { status: 503 })
+          : jsonResponse(SUMMARY);
+      }
+      if (url.pathname === "/api/v1/cases") {
+        return jsonResponse({
+          items: [],
+          next_cursor: null,
+          totals: { open: 0, closed: 0, custody_events: 0 },
+        });
+      }
+      throw new Error(`Ruta inesperada: ${url.pathname}`);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/banco-de-datos?q=contrato");
+    await user.click(
+      await screen.findByText("Filtros del archivo", { exact: true }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Reintentar años" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Banco de datos" }),
+    ).toHaveFocus();
+    expect(
+      await screen.findByRole("option", { name: "2026 (1)" }),
+    ).toBeInTheDocument();
+  });
+
   it("muestra las cifras y los casos archivados con su plazo de conservación", async () => {
     serve([
       CASE("01890a5d-ac96-774b-bcce-b302099a8101", "Despido de María Pérez"),
@@ -145,6 +216,10 @@ describe("Banco de datos", () => {
       "contrato",
     );
 
+    expect(
+      screen.getByRole("link", { name: "Descargar el índice (CSV)" }),
+    ).toHaveAttribute("href", expect.stringContaining("search=contrato"));
+
     await waitFor(() =>
       expect(
         requests("/api/v1/cases").some(
@@ -168,9 +243,14 @@ describe("Banco de datos", () => {
     const user = userEvent.setup();
     await renderRoute("/app/banco-de-datos");
 
+    await user.click(
+      await screen.findByText("Filtros del archivo", { exact: true }),
+    );
     const select = await screen.findByLabelText("Año de cierre");
     await screen.findByRole("option", { name: "2025 (1)" });
     await user.selectOptions(select, "2025");
+    await user.click(screen.getByText("Filtros del archivo", { exact: true }));
+    expect(screen.getByText("1 filtro aplicado")).toBeVisible();
 
     await waitFor(() =>
       expect(
@@ -185,15 +265,51 @@ describe("Banco de datos", () => {
     ).toHaveAttribute("href", expect.stringContaining("closed_to=2025-12-31"));
   });
 
-  it("dice que todavía no hay casos archivados y no ofrece filtros que quitar", async () => {
+  it("permite quitar una búsqueda demasiado larga sin exportarla ni consultarla", async () => {
+    serve([]);
+    const user = userEvent.setup();
+    await renderRoute(`/app/banco-de-datos?q=${"a".repeat(121)}`);
+
+    const search = await screen.findByRole("searchbox", {
+      name: "Buscar en el archivo",
+    });
+    expect(search).toHaveAttribute("aria-invalid", "true");
+    expect(
+      requests("/api/v1/cases").filter((url) => url.searchParams.has("search")),
+    ).toHaveLength(0);
+    expect(
+      screen.getByRole("button", { name: "Descargar el índice (CSV)" }),
+    ).toHaveAttribute("aria-disabled", "true");
+
+    await user.click(screen.getByRole("button", { name: "Borrar búsqueda" }));
+    expect(search).toHaveFocus();
+    await screen.findByRole("link", { name: "Descargar el índice (CSV)" });
+    await screen.findByText("Todavía no tiene casos archivados");
+
+    const unicodeSearch = "🗂".repeat(120);
+    await user.paste(unicodeSearch);
+    expect(search).toHaveValue(unicodeSearch);
+    await waitFor(() =>
+      expect(
+        requests("/api/v1/cases").some(
+          (url) => url.searchParams.get("search") === unicodeSearch,
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it("informa que el archivo está vacío y desactiva la limpieza de filtros", async () => {
     serve([]);
     await renderRoute("/app/banco-de-datos");
 
     expect(
       await screen.findByText("Todavía no tiene casos archivados"),
     ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByText("Filtros del archivo", { exact: true }),
+    );
     expect(
-      screen.queryByRole("button", { name: "Quitar los filtros" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", { name: "Quitar los filtros" }),
+    ).toHaveAttribute("aria-disabled", "true");
   });
 });

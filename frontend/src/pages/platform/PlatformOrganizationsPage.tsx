@@ -372,7 +372,7 @@ export function PlatformOrganizationsPage() {
         />
         {remove.error && (
           <Notice tone="error">
-            <p role="alert">
+            <p>
               {apiProblem(remove.error).detail ??
                 "No pudimos eliminar el despacho. Inténtelo de nuevo."}
             </p>

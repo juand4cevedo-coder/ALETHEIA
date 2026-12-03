@@ -41,6 +41,7 @@ export function NotificationBell() {
   const titleId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const queryClient = useQueryClient();
 
   const inbox = useQuery({
@@ -94,7 +95,13 @@ export function NotificationBell() {
         : `Avisos, ${unread} sin leer`;
 
   return (
-    <div ref={rootRef} className={styles.root}>
+    <div
+      ref={rootRef}
+      className={styles.root}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -136,14 +143,22 @@ export function NotificationBell() {
         aria-labelledby={titleId}
       >
         <header className={styles.head}>
-          <h2 id={titleId} className={styles.title}>
+          <h2
+            ref={titleRef}
+            id={titleId}
+            className={styles.title}
+            tabIndex={-1}
+          >
             Avisos
           </h2>
           {unread > 0 && (
             <button
               type="button"
               className={styles.readAll}
-              onClick={() => readAll.mutate({})}
+              onClick={() => {
+                titleRef.current?.focus();
+                readAll.mutate({});
+              }}
               disabled={readAll.isPending}
             >
               Marcar todo como leído

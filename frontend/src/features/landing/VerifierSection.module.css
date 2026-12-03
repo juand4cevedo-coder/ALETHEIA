@@ -1,6 +1,6 @@
 .section {
   padding: var(--space-24) 0;
-  background: var(--ink-700);
+  background: var(--action-fill-hover);
   color: var(--on-ink);
 }
 .layout {

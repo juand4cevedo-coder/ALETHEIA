@@ -149,6 +149,7 @@ import {
   verifyCustody,
   verifyEmail,
   viewPortal,
+  viewReceipt,
   wompiTerms,
 } from "../sdk.gen";
 import type {
@@ -550,6 +551,9 @@ import type {
   ViewPortalData,
   ViewPortalError,
   ViewPortalResponse,
+  ViewReceiptData,
+  ViewReceiptError,
+  ViewReceiptResponse,
   WompiTermsData,
   WompiTermsError,
   WompiTermsResponse,
@@ -650,7 +654,7 @@ export const captchaChallengeQueryKey = (
 ) => createQueryKey("captchaChallenge", options);
 
 /**
- * Reto de la verificación de persona
+ * Reto de protección contra envíos automatizados
  */
 export const captchaChallengeOptions = (
   options?: Options<CaptchaChallengeData>,
@@ -4390,6 +4394,31 @@ export const downloadReceiptOptions = (options: Options<DownloadReceiptData>) =>
       return data;
     },
     queryKey: downloadReceiptQueryKey(options),
+  });
+
+export const viewReceiptQueryKey = (options: Options<ViewReceiptData>) =>
+  createQueryKey("viewReceipt", options);
+
+/**
+ * Consultar un comprobante de pago en el navegador
+ */
+export const viewReceiptOptions = (options: Options<ViewReceiptData>) =>
+  queryOptions<
+    ViewReceiptResponse,
+    ViewReceiptError,
+    ViewReceiptResponse,
+    ReturnType<typeof viewReceiptQueryKey>
+  >({
+    queryFn: async ({ queryKey, signal }) => {
+      const { data } = await viewReceipt({
+        ...options,
+        ...queryKey[0],
+        signal,
+        throwOnError: true,
+      });
+      return data;
+    },
+    queryKey: viewReceiptQueryKey(options),
   });
 
 /**

@@ -80,6 +80,10 @@ class QuotaExceededError(Exception):
     """El archivo supera el tamaño permitido o el espacio que queda del plan."""
 
 
+class DocumentKeyConflict(Exception):
+    """La clave ya identifica un documento distinto o retirado."""
+
+
 @dataclass(frozen=True, slots=True)
 class DocumentView:
     document: ClientPortalDocument
@@ -96,7 +100,9 @@ class _Limit:
     max_bytes: int
 
 
-def _limits(session: Session, principal: Principal, case_id: uuid.UUID) -> _Limit:
+def _limits(
+    session: Session, principal: Principal, case_id: uuid.UUID, request_key: uuid.UUID | None = None
+) -> _Limit:
     _allowed(principal)
     case = _member_case(session, principal, case_id, lock=False)
     organization = session.get(Organization, case.organization_id)
@@ -113,11 +119,25 @@ def _limits(session: Session, principal: Principal, case_id: uuid.UUID) -> _Limi
     if plan is None or case.wrapped_key is None:
         raise DocumentUnavailableError
     available = plan.storage_limit_bytes - organization.storage_used_bytes
+    max_bytes = min(plan.max_file_bytes, MAX_DOCUMENT_BYTES)
+    if request_key is not None:
+        previous = session.scalar(
+            select(ClientPortalDocument).where(
+                ClientPortalDocument.case_id == case_id,
+                ClientPortalDocument.uploaded_by == principal.user_id,
+                ClientPortalDocument.request_key == request_key,
+            )
+        )
+        if previous is not None:
+            if previous.removed_at is not None:
+                raise DocumentKeyConflict
+            available = max(available, previous.size_bytes)
+            max_bytes = max(max_bytes, previous.size_bytes)
     if available <= 0:
         raise QuotaExceededError
     return _Limit(
         WrappedKey(case.wrapped_key, case.key_version),
-        min(plan.max_file_bytes, available, MAX_DOCUMENT_BYTES),
+        min(max_bytes, available),
     )
 
 
@@ -131,7 +151,8 @@ def _record(
     *,
     client_ip: str,
     user_agent: str | None,
-) -> None:
+    request_key: uuid.UUID | None = None,
+) -> tuple[uuid.UUID, datetime.datetime]:
     _allowed(principal)
     case = _member_case(session, principal, case_id, lock=True)
     organization = session.scalar(
@@ -139,6 +160,23 @@ def _record(
     )
     if organization is None or organization.status != "active" or case.status != "open":
         raise DocumentUnavailableError
+    if request_key is not None:
+        previous = session.scalar(
+            select(ClientPortalDocument).where(
+                ClientPortalDocument.case_id == case_id,
+                ClientPortalDocument.uploaded_by == principal.user_id,
+                ClientPortalDocument.request_key == request_key,
+            )
+        )
+        if previous is not None:
+            if (
+                previous.removed_at is not None
+                or previous.sha256 != received.sha256
+                or previous.size_bytes != received.size
+                or previous.filename != received.filename
+            ):
+                raise DocumentKeyConflict
+            return previous.id, previous.created_at
     plan = session.scalar(
         select(Plan)
         .join(Subscription, Subscription.plan_id == Plan.id)
@@ -156,19 +194,19 @@ def _record(
     ):
         raise QuotaExceededError
     organization.storage_used_bytes += received.size
-    session.add(
-        ClientPortalDocument(
-            id=document_id,
-            organization_id=case.organization_id,
-            case_id=case.id,
-            uploaded_by=principal.user_id,
-            filename=received.filename,
-            content_type=received.content_type,
-            size_bytes=received.size,
-            sha256=received.sha256,
-            storage_key=storage_key,
-        )
+    document = ClientPortalDocument(
+        id=document_id,
+        organization_id=case.organization_id,
+        case_id=case.id,
+        uploaded_by=principal.user_id,
+        filename=received.filename,
+        content_type=received.content_type,
+        size_bytes=received.size,
+        sha256=received.sha256,
+        storage_key=storage_key,
+        request_key=request_key,
     )
+    session.add(document)
     session.flush()
     session.add(
         AuditLog(
@@ -183,6 +221,7 @@ def _record(
     )
     session.flush()
     notify_clients(session, case.id)
+    return document.id, document.created_at
 
 
 def upload(
@@ -197,10 +236,11 @@ def upload(
     *,
     client_ip: str,
     user_agent: str | None,
-) -> ReceivedFile:
+    request_key: uuid.UUID | None = None,
+) -> tuple[uuid.UUID, datetime.datetime, ReceivedFile]:
     """Lee el cuerpo una sola vez, lo cifra mientras llega y limpia el objeto si algo falla."""
     try:
-        limits = _limits(session, principal, case_id)
+        limits = _limits(session, principal, case_id, request_key)
         session.commit()  # No se mantiene conexión ni bloqueo durante KMS o S3.
         cipher = open_case_key(wrapper, limits.wrapped_key).primitive(streaming_aead.StreamingAead)
         associated = ASSOCIATED_PREFIX + case_id.bytes + document_id.bytes
@@ -208,7 +248,7 @@ def upload(
             received = receive(request, encrypting.write, limits.max_bytes)
         sink.commit()
         with session.begin():
-            _record(
+            recorded_id, created_at = _record(
                 session,
                 principal,
                 case_id,
@@ -217,8 +257,11 @@ def upload(
                 received,
                 client_ip=client_ip,
                 user_agent=user_agent,
+                request_key=request_key,
             )
-        return received
+        if recorded_id != document_id:
+            sink.abort()
+        return recorded_id, created_at, received
     except BaseException:
         session.rollback()
         sink.abort()
@@ -323,20 +366,24 @@ def prepare_download(
     organization_id = access.organization_id
     case_id = case.id
     wrapped = WrappedKey(case.wrapped_key, case.key_version)
+    filename = document.filename
+    size_bytes = document.size_bytes
+    sha256 = document.sha256
+    storage_key = document.storage_key
+    session.commit()  # La conexión vuelve al pool antes de consultar KMS y S3.
+    cipher = open_case_key(wrapper, wrapped).primitive(streaming_aead.StreamingAead)
     download = PreparedDownload(
-        document.filename,
-        document.size_bytes,
-        document.sha256,
-        document.storage_key,
-        ASSOCIATED_PREFIX + case_id.bytes + document.id.bytes,
-        open_case_key(wrapper, wrapped).primitive(streaming_aead.StreamingAead),
+        filename,
+        size_bytes,
+        sha256,
+        storage_key,
+        ASSOCIATED_PREFIX + case_id.bytes + document_id.bytes,
+        cipher,
         settings,
     )
-    session.commit()  # KMS y S3 se consultan sin una transacción abierta.
     for _ in download.chunks():
         pass  # Verifica todo el contenido antes de registrar y ofrecer la descarga.
-    # La verificación no toca la base, pero si algo dejó una transacción abierta mientras tanto,
-    # se cierra: la comprobación final debe leer el estado vigente del enlace en una propia.
+    # La comprobación final relee el acceso en una transacción nueva.
     if session.in_transaction():
         session.commit()
     with session.begin():

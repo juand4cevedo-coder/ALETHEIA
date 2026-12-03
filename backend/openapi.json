@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ALETHEIA API",
-    "version": "1.2.0"
+    "version": "1.2.1"
   },
   "paths": {
     "/api/v1/health": {
@@ -76,7 +76,7 @@
         "tags": [
           "acceso"
         ],
-        "summary": "Reto de la verificación de persona",
+        "summary": "Reto de protección contra envíos automatizados",
         "operationId": "captcha_challenge",
         "responses": {
           "200": {
@@ -2668,6 +2668,23 @@
               "type": "string",
               "format": "uuid",
               "title": "Case Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
             }
           }
         ],
@@ -6231,6 +6248,23 @@
               "format": "uuid",
               "title": "Case Id"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "responses": {
@@ -7361,6 +7395,25 @@
             "sesion": []
           }
         ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -7378,6 +7431,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupportTicketOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La clave corresponde a una solicitud distinta.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -8031,6 +8094,74 @@
         }
       }
     },
+    "/api/v1/billing/receipts/{receipt_id}/html": {
+      "get": {
+        "tags": [
+          "facturación"
+        ],
+        "summary": "Consultar un comprobante de pago en el navegador",
+        "operationId": "view_receipt",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "receipt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Receipt Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "El rol no administra la facturación.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No hay un comprobante así en este despacho.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "La solicitud tiene datos inválidos.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/billing/payment-source": {
       "get": {
         "tags": [
@@ -8601,6 +8732,23 @@
               "format": "uuid",
               "title": "Case Id"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "responses": {
@@ -9131,7 +9279,7 @@
             }
           },
           "400": {
-            "description": "Falta la verificación de persona.",
+            "description": "Falta la comprobación de seguridad.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10053,6 +10201,12 @@
             "title": "Member Count",
             "description": "Personas asignadas al caso."
           },
+          "created_by": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Created By",
+            "description": "Identificador de quien abrió el caso."
+          },
           "members": {
             "items": {
               "$ref": "#/components/schemas/CaseMemberOut"
@@ -10091,6 +10245,7 @@
           "legal_hold",
           "created_by_name",
           "member_count",
+          "created_by",
           "members",
           "recent_events",
           "evidence_count"

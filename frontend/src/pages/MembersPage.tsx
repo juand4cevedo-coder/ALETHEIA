@@ -59,6 +59,7 @@ export function MembersPage() {
       {managesTeam(me.organization?.role) ? (
         <Team
           currentUserId={me.id}
+          account={JSON.stringify([me.id, me.organization?.id])}
           isOwner={me.organization?.role === "owner"}
           firm={me.organization?.kind === "firm"}
         />
@@ -86,10 +87,12 @@ function Header({ action }: { action?: ReactNode }) {
 
 function Team({
   currentUserId,
+  account,
   isOwner,
   firm,
 }: {
   currentUserId: string;
+  account: string;
   isOwner: boolean;
   firm: boolean;
 }) {
@@ -213,8 +216,9 @@ function Team({
 
       {sent && (
         <Notice tone="success">
-          Enviamos la invitación a <strong translate="no">{sent.email}</strong>.
-          Vence el {dateTime(sent.expires_at)}
+          Registramos la invitación para{" "}
+          <strong translate="no">{sent.email}</strong>. El envío del correo
+          puede tardar unos minutos. Vence el {dateTime(sent.expires_at)}
         </Notice>
       )}
 
@@ -271,8 +275,11 @@ function Team({
           </Button>
         )}
         <p className="visually-hidden" aria-live="polite" aria-atomic="true">
-          {memberMatches.length} personas y {invitationMatches.length}{" "}
-          invitaciones coinciden.
+          {memberMatches.length}{" "}
+          {memberMatches.length === 1 ? "persona" : "personas"} y{" "}
+          {invitationMatches.length}{" "}
+          {invitationMatches.length === 1 ? "invitación" : "invitaciones"}{" "}
+          coinciden.
         </p>
       </div>
 
@@ -328,7 +335,7 @@ function Team({
                       <Button
                         variant="secondary"
                         size="sm"
-                        aria-label={`Dejar el despacho a cargo de ${member.full_name}`}
+                        aria-label={`Entregar el despacho a ${member.full_name}`}
                         onClick={() => {
                           setRemoved(null);
                           setHandingOver(member);
@@ -429,6 +436,7 @@ function Team({
       </Panel>
 
       <InviteDialog
+        account={account}
         open={inviting}
         onClose={() => setInviting(false)}
         onInvited={(invitation) => {

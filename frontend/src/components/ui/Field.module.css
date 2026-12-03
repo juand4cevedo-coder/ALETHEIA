@@ -11,7 +11,7 @@
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.003em;
-  line-height: 18px;
+  line-height: max(18px, 1.35em);
   text-transform: none;
   transition: color var(--motion-base) var(--ease-standard);
 }
@@ -117,7 +117,11 @@
 .control:focus-within {
   border-color: var(--ink-900);
   background: var(--paper-raised);
-  box-shadow: var(--ring-focus);
+}
+
+.control:has(.input:focus-visible) {
+  outline: 2px solid var(--focus-outline-color);
+  outline-offset: 2px;
 }
 
 /* Con error el borde sigue siendo el del error aunque el campo tenga foco: el estado no se
@@ -139,6 +143,9 @@
   /* 16 px siempre: por debajo, el navegador del celular acerca la pantalla al enfocar. */
   font-size: var(--font-size-control-touch);
   line-height: var(--line-height-ui);
+}
+
+.input:focus-visible {
   outline: none;
 }
 
@@ -183,7 +190,7 @@ textarea.input {
 .help,
 .error {
   font-size: var(--font-size-support);
-  line-height: var(--line-height-support);
+  line-height: max(var(--line-height-support), 1.35em);
   overflow-wrap: anywhere;
 }
 

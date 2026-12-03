@@ -192,7 +192,8 @@ function CaseView({
   me: Me;
 }) {
   const location = useLocation();
-  const [tab, setTab] = useState<TabKey>(
+  const [showOpeningNotice, setShowOpeningNotice] = useState(justOpened);
+  const [requestedTab, setTab] = useState<TabKey>(
     TAB_BY_HASH[location.hash] ?? "evidence",
   );
   // Un aviso o un enlace con ancla puede llevar a otra pestaña del mismo caso sin recargar la
@@ -212,6 +213,7 @@ function CaseView({
   const tabOrder = TAB_ORDER.filter(
     (key) => (key !== "export" || canExport) && (key !== "portal" || canPortal),
   );
+  const tab = tabOrder.includes(requestedTab) ? requestedTab : "evidence";
   const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({
     chain: null,
     team: null,
@@ -288,7 +290,7 @@ function CaseView({
       <title>{pageTitle(detail.title)}</title>
       <meta name="robots" content="noindex" />
 
-      {justOpened && (
+      {showOpeningNotice && detail.status === "open" && (
         <Notice tone="success">
           <p>Caso abierto. Su cadena de custodia comenzó.</p>
           <p>
@@ -311,7 +313,11 @@ function CaseView({
             {detail.court && <li className={styles.chip}>{detail.court}</li>}
             <li className={styles.chip}>{opened}</li>
           </ul>
-          <CaseLifecycle detail={detail} me={me} />
+          <CaseLifecycle
+            detail={detail}
+            me={me}
+            onClosed={() => setShowOpeningNotice(false)}
+          />
 
           <div
             className={styles.tabs}
@@ -415,6 +421,7 @@ function CaseView({
             <NotesSection
               caseId={detail.id}
               caseOpen={detail.status === "open"}
+              owner={me.id}
             />
           )}
         </div>
@@ -430,6 +437,7 @@ function CaseView({
             <EvidenceSection
               caseId={detail.id}
               canUpload={detail.status === "open"}
+              owner={me.id}
             />
           )}
         </div>
@@ -446,6 +454,7 @@ function CaseView({
               <ClientPortalSection
                 caseId={detail.id}
                 caseOpen={detail.status === "open"}
+                owner={me.id}
               />
             )}
           </div>
@@ -467,7 +476,15 @@ function CaseView({
   );
 }
 
-function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
+function CaseLifecycle({
+  detail,
+  me,
+  onClosed,
+}: {
+  detail: CaseDetail;
+  me: Me;
+  onClosed: () => void;
+}) {
   const queryClient = useQueryClient();
   const role = me.organization?.role;
   const canManage = role === "owner" || role === "admin" || role === "lawyer";
@@ -489,6 +506,7 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
     ...closeCaseMutation(),
     onSuccess: async () => {
       setConfirming(false);
+      onClosed();
       setMessage("Caso cerrado y trasladado al archivo.");
       await refresh();
     },
@@ -526,7 +544,7 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
           {detail.status === "open"
             ? "Al cerrarlo, el expediente y su cadena permanecen conservados y consultables."
             : detail.retention_until
-              ? `Conservación programada, como mínimo, hasta el ${formatColombiaTime(detail.retention_until)}.`
+              ? `Conservación programada, como mínimo, hasta el ${formatColombiaTime(detail.retention_until).replace(/\.$/, "")}.`
               : "El expediente permanece conservado con toda su trazabilidad."}
         </span>
         {detail.status === "closed" && (
@@ -545,7 +563,11 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => setConfirming(true)}
+          onClick={() => {
+            mutation.reset();
+            setMessage("");
+            setConfirming(true);
+          }}
         >
           {detail.status === "open" ? "Cerrar y archivar" : "Reabrir caso"}
         </Button>
@@ -555,6 +577,8 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
           variant="secondary"
           size="sm"
           onClick={() => {
+            retention.reset();
+            setMessage("");
             setRetentionBasis(detail.retention_basis ?? "organization_policy");
             setManagingRetention(true);
           }}
@@ -565,11 +589,12 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
       {detail.status === "closed" && canManageRetention && (
         <DeleteCaseDialog detail={detail} />
       )}
-      {message && (
-        <span className={styles.lifecycleMessage} role="status">
-          {message}
-        </span>
-      )}
+      <span
+        className={message ? styles.lifecycleMessage : "visually-hidden"}
+        role="status"
+      >
+        {message}
+      </span>
       <Dialog
         open={confirming}
         onClose={() => setConfirming(false)}
@@ -592,6 +617,7 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
               variant="secondary"
               size="sm"
               data-autofocus
+              aria-disabled={mutation.isPending || undefined}
               onClick={() => setConfirming(false)}
             >
               Cancelar
@@ -599,6 +625,7 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
             <Button
               size="sm"
               busy={mutation.isPending}
+              keepFocusWhileBusy
               onClick={() => mutation.mutate({ path })}
             >
               {detail.status === "open" ? "Cerrar y conservar" : "Reabrir"}
@@ -638,6 +665,7 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
               variant="secondary"
               size="sm"
               data-autofocus
+              aria-disabled={retention.isPending || undefined}
               onClick={() => setManagingRetention(false)}
             >
               Cancelar
@@ -645,6 +673,7 @@ function CaseLifecycle({ detail, me }: { detail: CaseDetail; me: Me }) {
             <Button
               size="sm"
               busy={retention.isPending}
+              keepFocusWhileBusy
               onClick={() =>
                 retention.mutate({
                   path,
@@ -746,14 +775,10 @@ function CaseFacts({ detail }: { detail: CaseDetail }) {
 }
 
 /** Quien abrió el caso quedó como su primer miembro, con su nombre. */
-function creatorOf(detail: CaseDetail): CaseMemberOut | undefined {
-  return detail.members
-    .filter((member) => member.full_name === detail.created_by_name)
-    .sort((a, b) => a.added_at.localeCompare(b.added_at))[0];
-}
-
 function TeamList({ detail, me }: { detail: CaseDetail; me: Me }) {
-  const creator = creatorOf(detail);
+  const teamHeadingRef = useRef<HTMLHeadingElement>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const removeButtonRef = useRef<HTMLButtonElement>(null);
   const queryClient = useQueryClient();
   const role = me.organization?.role;
   const canManage = role === "owner" || role === "admin" || role === "lawyer";
@@ -777,6 +802,8 @@ function TeamList({ detail, me }: { detail: CaseDetail; me: Me }) {
   const add = useMutation({
     ...addCaseMemberMutation(),
     onSuccess: async () => {
+      if (document.activeElement === addButtonRef.current)
+        teamHeadingRef.current?.focus();
       setSelectedId("");
       setMessage("Persona asignada al caso.");
       await refresh();
@@ -785,6 +812,8 @@ function TeamList({ detail, me }: { detail: CaseDetail; me: Me }) {
   const remove = useMutation({
     ...removeCaseMemberMutation(),
     onSuccess: async () => {
+      if (document.activeElement === removeButtonRef.current)
+        teamHeadingRef.current?.focus();
       setMessage("Persona retirada del caso. Sigue perteneciendo al despacho.");
       setRemoving(null);
       await refresh();
@@ -792,6 +821,9 @@ function TeamList({ detail, me }: { detail: CaseDetail; me: Me }) {
   });
   return (
     <>
+      <h2 ref={teamHeadingRef} tabIndex={-1}>
+        Equipo del caso
+      </h2>
       {message && <Notice tone="success">{message}</Notice>}
       {canManage && (
         <form
@@ -818,9 +850,11 @@ function TeamList({ detail, me }: { detail: CaseDetail; me: Me }) {
             ]}
           />
           <Button
+            ref={addButtonRef}
             type="submit"
             size="sm"
             busy={add.isPending}
+            keepFocusWhileBusy
             disabled={!selectedId}
           >
             Asignar al caso
@@ -850,7 +884,7 @@ function TeamList({ detail, me }: { detail: CaseDetail; me: Me }) {
             </span>
             <span className={styles.role}>
               {ROLE_LABELS[member.role]}
-              {member === creator && (
+              {member.user_id === detail.created_by && (
                 <span className={styles.roleNote}>Abrió el caso</span>
               )}
             </span>
@@ -878,9 +912,11 @@ function TeamList({ detail, me }: { detail: CaseDetail; me: Me }) {
             al despacho.
           </p>
           <Button
+            ref={removeButtonRef}
             variant="secondary"
             size="sm"
             busy={remove.isPending}
+            keepFocusWhileBusy
             onClick={() => {
               setMessage("");
               remove.mutate({ path: { ...path, user_id: removing.user_id } });
@@ -888,7 +924,14 @@ function TeamList({ detail, me }: { detail: CaseDetail; me: Me }) {
           >
             Confirmar retiro
           </Button>
-          <Button variant="text" size="sm" onClick={() => setRemoving(null)}>
+          <Button
+            variant="text"
+            size="sm"
+            onClick={() => {
+              teamHeadingRef.current?.focus();
+              setRemoving(null);
+            }}
+          >
             Cancelar
           </Button>
           {remove.isError && (

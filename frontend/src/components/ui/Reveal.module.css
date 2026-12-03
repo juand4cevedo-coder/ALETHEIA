@@ -17,6 +17,13 @@
   transform: translateY(16px);
 }
 
+/* El foco de teclado muestra la sección sin esperar la transición de entrada. */
+.reveal:focus-within {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
 /* Con movimiento reducido queda solo el cambio de opacidad, sin desplazamiento. */
 @media (prefers-reduced-motion: reduce) {
   .reveal[data-visible="false"] {

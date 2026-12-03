@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { seriousAxeViolations } from "../test/axe.ts";
 import { CATALOG } from "../test/plans.ts";
 import { jsonResponse, renderRoute } from "../test/render.tsx";
+import { CATALOGO_PUBLICADO } from "../features/billing/published.ts";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -14,6 +15,19 @@ beforeEach(() => {
 });
 
 describe("Planes y precios (UI-002, HU-002)", () => {
+  it("actualiza la estimación al elegir el pago anual", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(CATALOGO_PUBLICADO));
+    const user = userEvent.setup();
+    await renderRoute("/precios");
+    expect(await screen.findByText("Esencial: $49.800 al mes")).toBeVisible();
+
+    await user.click(screen.getByRole("radio", { name: /Anual/ }));
+    expect(screen.getByText("Esencial: $498.000 al año")).toBeVisible();
+    expect(
+      screen.getByText(/1 adicional a \$199\.000 cada uno al año/),
+    ).toBeVisible();
+  });
+
   it("muestra cada plan del catálogo con una sola acción principal", async () => {
     fetchMock.mockResolvedValue(jsonResponse(CATALOG));
     const { container } = await renderRoute("/precios");

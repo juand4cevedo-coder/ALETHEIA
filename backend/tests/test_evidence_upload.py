@@ -3,16 +3,18 @@
 import datetime
 import hashlib
 import io
+import threading
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 from botocore.exceptions import EndpointConnectionError
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy import func, select, update
+from sqlalchemy import Engine, func, select, text, update
 from sqlalchemy.orm import Session
 from tink import streaming_aead
 
@@ -20,12 +22,15 @@ from app.adapters.evidence_storage import LocalEvidenceSink
 from app.adapters.keys import LocalKeyWrapper, WrappedKey
 from app.api import cases as cases_api
 from app.core.case_keys import open_case_key
+from app.core.config import Settings
 from app.db.tenancy import TenantContext, set_tenant
-from app.models import Case, CustodyEvent, Evidence, Organization, Plan, User
+from app.main import create_app
+from app.models import Case, CaseMember, CustodyEvent, Evidence, Organization, Plan, User
 from app.services import evidence_download as evidence_download_service
 from app.services import evidence_upload as evidence_service
+from app.services.evidence_stream import ReceivedFile, receive
 from app.services.evidence_upload import ASSOCIATED_PREFIX
-from tests.conftest import NuevoCliente
+from tests.conftest import SAME_ORIGIN_HEADERS, NuevoCliente
 from tests.organizations import CLAVE, Oficina, crear_miembro, crear_oficina
 
 
@@ -65,12 +70,242 @@ def _case(dispositivo: NuevoCliente, db: Session) -> tuple[Oficina, TestClient, 
     return office, client, response.json()["id"]
 
 
-def _upload(client: TestClient, case_id: str, data: bytes) -> Response:
+def _upload(client: TestClient, case_id: str, data: bytes, key: str | None = None) -> Response:
     return client.post(
         f"/api/v1/cases/{case_id}/evidences",
         data={"tipo": "document", "origen": "Entregado por el cliente"},
         files={"archivo": ("registro.txt", data, "text/plain")},
+        headers={"Idempotency-Key": key} if key else None,
     )
+
+
+def test_reintento_con_clave_conserva_una_sola_evidencia_y_objeto(
+    dispositivo: NuevoCliente, db: Session, storage: Path
+) -> None:
+    office, client, case_id = _case(dispositivo, db)
+    key = str(uuid.uuid4())
+    first = _upload(client, case_id, b"contenido", key)
+    second = _upload(client, case_id, b"contenido", key)
+    assert first.status_code == second.status_code == 201
+    assert second.json() == first.json()
+    set_tenant(db, TenantContext(office.organization_id, office.owner.id))
+    assert (
+        db.scalar(select(func.count()).select_from(Evidence).where(Evidence.case_id == case_id))
+        == 1
+    )
+    assert (
+        db.scalar(
+            select(func.count()).select_from(CustodyEvent).where(CustodyEvent.case_id == case_id)
+        )
+        == 2
+    )
+    assert db.scalar(
+        select(Organization.storage_used_bytes).where(Organization.id == office.organization_id)
+    ) == len(b"contenido")
+    assert len([path for path in storage.rglob("*") if path.is_file()]) == 1
+
+
+def test_clave_reutilizada_con_otro_contenido_no_modifica_custodia(
+    dispositivo: NuevoCliente, db: Session, storage: Path
+) -> None:
+    office, client, case_id = _case(dispositivo, db)
+    key = str(uuid.uuid4())
+    assert _upload(client, case_id, b"original", key).status_code == 201
+    assert _upload(client, case_id, b"diferente", key).status_code == 409
+    set_tenant(db, TenantContext(office.organization_id, office.owner.id))
+    assert (
+        db.scalar(select(func.count()).select_from(Evidence).where(Evidence.case_id == case_id))
+        == 1
+    )
+    assert (
+        db.scalar(
+            select(func.count()).select_from(CustodyEvent).where(CustodyEvent.case_id == case_id)
+        )
+        == 2
+    )
+    assert len([path for path in storage.rglob("*") if path.is_file()]) == 1
+
+
+def test_clave_reutilizada_con_otro_origen_es_conflicto(
+    dispositivo: NuevoCliente, db: Session, storage: Path
+) -> None:
+    _, client, case_id = _case(dispositivo, db)
+    key = str(uuid.uuid4())
+    assert _upload(client, case_id, b"contenido", key).status_code == 201
+    retry = client.post(
+        f"/api/v1/cases/{case_id}/evidences",
+        data={"tipo": "document", "origen": "Otra fuente"},
+        files={"archivo": ("registro.txt", b"contenido", "text/plain")},
+        headers={"Idempotency-Key": key},
+    )
+    assert retry.status_code == 409
+    assert len([path for path in storage.rglob("*") if path.is_file()]) == 1
+
+
+def test_reintento_identico_funciona_con_cupo_agotado(
+    dispositivo: NuevoCliente, db: Session, storage: Path
+) -> None:
+    _, client, case_id = _case(dispositivo, db)
+    key = str(uuid.uuid4())
+    original = b"contenido"
+    first = _upload(client, case_id, original, key)
+    assert first.status_code == 201
+    db.execute(
+        update(Plan)
+        .where(Plan.code == "professional")
+        .values(storage_limit_bytes=len(original), max_file_bytes=1)
+    )
+    db.flush()
+    retry = _upload(client, case_id, original, key)
+    assert retry.status_code == 201
+    assert retry.json() == first.json()
+    assert _upload(client, case_id, b"a", str(uuid.uuid4())).status_code == 413
+    assert len([path for path in storage.rglob("*") if path.is_file()]) == 1
+
+
+def test_misma_clave_de_distintas_personas_no_comparte_el_resultado(
+    dispositivo: NuevoCliente, db: Session, storage: Path
+) -> None:
+    office, owner_client, case_id = _case(dispositivo, db)
+    other = crear_miembro(db, office, "otra-carga@example.com", "lawyer")
+    set_tenant(db, TenantContext(office.organization_id, office.owner.id))
+    db.add(
+        CaseMember(
+            case_id=uuid.UUID(case_id),
+            organization_id=office.organization_id,
+            user_id=other.id,
+            added_by=office.owner.id,
+        )
+    )
+    db.flush()
+    other_client = _login(dispositivo, db, other)
+    key = str(uuid.uuid4())
+    first = _upload(owner_client, case_id, b"contenido", key)
+    second = _upload(other_client, case_id, b"contenido", key)
+    assert first.status_code == second.status_code == 201
+    assert first.json()["id"] != second.json()["id"]
+    assert len([path for path in storage.rglob("*") if path.is_file()]) == 2
+
+
+def test_reintentos_concurrentes_crean_una_evidencia(
+    migrated_database: None,
+    app_engine: Engine,
+    owner_engine: Engine,
+    request: pytest.FixtureRequest,
+    make_settings: Callable[[str], Settings],
+    test_database_url: str,
+    storage: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with Session(app_engine) as session:
+        office = crear_oficina(session)
+        session.execute(
+            update(User)
+            .where(User.id == office.owner.id)
+            .values(email_verified_at=datetime.datetime.now(datetime.UTC))
+        )
+        email = office.owner.email
+        owner_id = office.owner.id
+        session.commit()
+
+    def clean_test_data() -> None:
+        with Session(owner_engine) as session:
+            set_tenant(session, TenantContext(office.organization_id, owner_id))
+            params = {"organization": office.organization_id, "user": owner_id}
+            session.execute(
+                text("ALTER TABLE custody_events DISABLE TRIGGER custody_events_append_only")
+            )
+            session.execute(text("ALTER TABLE cases DISABLE TRIGGER cases_retention_before_delete"))
+            session.execute(
+                text(
+                    "DELETE FROM jobs WHERE payload->>'organization_id' "
+                    "= CAST(:organization AS text)"
+                ),
+                params,
+            )
+            session.execute(
+                text(
+                    "DELETE FROM audit_log WHERE organization_id = :organization "
+                    "OR actor_user_id = :user"
+                ),
+                params,
+            )
+            session.execute(text("DELETE FROM refresh_tokens WHERE user_id = :user"), params)
+            for statement in (
+                "DELETE FROM custody_events WHERE organization_id = :organization",
+                "DELETE FROM evidences WHERE organization_id = :organization",
+                "DELETE FROM case_members WHERE organization_id = :organization",
+                "DELETE FROM cases WHERE organization_id = :organization",
+                "DELETE FROM memberships WHERE organization_id = :organization",
+                "DELETE FROM subscriptions WHERE organization_id = :organization",
+            ):
+                session.execute(text(statement), params)
+            session.execute(text("DELETE FROM organizations WHERE id = :organization"), params)
+            session.execute(text("DELETE FROM users WHERE id = :user"), params)
+            session.execute(text("ALTER TABLE cases ENABLE TRIGGER cases_retention_before_delete"))
+            session.execute(
+                text("ALTER TABLE custody_events ENABLE TRIGGER custody_events_append_only")
+            )
+            session.commit()
+
+    request.addfinalizer(clean_test_data)
+    application = create_app(make_settings(test_database_url))
+    with TestClient(
+        application, base_url="https://testserver", headers=SAME_ORIGIN_HEADERS
+    ) as client:
+        assert (
+            client.post("/api/v1/auth/login", json={"email": email, "password": CLAVE}).status_code
+            == 204
+        )
+        created = client.post("/api/v1/cases", json={"title": "Carga concurrente"})
+        assert created.status_code == 201
+        case_id = created.json()["id"]
+        cookies = dict(client.cookies)
+        barrier = threading.Barrier(2)
+
+        def simultaneous(
+            request: Request, write: Callable[[bytes], object], limit: int
+        ) -> ReceivedFile:
+            result = receive(request, write, limit)
+            barrier.wait(timeout=15)
+            return result
+
+        monkeypatch.setattr(evidence_service, "receive", simultaneous)
+        key = str(uuid.uuid4())
+
+        def upload_one() -> Response:
+            other = TestClient(
+                application,
+                base_url="https://testserver",
+                headers=SAME_ORIGIN_HEADERS,
+                cookies=cookies,
+            )
+            try:
+                return _upload(other, case_id, b"contenido concurrente", key)
+            finally:
+                other.close()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            responses = list(executor.map(lambda _: upload_one(), range(2)))
+        assert [response.status_code for response in responses] == [201, 201]
+        assert responses[0].json() == responses[1].json()
+    with Session(app_engine) as session:
+        set_tenant(session, TenantContext(office.organization_id, owner_id))
+        assert (
+            session.scalar(
+                select(func.count()).select_from(Evidence).where(Evidence.case_id == case_id)
+            )
+            == 1
+        )
+        assert (
+            session.scalar(
+                select(func.count())
+                .select_from(CustodyEvent)
+                .where(CustodyEvent.case_id == case_id)
+            )
+            == 2
+        )
+    assert len([path for path in storage.rglob("*") if path.is_file()]) == 1
 
 
 def test_guarda_huella_custodia_y_cuota(

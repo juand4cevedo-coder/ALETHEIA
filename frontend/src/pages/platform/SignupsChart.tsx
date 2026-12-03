@@ -10,6 +10,12 @@ import { formatDay } from "./labels.ts";
 export function SignupsChart({ days }: { days: readonly PlatformSignupDay[] }) {
   const tableId = useId();
   const [hovered, setHovered] = useState<number | null>(null);
+  const [firstDay] = days;
+  if (!firstDay) {
+    return (
+      <p role="status">No hay datos sobre nuevas cuentas en este período.</p>
+    );
+  }
   const max = Math.max(1, ...days.map((day) => day.accounts));
   const total = days.reduce((sum, day) => sum + day.accounts, 0);
   const active = hovered === null ? null : days[hovered];
@@ -60,7 +66,7 @@ export function SignupsChart({ days }: { days: readonly PlatformSignupDay[] }) {
           </div>
         )}
         <div className={styles.axis} aria-hidden="true">
-          <span>{formatDay(days[0]?.day ?? "")}</span>
+          <span>{formatDay(firstDay.day)}</span>
           <span>Hoy</span>
         </div>
       </div>

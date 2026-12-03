@@ -140,6 +140,7 @@ export {
   verifyCustody,
   verifyEmail,
   viewPortal,
+  viewReceipt,
   wompiTerms,
 } from "./sdk.gen";
 export type {
@@ -980,6 +981,11 @@ export type {
   ViewPortalErrors,
   ViewPortalResponse,
   ViewPortalResponses,
+  ViewReceiptData,
+  ViewReceiptError,
+  ViewReceiptErrors,
+  ViewReceiptResponse,
+  ViewReceiptResponses,
   VitalsReport,
   VitalsSummary,
   VitalSummaryRow,

@@ -1,4 +1,4 @@
-"""Reto de la verificación de persona y la dependencia que lo exige (services/captcha.py)."""
+"""Reto contra envíos automatizados y dependencia que lo exige (services/captcha.py)."""
 
 import datetime
 from typing import Annotated
@@ -16,7 +16,7 @@ router = APIRouter(tags=["acceso"])
 CAPTCHA_HEADER = "X-Aletheia-Captcha"
 
 
-@router.get("/auth/captcha", summary="Reto de la verificación de persona")
+@router.get("/auth/captcha", summary="Reto de protección contra envíos automatizados")
 def captcha_challenge(
     response: Response,
     settings: Annotated[Settings, Depends(get_app_settings)],
@@ -55,7 +55,7 @@ def require_captcha(
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
             detail=(
-                "No pudimos comprobar que es una persona. Espere a que termine la verificación "
+                "No pudimos completar la comprobación de seguridad. Espere a que termine "
                 "e inténtelo de nuevo."
             ),
             headers={"Cache-Control": "no-store"},

@@ -50,7 +50,7 @@ export function RevokeInvitationDialog({
       }
     >
       <p>
-        El enlace que enviamos a{" "}
+        El enlace de la invitación para{" "}
         <strong translate="no">{invitation?.email}</strong> dejará de servir y
         el cupo quedará libre. Si cambia de opinión, puede enviar otra.
       </p>

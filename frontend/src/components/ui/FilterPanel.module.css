@@ -1,5 +1,6 @@
 .panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 
@@ -29,8 +30,17 @@
 }
 
 .summary:focus-visible {
-  outline: 2px solid var(--ink-500);
+  outline: 2px solid var(--focus-outline-color);
   outline-offset: 2px;
+}
+
+.chevron {
+  flex: none;
+  color: var(--text-2);
+}
+
+.panel[open] > .summary .chevron {
+  rotate: 180deg;
 }
 
 .count {
@@ -40,7 +50,7 @@
   height: 20px;
   padding: 0 var(--space-1);
   border-radius: var(--radius-pill);
-  background: var(--ink-900);
+  background: var(--action-fill);
   color: var(--on-ink);
   font-size: var(--font-size-label);
   line-height: 1;
@@ -48,7 +58,7 @@
 
 /* Con los filtros siempre visibles el botón sobra. */
 @media (min-width: 700px) {
-  .summary {
+  .panel:not([data-collapsible]) > .summary {
     display: none;
   }
 }

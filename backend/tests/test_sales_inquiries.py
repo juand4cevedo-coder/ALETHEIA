@@ -146,7 +146,7 @@ def test_exige_la_verificacion_de_persona(settings: Settings, owner_db: Session)
     ) as cliente:
         sin = cliente.post(_RUTA, json=_cuerpo())
         assert sin.status_code == 400
-        assert "persona" in sin.json()["detail"]
+        assert "comprobación de seguridad" in sin.json()["detail"]
 
         solucion = _solve(cliente.get("/api/v1/auth/captcha").json())
         con = cliente.post(_RUTA, json=_cuerpo(), headers={"X-Aletheia-Captcha": solucion})

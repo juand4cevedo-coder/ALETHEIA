@@ -128,7 +128,10 @@ const RECEIPT = {
   transaction_id: "tx-1",
 };
 
-function serve(onCheckout?: (body: unknown) => Response) {
+function serve(
+  onCheckout?: (body: unknown) => Response,
+  onConfirm?: () => Response,
+) {
   fetchMock.mockImplementation(async (input, init) => {
     const isRequest = typeof input !== "string";
     const url = isRequest ? (input as Request).url : String(input);
@@ -140,6 +143,12 @@ function serve(onCheckout?: (body: unknown) => Response) {
     if (path === "/api/v1/plans") return jsonResponse(CATALOG);
     if (path === "/api/v1/billing/quote") return jsonResponse(QUOTE);
     if (path === "/api/v1/billing/receipts") return jsonResponse([RECEIPT]);
+    if (
+      path === "/api/v1/billing/checkout-web/confirm" &&
+      method === "POST" &&
+      onConfirm
+    )
+      return onConfirm();
     if (path === "/api/v1/billing/payment-source")
       return jsonResponse({
         enabled: false,
@@ -158,6 +167,139 @@ function serve(onCheckout?: (body: unknown) => Response) {
 }
 
 describe("Plan y facturación con usuarios adicionales", () => {
+  it.each([
+    ["/api/v1/billing/quote", "Reintentar cálculo", QUOTE],
+    ["/api/v1/plans", "Reintentar planes", CATALOG],
+  ])("recupera %s sin iniciar un pago", async (path, label, response) => {
+    serve();
+    const otherRequests = fetchMock.getMockImplementation()!;
+    let attempts = 0;
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = new URL(
+        input instanceof Request ? input.url : String(input),
+        "http://localhost",
+      );
+      if (url.pathname === path) {
+        attempts += 1;
+        return attempts === 1
+          ? new Response(null, { status: 503 })
+          : jsonResponse(response);
+      }
+      return otherRequests(input, init);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/facturacion");
+    await user.click(await screen.findByRole("button", { name: label }));
+    const plan = await screen.findByRole("combobox", {
+      name: "Plan que quiere pagar",
+    });
+    await waitFor(() => expect(plan).toHaveFocus());
+    expect(attempts).toBe(2);
+    expect(
+      fetchMock.mock.calls.some(([input]) => {
+        const request = input instanceof Request ? input : null;
+        return (
+          request?.method === "POST" &&
+          new URL(request.url).pathname.includes("checkout")
+        );
+      }),
+    ).toBe(false);
+  });
+
+  it("no mueve el foco si la persona deja el reintento antes de recibir el cálculo", async () => {
+    serve();
+    const otherRequests = fetchMock.getMockImplementation()!;
+    let attempts = 0;
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = new URL(
+        input instanceof Request ? input.url : String(input),
+        "http://localhost",
+      );
+      if (url.pathname === "/api/v1/billing/quote") {
+        attempts += 1;
+        return attempts === 1 ? new Response(null, { status: 503 }) : pending;
+      }
+      return otherRequests(input, init);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/facturacion");
+    await user.click(
+      await screen.findByRole("button", { name: "Reintentar cálculo" }),
+    );
+    const account = screen.getByRole("button", {
+      name: /Opciones de la cuenta/,
+    });
+    await user.click(account);
+    finish(jsonResponse(QUOTE));
+    await screen.findByRole("combobox", { name: "Plan que quiere pagar" });
+    expect(account).toHaveFocus();
+  });
+
+  it("recupera los comprobantes sin iniciar un pago", async () => {
+    serve();
+    const otherRequests = fetchMock.getMockImplementation()!;
+    let attempts = 0;
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = new URL(
+        input instanceof Request ? input.url : String(input),
+        "http://localhost",
+      );
+      if (url.pathname === "/api/v1/billing/receipts") {
+        attempts += 1;
+        return attempts === 1
+          ? new Response(null, { status: 503 })
+          : jsonResponse([RECEIPT]);
+      }
+      return otherRequests(input, init);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/facturacion");
+    await user.click(
+      await screen.findByRole("button", { name: "Reintentar comprobantes" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Comprobantes de pago" }),
+    ).toHaveFocus();
+    expect(await screen.findByText(RECEIPT.number)).toBeVisible();
+    expect(attempts).toBe(2);
+    expect(
+      fetchMock.mock.calls.some(([input]) => {
+        const request = input instanceof Request ? input : null;
+        return (
+          request?.method === "POST" &&
+          new URL(request.url).pathname.includes("checkout")
+        );
+      }),
+    ).toBe(false);
+  });
+
+  it("vuelve a consultar un pago cuando falla la confirmación, sin iniciar otro", async () => {
+    const confirm = vi
+      .fn()
+      .mockReturnValueOnce(jsonResponse({ status: 503 }, 503))
+      .mockReturnValueOnce(jsonResponse({ status: "APPROVED" }));
+    const create = vi.fn();
+    serve(create, confirm);
+    const user = userEvent.setup();
+    await renderRoute("/app/facturacion?id=transaccion-de-prueba");
+    const retry = await screen.findByRole("button", {
+      name: "Consultar estado del pago",
+    });
+    expect(
+      screen.queryByRole("button", { name: "Ir a pagar" }),
+    ).not.toBeInTheDocument();
+    await user.click(retry);
+    const status = await screen.findByText(
+      "Su pago quedó aprobado y el plan ya está activo.",
+    );
+    expect(status).toHaveFocus();
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(create).not.toHaveBeenCalled();
+  });
   it("elige el primer plan donde cabe el equipo y muestra el desglose antes de pagar", async () => {
     serve();
     const user = userEvent.setup();
@@ -237,6 +379,11 @@ describe("Plan y facturación con usuarios adicionales", () => {
     const list = await screen.findByRole("list", {
       name: "Comprobantes de pago",
     });
+    expect(
+      within(list).getByRole("link", {
+        name: `Ver comprobante ${RECEIPT.number} en el navegador`,
+      }),
+    ).toHaveAttribute("href", `/api/v1/billing/receipts/${RECEIPT.id}/html`);
     await waitFor(() =>
       expect(
         within(list).getByText(

@@ -5,6 +5,7 @@ import styles from "./OpeningRecordPreview.module.css";
 import { LlaveIcon } from "../../components/ui/icons.tsx";
 
 type OpeningRecordPreviewProps = {
+  id?: string;
   title: string;
   /** Dígitos del radicado, solo si ya son los 23; si no, la vista previa no lo muestra. */
   filingNumber?: string;
@@ -26,6 +27,7 @@ const GENESIS_PREFIX = "0000000000000000";
 // escribe, qué queda registrado al abrir el caso. No es una región viva: leerla en cada tecla
 // interrumpiría al lector de pantalla; está junto al formulario para consultarla cuando se quiera.
 export function OpeningRecordPreview({
+  id,
   title,
   filingNumber,
   internalReference,
@@ -43,7 +45,12 @@ export function OpeningRecordPreview({
       : "Sin radicado";
 
   return (
-    <section className={styles.preview} aria-labelledby={headingId}>
+    <section
+      id={id}
+      tabIndex={id ? -1 : undefined}
+      className={styles.preview}
+      aria-labelledby={headingId}
+    >
       <h2 id={headingId} className={styles.label}>
         Así quedará el registro de apertura
       </h2>
@@ -98,8 +105,8 @@ export function OpeningRecordPreview({
         <p className={styles.key}>
           <LlaveIcon size={16} aria-hidden="true" />
           <span>
-            Este caso tiene su propia llave de cifrado. Se guarda cifrada con
-            una llave maestra que está fuera de la base de datos.
+            Al abrir el caso, se genera su propia llave de cifrado. Se guarda
+            cifrada con una llave maestra que está fuera de la base de datos.
           </span>
         </p>
       </article>

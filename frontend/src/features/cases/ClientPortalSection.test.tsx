@@ -1,11 +1,23 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { createQueryClient } from "../../api/queryClient.ts";
+import * as sessionApi from "../../api/sessionFetch.ts";
 import { jsonResponse } from "../../test/render.tsx";
 import { ClientPortalSection } from "./ClientPortalSection.tsx";
+import {
+  markPortalUploadUnconfirmed,
+  readPortalFileDraft,
+  savePortalFileDraft,
+} from "./portalFileDraft.ts";
 
 const CASE_ID = "01890a5d-ac96-774b-bcce-b302099a8070";
 const fetchMock = vi.fn<typeof fetch>();
@@ -14,6 +26,8 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 function access(status: "active" | "revoked" = "active") {
   return {
@@ -29,15 +43,79 @@ function access(status: "active" | "revoked" = "active") {
   };
 }
 
-function renderPortal(caseOpen = true) {
+function renderPortal(caseOpen = true, owner = "persona") {
   return render(
     <QueryClientProvider
       client={createQueryClient({ queries: { retry: false } })}
     >
-      <ClientPortalSection caseId={CASE_ID} caseOpen={caseOpen} />
+      <ClientPortalSection caseId={CASE_ID} caseOpen={caseOpen} owner={owner} />
     </QueryClientProvider>,
   );
 }
+
+it("conserva invitación y aviso para la misma cuenta al volver al portal", async () => {
+  serve({ accesses: [], updates: [] });
+  const user = userEvent.setup();
+  const first = renderPortal();
+  await user.type(screen.getByLabelText("Nombre del cliente"), "María Pérez");
+  await user.type(
+    screen.getByLabelText("Correo del cliente"),
+    "maria@example.com",
+  );
+  await user.click(
+    screen.getByRole("checkbox", { name: /Mi cliente me autorizó/ }),
+  );
+  await user.type(
+    screen.getByLabelText("Nuevo aviso"),
+    "Hay una actualización pendiente",
+  );
+  first.unmount();
+  const second = renderPortal();
+  expect(screen.getByLabelText("Nombre del cliente")).toHaveValue(
+    "María Pérez",
+  );
+  expect(screen.getByLabelText("Correo del cliente")).toHaveValue(
+    "maria@example.com",
+  );
+  expect(screen.getByLabelText("Nuevo aviso")).toHaveValue(
+    "Hay una actualización pendiente",
+  );
+  expect(
+    screen.getByRole("checkbox", { name: /Mi cliente me autorizó/ }),
+  ).not.toBeChecked();
+  second.unmount();
+  renderPortal(true, "otra persona");
+  expect(screen.getByLabelText("Nombre del cliente")).toHaveValue("");
+  expect(screen.getByLabelText("Nuevo aviso")).toHaveValue("");
+});
+
+it("solicita elegir el documento otra vez si no se puede restaurar el selector", async () => {
+  serve({ accesses: [], updates: [] });
+  savePortalFileDraft("persona", CASE_ID, new File(["copia"], "copia.txt"));
+  renderPortal();
+  await waitFor(() =>
+    expect(readPortalFileDraft("persona", CASE_ID)).toBeNull(),
+  );
+  expect(screen.getByLabelText("Archivo para el cliente")).toHaveValue("");
+});
+
+it("avisa en el portal abierto cuando una respuesta anterior se pierde", async () => {
+  serve({ accesses: [], updates: [] });
+  const user = userEvent.setup();
+  renderPortal();
+  await user.upload(
+    screen.getByLabelText("Archivo para el cliente"),
+    new File(["dato"], "copia.txt"),
+  );
+  const submitted = readPortalFileDraft("persona", CASE_ID);
+  if (!submitted) throw new Error("Falta el archivo");
+  act(() => markPortalUploadUnconfirmed("persona", CASE_ID));
+  expect(
+    screen.getByText(
+      "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
+    ),
+  ).toBeVisible();
+});
 
 function serve(state: {
   invited?: unknown;
@@ -118,10 +196,11 @@ it("explica qué ve el cliente y que todavía no hay nadie invitado", async () =
   expect(
     screen.getByText("Todavía no publicó ningún aviso."),
   ).toBeInTheDocument();
-  expect(screen.getByText(/nada más/)).toBeInTheDocument();
+  expect(screen.getByText(/documentos que comparta aquí/)).toBeInTheDocument();
+  expect(screen.getByText(/puede escribirle al despacho/)).toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "Enviar invitación" }),
-  ).toBeDisabled();
+  ).toHaveAttribute("aria-disabled", "true");
 });
 
 it("no envía un correo mal escrito", async () => {
@@ -161,13 +240,20 @@ it("invita a un cliente, avisa a dónde llegó el enlace y lo lista", async () =
   );
   const enviar = screen.getByRole("button", { name: "Enviar invitación" });
   // Sin confirmar la autorización del cliente no se puede invitar (ADR-065).
-  expect(enviar).toBeDisabled();
+  expect(enviar).toHaveAttribute("aria-disabled", "true");
   await user.click(screen.getByRole("checkbox", { name: /me autorizó/ }));
   await user.click(enviar);
 
   expect(
-    await screen.findByText(/Le enviamos el enlace a maria@example.com/),
+    await screen.findByText(/Registramos la invitación para maria@example.com/),
   ).toBeInTheDocument();
+  expect(enviar).toHaveFocus();
+  expect(enviar).toHaveAttribute("aria-disabled", "true");
+  expect(
+    screen
+      .getAllByRole("status")
+      .filter((node) => node.textContent.includes("maria@example.com")),
+  ).toHaveLength(1);
   expect(
     await screen.findByRole("list", { name: "Clientes con acceso" }),
   ).toBeInTheDocument();
@@ -181,13 +267,20 @@ it("quita el acceso de un cliente", async () => {
   renderPortal();
 
   await user.click(
-    await screen.findByRole("button", { name: "Quitar acceso" }),
+    await screen.findByRole("button", {
+      name: "Quitar acceso a María Pérez (maria@example.com)",
+    }),
   );
 
   expect(await screen.findByText(/Sin acceso/)).toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Quitar acceso" }),
+    screen.queryByRole("button", {
+      name: "Quitar acceso a María Pérez (maria@example.com)",
+    }),
   ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Clientes con acceso" }),
+  ).toHaveFocus();
 });
 
 it("publica un aviso, vacía el campo y lo muestra", async () => {
@@ -200,13 +293,25 @@ it("publica un aviso, vacía el campo y lo muestra", async () => {
     screen.getByRole("textbox", { name: "Nuevo aviso" }),
     "Se radicó la demanda",
   );
-  await user.click(screen.getByRole("button", { name: "Publicar aviso" }));
+  const publicar = screen.getByRole("button", { name: "Publicar aviso" });
+  publicar.focus();
+  await user.keyboard("{Enter}");
 
   expect(await screen.findByText("Se radicó la demanda")).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Nuevo aviso" })).toHaveValue("");
+  expect(publicar).toHaveFocus();
+  expect(publicar).toHaveAttribute("aria-disabled", "true");
+  expect(
+    screen
+      .getAllByRole("status")
+      .filter((node) =>
+        node.textContent.includes("El aviso ya está disponible"),
+      ),
+  ).toHaveLength(1);
 });
 
 it("en un caso archivado conserva lo compartido y no deja invitar ni publicar", async () => {
+  const user = userEvent.setup();
   serve({ accesses: [access()], updates: [] });
   renderPortal(false);
 
@@ -217,6 +322,12 @@ it("en un caso archivado conserva lo compartido y no deja invitar ni publicar", 
   expect(
     screen.queryByRole("button", { name: "Publicar aviso" }),
   ).not.toBeInTheDocument();
+
+  screen.getByRole("button", { name: "Cerrar este aviso" }).focus();
+  await user.keyboard("{Enter}");
+  expect(
+    screen.getByRole("heading", { name: "Portal del cliente" }),
+  ).toHaveFocus();
 });
 
 it("muestra los mensajes de clientes y los marca como leídos al abrir", async () => {
@@ -280,11 +391,352 @@ it("lista los documentos para el cliente y deja quitarlos", async () => {
 
   expect(await screen.findByText("resumen.pdf")).toBeInTheDocument();
   expect(screen.getByText(/subido por Laura Gómez/)).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Quitar" }));
+  await user.click(
+    screen.getByRole("button", { name: "Quitar documento resumen.pdf" }),
+  );
 
   expect(
     await screen.findByText("Todavía no subió ningún documento."),
   ).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Documentos para el cliente" }),
+  ).toHaveFocus();
+});
+
+it("avisa si no se confirma el retiro de un documento", async () => {
+  serve({
+    accesses: [],
+    updates: [],
+    documents: [
+      {
+        id: "01890a5d-ac96-774b-bcce-b302099a8010",
+        filename: "resumen.pdf",
+        size_bytes: 2048,
+        created_at: "2026-11-22T21:30:00Z",
+        uploaded_by_name: "Laura Gómez",
+        sha256: "a".repeat(64),
+      },
+    ],
+  });
+  const original = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (input, init) =>
+    (input as Request).method === "DELETE"
+      ? jsonResponse({}, 503)
+      : original(input, init),
+  );
+  const user = userEvent.setup();
+  renderPortal();
+  await user.click(
+    await screen.findByRole("button", { name: "Quitar documento resumen.pdf" }),
+  );
+  expect(await screen.findByText(/No recibimos confirmación/)).toBeVisible();
+  expect(screen.getByText("resumen.pdf")).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: "Documentos para el cliente" }),
+  ).toHaveFocus();
+});
+
+it("no muestra documentos desactualizados si falla la consulta después del retiro", async () => {
+  serve({
+    accesses: [],
+    updates: [],
+    documents: [
+      {
+        id: "01890a5d-ac96-774b-bcce-b302099a8010",
+        filename: "resumen.pdf",
+        size_bytes: 2048,
+        created_at: "2026-11-22T21:30:00Z",
+        uploaded_by_name: "Laura Gómez",
+        sha256: "a".repeat(64),
+      },
+    ],
+  });
+  const original = fetchMock.getMockImplementation()!;
+  let reads = 0;
+  fetchMock.mockImplementation(async (input, init) => {
+    const request = input as Request;
+    if (
+      request.method === "GET" &&
+      new URL(request.url).pathname.endsWith("/portal/documents") &&
+      ++reads === 2
+    ) {
+      return jsonResponse({}, 503);
+    }
+    return original(input, init);
+  });
+  const user = userEvent.setup();
+  renderPortal();
+  await user.click(
+    await screen.findByRole("button", { name: "Quitar documento resumen.pdf" }),
+  );
+  expect(
+    await screen.findByText("No pudimos consultar los documentos."),
+  ).toBeVisible();
+  expect(screen.queryByText("resumen.pdf")).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: "Reintentar documentos" }),
+  );
+  expect(
+    await screen.findByText("Todavía no subió ningún documento."),
+  ).toBeVisible();
+});
+
+it("asocia el archivo vacío al selector antes de enfocar", async () => {
+  serve({ accesses: [], updates: [], documents: [] });
+  const user = userEvent.setup();
+  renderPortal();
+  const file = await screen.findByLabelText("Archivo para el cliente", {
+    selector: "input",
+  });
+  await user.upload(file, new File([], "vacio.txt"));
+  const button = screen.getByRole("button", { name: "Subir documento" });
+  button.focus();
+  let invalidOnFocus: string | null = null;
+  file.addEventListener("focus", () => {
+    invalidOnFocus = file.getAttribute("aria-invalid");
+  });
+  fireEvent.submit(button.closest("form")!);
+  expect(file).toHaveFocus();
+  expect(invalidOnFocus).toBe("true");
+  expect(file).toHaveAccessibleDescription(
+    "Seleccione un archivo con contenido.",
+  );
+});
+
+it("conserva foco y anuncia el avance real al subir un documento", async () => {
+  serve({ accesses: [], updates: [], documents: [] });
+  let finish!: (response: Response) => void;
+  let progress!: (value: { loaded: number; total: number }) => void;
+  const pending = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  const upload = vi
+    .spyOn(sessionApi, "sessionUpload")
+    .mockImplementation((_url, _body, options) => {
+      progress = options!.onProgress!;
+      return pending;
+    });
+  const user = userEvent.setup();
+  renderPortal();
+  await user.upload(
+    await screen.findByLabelText("Archivo para el cliente", {
+      selector: "input",
+    }),
+    new File(["dato"], "copia.txt"),
+  );
+  const submit = screen.getByRole("button", { name: "Subir documento" });
+  submit.focus();
+  fireEvent.submit(submit.closest("form")!);
+  const button = screen.getByRole("button", { name: "Subiendo" });
+  expect(button).toHaveFocus();
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  await user.keyboard("{Enter}");
+  expect(upload).toHaveBeenCalledTimes(1);
+  act(() => progress({ loaded: 199, total: 200 }));
+  expect(screen.getByRole("progressbar")).toHaveAttribute(
+    "aria-valuenow",
+    "99",
+  );
+  expect(screen.getByRole("button", { name: "Subiendo 99%" })).toHaveFocus();
+  act(() => progress({ loaded: 200, total: 200 }));
+  expect(
+    screen.getByText("Archivo enviado. Esperando confirmación."),
+  ).toBeInTheDocument();
+  finish(jsonResponse({}, 201));
+  expect(
+    await screen.findByText("Documento subido.", { selector: "p" }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Subir documento" })).toHaveFocus();
+});
+
+it("permite reintentar la consulta de documentos y conserva el foco", async () => {
+  serve({ accesses: [], updates: [], documents: [] });
+  const original = fetchMock.getMockImplementation()!;
+  let attempts = 0;
+  fetchMock.mockImplementation(async (input, init) => {
+    if (
+      new URL((input as Request).url).pathname.endsWith("/portal/documents") &&
+      ++attempts === 1
+    ) {
+      return jsonResponse({}, 503);
+    }
+    return original(input, init);
+  });
+  const user = userEvent.setup();
+  renderPortal();
+  await user.click(
+    await screen.findByRole("button", { name: "Reintentar documentos" }),
+  );
+  const heading = screen.getByRole("heading", {
+    name: "Documentos para el cliente",
+  });
+  expect(heading).toHaveFocus();
+  expect(
+    await screen.findByText("Todavía no subió ningún documento."),
+  ).toBeInTheDocument();
+  expect(heading).toHaveFocus();
+});
+
+it.each([
+  [
+    "/portal/accesses",
+    "Reintentar accesos",
+    "Clientes con acceso",
+    "Todavía no invitó a ningún cliente.",
+  ],
+  [
+    "/portal/messages",
+    "Reintentar mensajes",
+    "Mensajes de clientes",
+    "Todavía no le escribió ningún cliente. Para responderle, publique un aviso o use sus canales de siempre.",
+  ],
+  [
+    "/portal/updates",
+    "Reintentar avisos",
+    "Avisos para el cliente",
+    "Todavía no publicó ningún aviso.",
+  ],
+])(
+  "permite recuperar la consulta %s",
+  async (path, retryName, headingName, emptyText) => {
+    serve({ accesses: [], updates: [], documents: [] });
+    const original = fetchMock.getMockImplementation()!;
+    let attempts = 0;
+    fetchMock.mockImplementation(async (input, init) => {
+      if (
+        new URL((input as Request).url).pathname.endsWith(path) &&
+        ++attempts === 1
+      ) {
+        return jsonResponse({}, 503);
+      }
+      return original(input, init);
+    });
+    const user = userEvent.setup();
+    renderPortal();
+    const retry = await screen.findByRole("button", { name: retryName });
+    expect(screen.queryByText(emptyText)).not.toBeInTheDocument();
+    await user.click(retry);
+    const heading = screen.getByRole("heading", { name: headingName });
+    expect(heading).toHaveFocus();
+    expect(await screen.findByText(emptyText)).toBeInTheDocument();
+    expect(heading).toHaveFocus();
+  },
+);
+
+it.each(["network", "server"])(
+  "ante una respuesta incierta (%s) conserva el aviso al volver",
+  async (failure) => {
+    serve({ accesses: [], updates: [], documents: [] });
+    const upload = vi.spyOn(sessionApi, "sessionUpload");
+    if (failure === "network")
+      upload.mockRejectedValue(new Error("Sin conexión"));
+    else upload.mockResolvedValue(jsonResponse({}, 503));
+    const user = userEvent.setup();
+    const first = renderPortal();
+    const file = await screen.findByLabelText("Archivo para el cliente", {
+      selector: "input",
+    });
+    await user.upload(file, new File(["dato"], "copia.txt"));
+    const button = screen.getByRole("button", { name: "Subir documento" });
+    button.focus();
+    fireEvent.submit(button.closest("form")!);
+    expect(
+      await screen.findByText(
+        "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
+      ),
+    ).toBeVisible();
+    expect((file as HTMLInputElement).files?.[0]?.name).toBe("copia.txt");
+    expect(button).toHaveFocus();
+    first.unmount();
+    renderPortal();
+    expect(
+      screen.getByText(
+        "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
+      ),
+    ).toBeVisible();
+  },
+);
+
+it("reutiliza la clave al reintentar el mismo archivo del portal", async () => {
+  serve({ accesses: [], updates: [], documents: [] });
+  const upload = vi
+    .spyOn(sessionApi, "sessionUpload")
+    .mockRejectedValueOnce(new Error("Sin conexión"))
+    .mockResolvedValueOnce(jsonResponse({}, 201));
+  const user = userEvent.setup();
+  renderPortal();
+  await user.upload(
+    await screen.findByLabelText("Archivo para el cliente", {
+      selector: "input",
+    }),
+    new File(["dato"], "copia.txt"),
+  );
+  const button = screen.getByRole("button", { name: "Subir documento" });
+  fireEvent.submit(button.closest("form")!);
+  await screen.findByText(
+    "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
+  );
+  fireEvent.submit(button.closest("form")!);
+  await screen.findByText("Documento subido.", { selector: "p" });
+  const firstKey = upload.mock.calls[0]?.[2]?.headers?.["Idempotency-Key"];
+  const secondKey = upload.mock.calls[1]?.[2]?.headers?.["Idempotency-Key"];
+  expect(firstKey).toBeTruthy();
+  expect(secondKey).toBe(firstKey);
+});
+
+it("confirma la subida y permite recuperar una lista que no se actualizó", async () => {
+  serve({ accesses: [], updates: [], documents: [] });
+  const original = fetchMock.getMockImplementation()!;
+  let documentRequests = 0;
+  fetchMock.mockImplementation(async (input, init) => {
+    if (
+      new URL((input as Request).url).pathname.endsWith("/portal/documents") &&
+      ++documentRequests === 2
+    ) {
+      return jsonResponse({}, 503);
+    }
+    return original(input, init);
+  });
+  vi.spyOn(sessionApi, "sessionUpload").mockResolvedValue(
+    jsonResponse({}, 201),
+  );
+  const user = userEvent.setup();
+  renderPortal();
+  await screen.findByText("Todavía no subió ningún documento.");
+  await user.upload(
+    await screen.findByLabelText("Archivo para el cliente", {
+      selector: "input",
+    }),
+    new File(["dato"], "copia.txt"),
+  );
+  const button = screen.getByRole("button", { name: "Subir documento" });
+  button.focus();
+  fireEvent.submit(button.closest("form")!);
+  expect(
+    await screen.findByText(
+      /El documento se subió, pero no pudimos actualizar la lista/,
+    ),
+  ).toBeVisible();
+  expect(
+    screen.getByText("Documento subido.", { selector: "p" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText("Todavía no subió ningún documento."),
+  ).not.toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: "Reintentar documentos" }),
+  );
+  expect(
+    await screen.findByText("Todavía no subió ningún documento."),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByText(
+      /El documento se subió, pero no pudimos actualizar la lista/,
+    ),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Documentos para el cliente" }),
+  ).toHaveFocus();
 });
 
 it("en un caso archivado no deja subir documentos", async () => {

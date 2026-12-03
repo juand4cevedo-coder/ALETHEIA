@@ -36,11 +36,20 @@
   height: calc(var(--touch-target) - var(--space-3));
   border: 1px solid var(--brass-400);
   border-radius: 50%;
-  background: var(--ink-900);
+  background: var(--action-fill);
   color: var(--on-ink);
   font-size: var(--font-size-label);
   font-weight: 600;
   line-height: var(--line-height-label);
+}
+
+@media (forced-colors: active) {
+  .seal {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
 }
 
 /* En celular el nombre no cabe a la vista, pero sigue siendo parte del nombre del botón. */
@@ -89,6 +98,8 @@
   right: 0;
   z-index: 20;
   width: min(var(--menu-width), calc(100vw - 2 * var(--space-4)));
+  max-height: calc(100dvh - var(--header-height) - var(--space-4));
+  overflow-y: auto;
   padding: var(--space-2);
   border-radius: 22px;
   background: var(--paper-raised);
@@ -119,15 +130,14 @@
   font-size: var(--font-size-ui);
   font-weight: 500;
   line-height: var(--line-height-ui);
+  overflow-wrap: anywhere;
 }
 
 .panelEmail {
-  overflow: hidden;
   color: var(--text-2);
   font-size: var(--font-size-support);
   line-height: var(--line-height-support);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .panelRole {
@@ -136,6 +146,7 @@
   font-size: var(--font-size-label);
   font-weight: 500;
   line-height: var(--line-height-label);
+  overflow-wrap: anywhere;
 }
 
 .actions {

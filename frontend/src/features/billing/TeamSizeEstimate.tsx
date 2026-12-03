@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { Link } from "react-router";
 
 import type { PublicPlan } from "../../api/generated";
-import { formatCop } from "./format.ts";
+import { formatCop, type BillingCycle } from "./format.ts";
 import { CORPORATE_QUOTE_URL, cheapestPlanFor } from "./plans.ts";
 import styles from "./TeamSizeEstimate.module.css";
 
@@ -11,16 +11,21 @@ const MAX_PEOPLE = 200;
 // Desde este tamaño, además del plan más barato, se sugiere pedir una cotización.
 const CORPORATE_FROM = 25;
 
-/** Cuánto paga al mes un despacho según cuántas personas son. Usa las mismas reglas del cobro
- * (plan más usuarios adicionales), así que el número coincide con el desglose antes de pagar. */
-export function TeamSizeEstimate({ plans }: { plans: readonly PublicPlan[] }) {
+/** Calcula el costo del equipo para el ciclo elegido, con las reglas del cobro. */
+export function TeamSizeEstimate({
+  plans,
+  cycle = "monthly",
+}: {
+  plans: readonly PublicPlan[];
+  cycle?: BillingCycle;
+}) {
   const inputId = useId();
   const [value, setValue] = useState("3");
   const people = Math.min(
     Math.max(Number.parseInt(value, 10) || MIN_PEOPLE, MIN_PEOPLE),
     MAX_PEOPLE,
   );
-  const best = cheapestPlanFor(plans, people);
+  const best = cheapestPlanFor(plans, people, cycle);
 
   return (
     <section className={styles.box} aria-labelledby={`${inputId}-titulo`}>
@@ -60,14 +65,15 @@ export function TeamSizeEstimate({ plans }: { plans: readonly PublicPlan[] }) {
           ) : (
             <>
               <strong>
-                {best.plan.name}: {formatCop(best.monthly)} al mes
+                {best.plan.name}: {formatCop(best.total)}{" "}
+                {cycle === "monthly" ? "al mes" : "al año"}
               </strong>
               <span>
                 {best.extra === 0
                   ? `Incluye ${best.plan.included_users} usuarios.`
                   : `${best.plan.included_users} usuarios incluidos y ${best.extra} ${
                       best.extra === 1 ? "adicional" : "adicionales"
-                    } a ${formatCop(best.plan.extra_user_price_cop!)} cada uno.`}
+                    } a ${formatCop(best.plan.extra_user_price_cop! * (cycle === "annual" ? 10 : 1))} cada uno ${cycle === "monthly" ? "al mes" : "al año"}.`}
               </span>
             </>
           )}

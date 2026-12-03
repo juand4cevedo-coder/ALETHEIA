@@ -28,7 +28,7 @@ export function Hash({ value, variant = "full", copyable = true }: HashProps) {
   const blocks = hashBlocks(normalized);
 
   useEffect(() => {
-    if (copyState === "idle") return;
+    if (copyState !== "copied") return;
     const timer = window.setTimeout(() => setCopyState("idle"), FEEDBACK_MS);
     return () => window.clearTimeout(timer);
   }, [copyState]);
@@ -45,7 +45,9 @@ export function Hash({ value, variant = "full", copyable = true }: HashProps) {
 
   return (
     <span className={styles.hash}>
-      {variant === "full" ? (
+      {copyState === "failed" ? (
+        <code className={styles.value}>{normalized}</code>
+      ) : variant === "full" ? (
         <code className={styles.value}>{blocks.join(" ")}</code>
       ) : (
         <code className={styles.value}>

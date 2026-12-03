@@ -7,8 +7,16 @@ import { FileDropzone } from "./FileDropzone.tsx";
 function renderZone(progress: number | null = null) {
   return render(
     <form>
-      <label htmlFor="archivo">Archivo</label>
-      <FileDropzone id="archivo" name="archivo" required progress={progress} />
+      <label htmlFor="archivo" id="archivo-etiqueta">
+        Archivo
+      </label>
+      <FileDropzone
+        id="archivo"
+        name="archivo"
+        labelledBy="archivo-etiqueta"
+        required
+        progress={progress}
+      />
     </form>,
   );
 }
@@ -23,12 +31,14 @@ it("muestra el archivo elegido con su tamaño y deja quitarlo", async () => {
     type: "text/plain",
   });
   await user.upload(input, file);
+  expect(input).toHaveAccessibleName("Archivo");
   expect(screen.getByText("acta.txt")).toBeInTheDocument();
   expect(screen.getByText("19 bytes")).toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Quitar el archivo" }));
   expect(screen.getByText("Arrastre un archivo aquí")).toBeInTheDocument();
   expect(input).toHaveValue("");
+  expect(input).toHaveFocus();
 });
 
 it("vuelve a su estado inicial cuando el formulario se reinicia", async () => {

@@ -374,7 +374,12 @@ function AcceptForm({
         )}
 
         <div className={styles.submit}>
-          <Button type="submit" block busy={accept.isPending}>
+          <Button
+            type="submit"
+            block
+            busy={accept.isPending}
+            keepFocusWhileBusy
+          >
             {accept.isPending
               ? "Ingresando"
               : isNew

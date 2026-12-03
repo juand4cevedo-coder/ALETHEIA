@@ -76,11 +76,13 @@ describe("Verificar el correo (HU-006, CP-006)", () => {
       screen.getByRole("button", { name: "Enviarme un enlace nuevo" }),
     );
 
-    expect(
-      await within(screen.getByRole("main")).findByRole("status"),
-    ).toHaveTextContent(
-      "Si hay una cuenta por verificar con ana@example.com, le enviamos un enlace nuevo.",
+    const confirmation = await within(screen.getByRole("main")).findByText(
+      /Si hay una cuenta por verificar con/,
     );
+    expect(confirmation).toHaveTextContent(
+      "Si hay una cuenta por verificar con ana@example.com, solicitamos el envío de un enlace nuevo.",
+    );
+    expect(confirmation).toHaveFocus();
     expect(await requestBody(1)).toEqual({
       path: "/api/v1/auth/verify-email/resend",
       body: { email: "ana@example.com" },

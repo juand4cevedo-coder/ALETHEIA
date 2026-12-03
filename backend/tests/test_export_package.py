@@ -74,6 +74,7 @@ def test_zip_contiene_original_manifiesto_custodia_informe_y_sello_si_existe() -
             "custody/events.json",
             "custody/head.tsr",
             "report.pdf",
+            "report.html",
             "manifest.json",
         }
         assert archive.read(f"files/{FILE_ID}") == b"abc"
@@ -109,7 +110,7 @@ def test_sello_pendiente_no_inventa_token() -> None:
 
 def test_paquete_genera_informe_pdf_si_no_se_proporciona() -> None:
     target = io.BytesIO()
-    build_package(
+    manifest = build_package(
         target,
         export_id=EXPORT_ID,
         case_id=CASE_ID,
@@ -121,6 +122,13 @@ def test_paquete_genera_informe_pdf_si_no_se_proporciona() -> None:
     with zipfile.ZipFile(io.BytesIO(target.getvalue())) as archive:
         report = PdfReader(io.BytesIO(archive.read("report.pdf")))
         assert "Sellos pendientes: 1" in report.pages[0].extract_text()
+        html = archive.read("report.html").decode()
+        assert '<html lang="es-CO">' in html
+        assert "<h1>Informe de preservación ALETHEIA</h1>" in html
+        assert "<dt>Sellos pendientes</dt><dd>1</dd>" in html
+        assert manifest.sha256.hex() in html
+        assert "Sin anclaje externo" in html
+        assert "files/&lt;id&gt;" in html
 
 
 def test_nombres_originales_iguales_no_colisionan() -> None:

@@ -115,6 +115,31 @@ describe("NotificationBell", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("cierra el panel al salir con Tab y devuelve el foco con Escape", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(inbox()));
+    const user = userEvent.setup();
+    renderBell();
+
+    const bell = await screen.findByRole("button", {
+      name: "Avisos, 1 sin leer",
+    });
+    bell.focus();
+    await user.keyboard("{Enter}");
+    await user.tab();
+    expect(
+      screen.getByRole("button", { name: "Marcar todo como leído" }),
+    ).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(bell).toHaveFocus();
+    expect(bell).toHaveAttribute("aria-expanded", "false");
+
+    await user.keyboard("{Enter}");
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    expect(bell).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("permite reintentar cuando no se pueden consultar los avisos", async () => {
     fetchMock
       .mockResolvedValueOnce(new Response(null, { status: 503 }))
@@ -161,6 +186,7 @@ describe("NotificationBell", () => {
     await user.click(
       screen.getByRole("button", { name: "Marcar todo como leído" }),
     );
+    expect(screen.getByRole("heading", { name: "Avisos" })).toHaveFocus();
     await waitFor(() =>
       expect(screen.queryByRole("alert")).not.toBeInTheDocument(),
     );

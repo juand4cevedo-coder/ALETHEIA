@@ -1,4 +1,4 @@
-"""Verificación de persona por prueba de trabajo, sin servicios de terceros.
+"""Protección contra envíos automatizados por prueba de trabajo, sin servicios de terceros.
 
 La API entrega un reto: una sal con su vencimiento, el SHA-256 de la sal seguida de un número
 secreto entre 0 y `maxnumber`, y la firma HMAC del reto. El navegador prueba números hasta dar

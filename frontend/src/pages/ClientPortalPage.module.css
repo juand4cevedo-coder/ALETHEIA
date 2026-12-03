@@ -1,5 +1,15 @@
+.screen h1,
+.screen strong {
+  overflow-wrap: anywhere;
+}
+
+.screen > header {
+  text-align: start;
+}
+
 .notice {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   padding: var(--space-5);
   border-radius: var(--radius-lg);
@@ -15,6 +25,7 @@
 
 .notice p {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .updates {
@@ -76,10 +87,17 @@
 
 .messageForm {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   padding: var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--paper-sunken);
+}
+
+.feedback {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--font-size-support);
 }
 
 .documents {

@@ -509,6 +509,7 @@ def upload_evidence(
     session: Annotated[Session, Depends(get_session)],
     wrapper: Annotated[KeyWrapper, Depends(get_key_wrapper)],
     settings: Annotated[Settings, Depends(get_app_settings)],
+    request_key: Annotated[uuid.UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> EvidenceUploadOut:
     response.headers["Cache-Control"] = "no-store"
     try:
@@ -524,14 +525,28 @@ def upload_evidence(
     storage_key = f"evidences/{evidence_id}"
     sink = new_evidence_sink(settings, storage_key)
     try:
-        received = evidence_service.upload(
-            session, principal, case_id, request, wrapper, sink, evidence_id, storage_key
+        recorded_id, received = evidence_service.upload(
+            session,
+            principal,
+            case_id,
+            request,
+            wrapper,
+            sink,
+            evidence_id,
+            storage_key,
+            request_key,
         )
     except evidence_service.UploadForbidden:
         raise HTTPException(403, detail=NOT_ALLOWED, headers=_NO_STORE) from None
     except evidence_service.UploadUnavailable:
         raise HTTPException(
             409, detail="El caso o el despacho no admiten nuevas evidencias.", headers=_NO_STORE
+        ) from None
+    except evidence_service.UploadKeyConflict:
+        raise HTTPException(
+            409,
+            detail="La clave de la solicitud ya se usó con otro archivo o datos.",
+            headers=_NO_STORE,
         ) from None
     except evidence_service.QuotaExceeded, FileTooLarge:
         raise HTTPException(
@@ -547,7 +562,7 @@ def upload_evidence(
             503, detail=KEYS_UNAVAILABLE, headers=_NO_STORE | {"Retry-After": _KMS_RETRY_SECONDS}
         ) from None
     return EvidenceUploadOut(
-        id=evidence_id,
+        id=recorded_id,
         sha256=received.sha256.hex(),
         size_bytes=received.size,
         tsa_status="pending",
@@ -785,6 +800,7 @@ def read_case(
         ) from None
     return CaseDetail(
         **_case_out(view).model_dump(),
+        created_by=view.case.created_by,
         members=[
             CaseMemberOut.model_validate(
                 {

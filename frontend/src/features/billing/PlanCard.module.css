@@ -50,7 +50,7 @@
   --text-2: var(--on-ink-2);
   --text-3: var(--on-ink-2);
   --line-control: var(--on-ink-2);
-  background: var(--ink-700);
+  background: var(--action-fill-hover);
   border-color: var(--line-control);
 }
 
@@ -201,7 +201,7 @@
 .card[data-recommended] .action a {
   border-color: var(--on-ink);
   background: var(--on-ink);
-  color: var(--ink-900);
+  color: var(--brand-on-light);
 }
 
 .card[data-recommended] .action a:hover {

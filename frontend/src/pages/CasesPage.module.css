@@ -25,10 +25,6 @@
   line-height: var(--line-height-ui);
 }
 
-.book > .loading {
-  padding: var(--space-6);
-}
-
 .spinner {
   animation: spin var(--motion-spin) linear infinite;
 }
@@ -49,19 +45,24 @@
   display: grid;
   gap: var(--space-4);
   max-width: var(--screen-narrow-width);
+  padding: var(--space-4);
 }
 
 /* ---------- Herramientas de la lista ---------- */
 .tools {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(max-content, 1fr);
   align-items: center;
-  gap: var(--space-3);
-  margin-bottom: calc(-1 * var(--space-3));
+  gap: var(--space-3) var(--space-5);
+  padding-block: var(--space-4);
+  border-block: 1px solid var(--ink-hairline);
 }
 
 .segments {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-self: end;
+  gap: var(--space-1);
   padding: var(--space-1);
   border: 0;
   border-radius: 16px;
@@ -73,7 +74,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--control-height-sm);
+  min-block-size: var(--touch-target);
+  min-inline-size: var(--touch-target);
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: 12px;
@@ -94,6 +96,8 @@
   position: absolute;
   /* Cubre también el borde del segmento: el objetivo táctil mide lo mismo que la cápsula. */
   inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
   margin: 0;
   opacity: 0;
   cursor: pointer;
@@ -101,14 +105,15 @@
 
 /* El segmento elegido lleva borde --line-control: la superficie sola no se distingue. */
 .segment:has(.segmentInput:checked) {
-  border-color: transparent;
+  border-color: var(--line-control);
   background: var(--paper-raised);
   box-shadow: var(--shadow-card);
   color: var(--brand-text-strong);
 }
 
 .segment:has(.segmentInput:focus-visible) {
-  outline: 2px solid var(--brass-600);
+  z-index: 1;
+  outline: 2px solid var(--focus-outline-color);
   outline-offset: 2px;
 }
 
@@ -119,50 +124,10 @@
   line-height: var(--line-height-label);
 }
 
-.filter {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 0 1 calc(var(--space-24) * 3);
-  min-width: 0;
-}
-
-.filterIcon {
-  position: absolute;
-  left: var(--space-3);
-  color: var(--text-3);
-  pointer-events: none;
-}
-
-.filterInput {
-  width: 100%;
-  min-height: var(--control-height);
-  /* El texto empieza después del ícono de 16 px. */
-  padding: 0 var(--space-3) 0
-    calc(var(--space-3) + var(--space-4) + var(--space-2));
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background: var(--paper-raised);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--font-size-ui);
-  transition:
-    border-color var(--motion-fast) var(--ease-standard),
-    box-shadow var(--motion-fast) var(--ease-standard);
-}
-
-.filterInput::placeholder {
-  color: var(--text-3);
-}
-
-.filterInput:focus-visible {
-  border-color: var(--brass-600);
-  outline: none;
-  box-shadow: var(--ring-focus);
-}
-
 .order {
-  margin: 0 0 0 auto;
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin: 0;
   color: var(--text-3);
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
@@ -175,7 +140,7 @@
 
 .archiveFilters {
   display: grid;
-  grid-template-columns: repeat(5, minmax(8.5rem, 1fr)) auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   align-items: end;
   gap: var(--space-3);
   min-width: 0;
@@ -184,14 +149,6 @@
   border: 0;
   border-radius: 24px;
   background: var(--paper-raised);
-}
-
-.archiveFilters legend {
-  padding: 0 var(--space-2);
-  color: var(--text);
-  font-size: var(--font-size-support);
-  font-weight: 500;
-  line-height: var(--line-height-support);
 }
 
 /* ---------- El libro ---------- */
@@ -212,12 +169,12 @@
 }
 
 .book[aria-busy="true"] {
-  opacity: 0.7;
+  min-block-size: 5rem;
 }
 
-/* El foco llega aquí por programa, tras cargar más casos; no necesita anillo. */
-[data-book-focus]:focus {
-  outline: none;
+.book [data-book-focus]:focus-visible {
+  outline-width: var(--focus-inset-width);
+  outline-offset: -4px;
 }
 
 .none {
@@ -235,12 +192,12 @@
   table-layout: fixed;
 }
 
-/* Encabezado de la tabla (especificación de identidad, sección 7): --text-3 a 12 px. */
+/* Los títulos de las columnas mantienen el contraste reforzado sobre el fondo tintado. */
 .table thead th {
   padding: var(--space-4) var(--space-3);
   border-bottom: 1px solid var(--ink-hairline);
   background: var(--tint-1);
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--font-size-label);
   font-weight: 500;
   line-height: var(--line-height-label);
@@ -391,7 +348,7 @@
 /* El foco se ve en toda la fila, que es lo que lleva al caso. */
 .title:focus-visible::after {
   border-radius: var(--radius-sm);
-  outline: 2px solid var(--brass-600);
+  outline: var(--focus-inset-width) solid var(--brass-600);
   outline-offset: -3px;
 }
 
@@ -593,37 +550,26 @@
   grid-column: 1 / -1;
 }
 
-@media (max-width: 900px) {
-  .order {
-    margin-left: 0;
+@media (max-width: 750px) {
+  .tools {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .archiveFilters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .segments,
+  .order {
+    justify-self: start;
   }
 }
 
 @media (max-width: 560px) {
-  .tools {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
   .segments {
     display: flex;
+    justify-self: stretch;
   }
 
   .segment {
     flex: 1;
     justify-content: center;
-  }
-
-  .filter {
-    flex-basis: auto;
-  }
-
-  .archiveFilters {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .cardFacts {
@@ -633,10 +579,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .segment,
-  .filterInput,
   .row,
   .chevron,
   .card {
     transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .segment:has(.segmentInput:checked) {
+    border-color: Highlight;
   }
 }

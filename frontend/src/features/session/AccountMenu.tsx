@@ -52,7 +52,7 @@ export function AccountMenu({ me }: { me: Me }) {
   // La organización y el rol van en líneas separadas, no unidos por un separador. Una cuenta
   // independiente lleva el nombre de la persona, así que repetirlo bajo su nombre no dice nada.
   const organization = me.platform_admin
-    ? null
+    ? "Administración de la plataforma"
     : me.organization?.kind === "individual"
       ? "Despacho independiente"
       : (me.organization?.name ?? null);
@@ -194,7 +194,10 @@ export function AccountMenu({ me }: { me: Me }) {
 
       <SignOutEverywhereDialog
         open={confirming}
-        onClose={() => setConfirming(false)}
+        onClose={() => {
+          setConfirming(false);
+          requestAnimationFrame(() => triggerRef.current?.focus());
+        }}
         onConfirm={session.signOutEverywhere}
         busy={session.pending === "everywhere"}
         failed={session.failed}

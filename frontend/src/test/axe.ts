@@ -4,9 +4,9 @@ import axe from "axe-core";
 // cuenta el criterio "sin errores graves en la revisión de accesibilidad" (RNF-013).
 const SERIOUS_IMPACTS = new Set(["serious", "critical"]);
 
-/** Ejecuta axe sobre el elemento y devuelve las fallas graves, en texto legible. */
-export async function seriousAxeViolations(
+async function axeViolations(
   element: Element,
+  allImpacts: boolean,
 ): Promise<string[]> {
   const results = await axe.run(element, {
     rules: {
@@ -16,9 +16,21 @@ export async function seriousAxeViolations(
     },
   });
   return results.violations
-    .filter((violation) => SERIOUS_IMPACTS.has(violation.impact ?? ""))
+    .filter(
+      (violation) => allImpacts || SERIOUS_IMPACTS.has(violation.impact ?? ""),
+    )
     .map(
       (violation) =>
         `${violation.id}: ${violation.help} (${violation.nodes.length} elementos)`,
     );
+}
+
+/** Ejecuta axe sobre el elemento y devuelve las fallas graves, en texto legible. */
+export function seriousAxeViolations(element: Element): Promise<string[]> {
+  return axeViolations(element, false);
+}
+
+/** Auditoría estricta: conserva todos los fallos que axe puede detectar en jsdom. */
+export function allAxeViolations(element: Element): Promise<string[]> {
+  return axeViolations(element, true);
 }

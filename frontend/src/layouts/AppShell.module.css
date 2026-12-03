@@ -65,6 +65,7 @@
 
 .menuButton {
   display: grid;
+  flex: none;
   place-items: center;
   width: var(--touch-target);
   height: var(--touch-target);
@@ -82,7 +83,6 @@
 }
 
 .menuButton:focus-visible {
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 
@@ -96,7 +96,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 40px;
+  min-height: var(--touch-target);
+  min-width: var(--touch-target);
   padding: 0 var(--space-3);
   border: 1px solid var(--ink-hairline);
   border-radius: var(--radius-pill);
@@ -118,7 +119,6 @@
 }
 
 .searchButton:focus-visible {
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 
@@ -177,9 +177,11 @@
   flex-direction: column;
   min-width: 0;
   min-height: calc(100dvh - var(--header-height));
-  /* El lienzo no es un solo color: arriba toma la menta de la marca y a los 560 px ya es el
-     papel. Da profundidad sin competir con los paneles. */
-  background: linear-gradient(180deg, var(--wash-menta) 0, var(--paper) 560px);
+  background:
+    radial-gradient(ellipse at 92% 0, var(--wash-oro), transparent 60%) top
+      right / min(100%, 780px) 490px no-repeat,
+    radial-gradient(ellipse 850px 650px at 0 0, var(--wash-menta), transparent),
+    var(--paper);
 }
 
 /* El contenido ocupa al menos una pantalla: el pie queda siempre debajo del pliegue, así no
@@ -219,7 +221,7 @@
   border-top: 1px solid var(--ink-hairline);
   color: var(--text-3);
   font-size: 12px;
-  line-height: 18px;
+  line-height: max(18px, 1.35em);
 }
 
 .footerLinks {
@@ -228,11 +230,12 @@
   gap: var(--space-2) var(--space-5);
 }
 
-/* 24 px de alto como mínimo (WCAG 2.5.8), aunque el texto sea pequeño. */
 .footer a {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
+  justify-content: center;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
   color: var(--text-2);
   text-decoration: none;
 }
@@ -303,7 +306,7 @@
     background: linear-gradient(
       180deg,
       var(--tint-1) 0%,
-      var(--wash-salvia) 100%
+      var(--paper-sunken) 100%
     );
     view-transition-name: workspace-sidebar;
   }

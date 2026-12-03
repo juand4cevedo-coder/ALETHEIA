@@ -1,5 +1,4 @@
-/* Panel genérico: tarjeta sobre el papel. La profundidad la dan el tono, la sombra de dos capas y
-   el filete metálico del borde superior; no lleva contorno. */
+/* El papel elevado recoge el color del lienzo en el borde superior. */
 .panel {
   display: grid;
   gap: var(--space-4);
@@ -7,6 +6,11 @@
   border: 1px solid transparent;
   border-radius: 24px;
   background: var(--paper-raised);
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--wash-salvia) 42%, var(--paper-raised)),
+    transparent 64%
+  );
   box-shadow: var(--brass-hairline), var(--shadow-card);
   animation: panelIn var(--motion-enter) var(--ease-out);
 }

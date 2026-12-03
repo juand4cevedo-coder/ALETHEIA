@@ -1,10 +1,11 @@
-"""Comprobantes de pago de ALETHEIA: se emiten una vez por pago aprobado y se descargan en PDF."""
+"""Comprobantes de pago de ALETHEIA en PDF y en el navegador."""
 
 import datetime
 import io
 
 import pytest
 from pypdf import PdfReader
+from reportlab.lib.colors import Color, white
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -14,7 +15,8 @@ from app.db.tenancy import TenantContext, set_tenant
 from app.models import Job, PaymentReceipt
 from app.services import checkout, payment_emails, payments, receipt_pdf, receipts
 from tests.conftest import NuevoCliente
-from tests.organizations import Oficina, crear_oficina
+from tests.organizations import Oficina, crear_miembro, crear_oficina
+from tests.pdf_accessibility import array, assert_tagged_pages, dictionary, structure
 from tests.test_cases_list import _sesion
 from tests.test_payments import (
     _MENSUAL_ESENCIAL_CENTAVOS,
@@ -41,6 +43,112 @@ def _pagar(db: Session, monkeypatch: pytest.MonkeyPatch, office: Oficina, tx: st
 def _comprobantes(db: Session, office: Oficina) -> list[PaymentReceipt]:
     set_tenant(db, TenantContext(office.organization_id, office.owner.id))
     return list(db.scalars(select(PaymentReceipt)))
+
+
+def test_el_pdf_mantiene_contraste_reforzado_en_sus_superficies() -> None:
+    def luminance(color: Color) -> float:
+        channels = (color.red, color.green, color.blue)
+        linear = tuple(
+            channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+            for channel in channels
+        )
+        return sum(
+            value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722), strict=True)
+        )
+
+    for text, background in (
+        (receipt_pdf.INK, receipt_pdf.WATERMARK),
+        (receipt_pdf.BRASS, receipt_pdf.WATERMARK),
+        (receipt_pdf.INK_DEEP, white),
+        (receipt_pdf.MUTED, white),
+        (receipt_pdf.MUTED, receipt_pdf.WATERMARK),
+        (receipt_pdf.MUTED, receipt_pdf.TINT),
+        (receipt_pdf.OK, receipt_pdf.OK_TINT),
+        (receipt_pdf.ON_INK_2, receipt_pdf.INK),
+        (white, receipt_pdf.INK),
+    ):
+        dark, bright = sorted((luminance(text), luminance(background)))
+        assert (bright + 0.05) / (dark + 0.05) >= 7
+
+
+def test_el_pdf_conserva_datos_largos_y_reserva_espacio_para_el_pie() -> None:
+    day = datetime.datetime(2026, 11, 30, 12, tzinfo=datetime.UTC)
+    name = "W" * 120
+    email = f"{'m' * 64}@{'m' * 62}.{'m' * 62}.{'m' * 60}.co"
+    plan = "W" * 120
+    receipt = PaymentReceipt(
+        number="CP-2026-000007",
+        issued_at=day,
+        period_start=day,
+        period_end=day + datetime.timedelta(days=30),
+        buyer_name=name,
+        buyer_email=email,
+        billing_cycle="monthly",
+        plan_name=plan,
+        amount_cop=59_900,
+        extra_users=1,
+        extra_users_cop=19_900,
+        gateway_transaction_id="0" * 100,
+        payment_method="CARD",
+    )
+    reader = PdfReader(io.BytesIO(receipt_pdf.render(receipt)), strict=True)
+    pages = [page.extract_text() for page in reader.pages]
+    assert len(pages) == 2
+    for index, page in enumerate(pages, start=1):
+        assert f"Página {index}" in page
+    assert name in pages[0].replace("\n", "")
+    assert email in pages[0].replace("\n", "")
+    assert plan in pages[0].replace("\n", "")
+    assert receipt.gateway_transaction_id in pages[1].replace("\n", "")
+    assert "No es una factura electrónica" in pages[1]
+
+    document, parents = structure(reader)
+    assert_tagged_pages(reader, parents)
+    items = [dictionary(item.get_object()) for item in array(document["/K"])]
+    roles = [str(item["/S"]) for item in items]
+    assert roles[0] == "/H1"
+    assert roles.count("/H2") == 4
+    table = items[roles.index("/Table")]
+    header, *rows = [dictionary(row.get_object()) for row in array(table["/K"])]
+    assert len(rows) == 2
+    for cell_ref in array(header["/K"]):
+        cell = dictionary(cell_ref.get_object())
+        assert str(cell["/S"]) == "/TH"
+        assert str(dictionary(cell["/A"])["/Scope"]) == "/Column"
+    assert all(len(array(row["/K"])) == 4 for row in rows)
+
+    assert_receipt_links(reader)
+
+    receipt.buyer_name = "Lucía Gómez"
+    receipt.buyer_email = "lucia@example.com"
+    receipt.plan_name = "Profesional"
+    receipt.gateway_transaction_id = "tx-prueba"
+    single = PdfReader(io.BytesIO(receipt_pdf.render(receipt)), strict=True)
+    assert len(single.pages) == 1
+    assert_tagged_pages(single, structure(single)[1])
+    assert_receipt_links(single)
+
+
+def assert_receipt_links(reader: PdfReader) -> None:
+    document, parents = structure(reader)
+    annotations = reader.pages[-1].annotations
+    assert annotations is not None
+    links = [
+        node
+        for node in array(document["/K"])
+        if str(dictionary(node.get_object())["/S"]) == "/Link"
+    ]
+    expected = [
+        ("Términos y condiciones de ALETHEIA", receipt_pdf.TERMS_URL),
+        ("Superintendencia de Industria y Comercio", receipt_pdf.CONSUMER_AUTHORITY_URL),
+    ]
+    for ref, link_ref, (label, url) in zip(annotations, links, expected, strict=True):
+        annotation = dictionary(ref.get_object())
+        element = dictionary(link_ref.get_object())
+        assert str(annotation["/Contents"]) == label == str(element["/Alt"])
+        assert str(dictionary(annotation["/A"])["/URI"]) == url
+        assert parents[annotation["/StructParent"]] == link_ref
+        assert dictionary(array(element["/K"])[1]).raw_get("/Obj") == ref
 
 
 def test_un_pago_aprobado_emite_un_comprobante_con_su_numero(
@@ -111,7 +219,9 @@ def test_el_pdf_trae_el_numero_el_valor_y_aclara_que_no_es_factura(
     pdf = receipt_pdf.render(comprobante)
 
     assert pdf.startswith(b"%PDF")
-    (pagina,) = PdfReader(io.BytesIO(pdf)).pages
+    lector = PdfReader(io.BytesIO(pdf))
+    assert str(lector.root_object["/Lang"]) == "es-CO"
+    (pagina,) = lector.pages
     texto = pagina.extract_text()
     for esperado in (
         "Comprobante de pago",
@@ -167,6 +277,21 @@ def test_el_responsable_lista_y_descarga_sus_comprobantes_y_los_demas_roles_no(
     assert numero in pdf.headers["content-disposition"]
     assert pdf.content.startswith(b"%PDF")
 
+    html_url = f"/api/v1/billing/receipts/{comprobante_id}/html"
+    html = cliente.get(html_url)
+    assert html.status_code == 200
+    assert html.headers["content-type"] == "text/html; charset=utf-8"
+    assert html.headers["cache-control"] == "no-store"
+    assert html.headers["referrer-policy"] == "no-referrer"
+    assert '<html lang="es-CO">' in html.text
+    assert "<h1>Comprobante de pago</h1>" in html.text
+    assert numero in html.text
+    assert "<dt>Total pagado</dt><dd>$29.900 COP</dd>" in html.text
+    assert f"/api/v1/billing/receipts/{comprobante_id}/pdf" in html.text
+    assert dispositivo().get(html_url).status_code == 401
+    abogado = crear_miembro(db, office, "abogado-recibos@example.test", "lawyer")
+    assert _sesion(dispositivo, abogado).get(html_url).status_code == 403
+
     inexistente = cliente.get("/api/v1/billing/receipts/00000000-0000-0000-0000-000000000000/pdf")
     assert inexistente.status_code == 404
     assert dispositivo().get("/api/v1/billing/receipts").status_code == 401
@@ -185,3 +310,4 @@ def test_el_comprobante_de_un_despacho_no_se_ve_desde_otro(
 
     assert cliente_otro.get("/api/v1/billing/receipts").json() == []
     assert cliente_otro.get(f"/api/v1/billing/receipts/{comprobante_id}/pdf").status_code == 404
+    assert cliente_otro.get(f"/api/v1/billing/receipts/{comprobante_id}/html").status_code == 404

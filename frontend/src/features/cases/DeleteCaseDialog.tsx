@@ -118,7 +118,7 @@ export function DeleteCaseDialog({ detail }: { detail: CaseDetail }) {
         />
         {request.error && (
           <Notice tone="error">
-            <p role="alert">
+            <p>
               {apiProblem(request.error).detail ??
                 "No pudimos pedir la eliminación. Inténtelo de nuevo."}
             </p>

@@ -42,7 +42,7 @@
   border: 2px solid var(--line-control);
   border-radius: var(--radius-pill);
   background: var(--paper-raised);
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--font-size-label);
   font-variant-numeric: tabular-nums;
   font-weight: 650;

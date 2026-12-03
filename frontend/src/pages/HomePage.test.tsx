@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SIGN_UP_LABEL } from "../config/site.ts";
-import { seriousAxeViolations } from "../test/axe.ts";
+import { allAxeViolations } from "../test/axe.ts";
 import { CATALOG } from "../test/plans.ts";
 import { jsonResponse, renderRoute } from "../test/render.tsx";
 
@@ -28,7 +28,7 @@ describe("Página de inicio (HU-001)", () => {
     const main = screen.getByRole("main");
     expect(within(main).getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Sus pruebas digitales, listas para el juzgado.",
+      "Sus pruebas digitales, organizadas y protegidas.",
     );
     expect(
       within(main).getByText("Para abogados y despachos en Colombia"),
@@ -100,7 +100,7 @@ describe("Página de inicio (HU-001)", () => {
     await user.keyboard("{Escape}");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
     expect(trigger).toHaveFocus();
-    expect(await seriousAxeViolations(container)).toEqual([]);
+    expect(await allAxeViolations(container)).toEqual([]);
   });
 
   it("los H2 siguen las preguntas del abogado, del beneficio al cierre", async () => {
@@ -183,7 +183,11 @@ describe("Página de inicio (HU-001)", () => {
     expect(dialog).toHaveAttribute("open");
     expect(menuButton).toHaveAttribute("aria-expanded", "true");
 
-    await user.click(within(dialog).getByRole("link", { name: "Precios" }));
+    await user.click(
+      within(dialog).getByRole("link", {
+        name: "Precios Planes claros para trabajar con su equipo.",
+      }),
+    );
     await waitFor(() => expect(dialog).not.toHaveAttribute("open"));
     expect(
       // El chunk de la página se carga aparte: en jsdom tarda más del 1 s predeterminado.

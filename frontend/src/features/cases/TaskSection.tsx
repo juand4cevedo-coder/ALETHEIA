@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { CaseMemberOut, CaseTaskOut } from "../../api/generated";
 import {
@@ -19,11 +19,19 @@ import { Button } from "../../components/ui/Button.tsx";
 import { Dialog } from "../../components/ui/Dialog.tsx";
 import { Field } from "../../components/ui/Field.tsx";
 import { Notice } from "../../components/ui/Notice.tsx";
+import { SearchField } from "../../components/ui/SearchField.tsx";
 import { Select } from "../../components/ui/Select.tsx";
 import { StatusBadge } from "../../components/ui/StatusBadge.tsx";
 import { apiProblem } from "../auth/apiProblem.ts";
 import { formatColombiaTime } from "./dates.ts";
-import { DUE_SHORTCUTS, dueInDays } from "./dueShortcuts.ts";
+import { colombiaDeadline, DUE_SHORTCUTS, dueInDays } from "./dueShortcuts.ts";
+import { CASE_SEARCH_MAX, caseSearchError } from "./search.ts";
+import {
+  clearTaskDraft,
+  readTaskDraft,
+  saveTaskDraft,
+  type TaskDraft,
+} from "./taskDraft.ts";
 import styles from "./TaskSection.module.css";
 
 type TaskStatus = CaseTaskOut["status"];
@@ -70,7 +78,8 @@ export function TaskSection({
   const [serverSearch, setServerSearch] = useState("");
   const [status, setStatus] = useState<TaskStatus | "">("");
   const [assignee, setAssignee] = useState("");
-  const searchId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const searchError = caseSearchError(search);
   const query = {
     status: status || undefined,
     assigned_to: assignee || undefined,
@@ -78,6 +87,7 @@ export function TaskSection({
     limit: 25,
   };
   const listing = useInfiniteQuery({
+    enabled: !searchError,
     ...listCaseTasksInfiniteOptions({
       path: { case_id: caseId },
       query,
@@ -86,6 +96,8 @@ export function TaskSection({
     getNextPageParam: (lastPage) => lastPage.next_cursor,
   });
   const tasks = listing.data?.pages.flatMap((page) => page.items) ?? [];
+  const waiting =
+    !searchError && (search.trim() !== serverSearch || listing.isPending);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setServerSearch(search.trim()), 300);
@@ -96,7 +108,9 @@ export function TaskSection({
     <section aria-labelledby="case-tasks-title" className={styles.section}>
       <div className={styles.heading}>
         <div>
-          <h2 id="case-tasks-title">Tareas y plazos</h2>
+          <h2 id="case-tasks-title" ref={headingRef} tabIndex={-1}>
+            Tareas y plazos
+          </h2>
           <p>
             Trabajo asignado al equipo. Los casos archivados conservan esta
             información en modo de consulta.
@@ -105,22 +119,24 @@ export function TaskSection({
         {canManage && caseOpen && (
           <div className={styles.headingActions}>
             <ApplyTemplate caseId={caseId} members={members} />
-            <CreateTask caseId={caseId} members={members} />
+            <CreateTask
+              caseId={caseId}
+              members={members}
+              owner={currentUserId}
+            />
           </div>
         )}
       </div>
 
       <div className={styles.filters} aria-label="Filtros de tareas">
-        <div className={styles.search}>
-          <label htmlFor={searchId}>Buscar tarea</label>
-          <input
-            id={searchId}
-            type="search"
-            value={search}
-            placeholder="Título de la tarea"
-            onChange={(event) => setSearch(event.target.value)}
-          />
-        </div>
+        <SearchField
+          label="Buscar tarea"
+          help="Por título"
+          value={search}
+          onChange={setSearch}
+          maxLength={CASE_SEARCH_MAX}
+          error={searchError}
+        />
         <Select
           label="Estado"
           value={status}
@@ -144,8 +160,10 @@ export function TaskSection({
         />
       </div>
 
-      {listing.isPending && <p role="status">Cargando tareas</p>}
-      {listing.isError && (
+      <p role="status" className={waiting ? styles.empty : "visually-hidden"}>
+        {waiting ? (search.trim() ? "Buscando tareas" : "Cargando tareas") : ""}
+      </p>
+      {!waiting && !searchError && listing.isError && (
         <Notice tone="error">
           <p>No pudimos consultar las tareas de este caso.</p>
           <Button
@@ -157,14 +175,14 @@ export function TaskSection({
           </Button>
         </Notice>
       )}
-      {listing.isSuccess && tasks.length === 0 && (
+      {!waiting && !searchError && listing.isSuccess && tasks.length === 0 && (
         <p className={styles.empty}>
           {search || status || assignee
             ? "Ninguna tarea coincide con estos filtros."
             : "Este caso todavía no tiene tareas asignadas."}
         </p>
       )}
-      {tasks.length > 0 && (
+      {!waiting && !searchError && tasks.length > 0 && (
         <ol className={styles.list} aria-label="Tareas del caso">
           {tasks.map((task) => (
             <TaskCard
@@ -174,16 +192,18 @@ export function TaskSection({
               currentUserId={currentUserId}
               canManage={canManage}
               caseOpen={caseOpen}
+              onStatusUpdated={() => headingRef.current?.focus()}
             />
           ))}
         </ol>
       )}
-      {listing.hasNextPage && (
+      {!waiting && !searchError && listing.hasNextPage && (
         <Button
           variant="secondary"
           size="sm"
           busy={listing.isFetchingNextPage}
-          onClick={() => void listing.fetchNextPage()}
+          keepFocusWhileBusy
+          onClick={() => void listing.fetchNextPage({ cancelRefetch: false })}
         >
           Cargar más tareas
         </Button>
@@ -298,20 +318,38 @@ function ApplyTemplate({
 function CreateTask({
   caseId,
   members,
+  owner,
 }: {
   caseId: string;
   members: CaseMemberOut[];
+  owner: string;
 }) {
   const queryClient = useQueryClient();
+  const [initial] = useState(() => readTaskDraft(owner, caseId));
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState<TaskPriority>("normal");
-  const [assignedTo, setAssignedTo] = useState(members[0]?.user_id ?? "");
-  const [dueAt, setDueAt] = useState("");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [priority, setPriority] = useState<TaskPriority>(
+    initial?.priority ?? "normal",
+  );
+  const [assignedTo, setAssignedTo] = useState(
+    initial?.assignedTo ?? members[0]?.user_id ?? "",
+  );
+  const [dueAt, setDueAt] = useState(initial?.dueAt ?? "");
+  const submitted = useRef<TaskDraft | null>(null);
+  useEffect(() => {
+    saveTaskDraft(owner, caseId, {
+      title,
+      description,
+      priority,
+      assignedTo,
+      dueAt,
+    });
+  }, [owner, caseId, title, description, priority, assignedTo, dueAt]);
   const mutation = useMutation({
     ...createCaseTaskMutation(),
     onSuccess: async () => {
+      if (submitted.current) clearTaskDraft(owner, caseId, submitted.current);
       setOpen(false);
       setTitle("");
       setDescription("");
@@ -323,6 +361,9 @@ function CreateTask({
   });
   const titleError =
     title.length > 160 ? "Use máximo 160 caracteres." : undefined;
+  const deadline = dueAt ? colombiaDeadline(dueAt) : null;
+  const dueError =
+    dueAt && !deadline ? "Ingrese una fecha y hora válidas." : undefined;
 
   return (
     <>
@@ -346,8 +387,13 @@ function CreateTask({
             <Button
               size="sm"
               busy={mutation.isPending}
-              disabled={!title.trim() || !assignedTo || Boolean(titleError)}
-              onClick={() =>
+              disabled={
+                !title.trim() ||
+                !members.some((member) => member.user_id === assignedTo) ||
+                Boolean(titleError || dueError)
+              }
+              onClick={() => {
+                submitted.current = readTaskDraft(owner, caseId);
                 mutation.mutate({
                   path: { case_id: caseId },
                   body: {
@@ -355,10 +401,10 @@ function CreateTask({
                     description: description.trim() || null,
                     priority,
                     assigned_to: assignedTo,
-                    due_at: dueAt ? new Date(dueAt).toISOString() : null,
+                    due_at: deadline,
                   },
-                })
-              }
+                });
+              }}
             >
               Crear y asignar
             </Button>
@@ -368,6 +414,7 @@ function CreateTask({
         <div className={styles.form}>
           <Field
             label="Tarea"
+            disabled={mutation.isPending}
             value={title}
             maxLength={161}
             error={titleError}
@@ -375,6 +422,7 @@ function CreateTask({
           />
           <Field
             label="Instrucciones"
+            disabled={mutation.isPending}
             value={description}
             maxLength={1000}
             multiline
@@ -385,6 +433,7 @@ function CreateTask({
           <div className={styles.formGrid}>
             <Select
               label="Prioridad"
+              disabled={mutation.isPending}
               value={priority}
               options={PRIORITY_OPTIONS}
               onChange={(event) =>
@@ -393,6 +442,7 @@ function CreateTask({
             />
             <Select
               label="Asignar a"
+              disabled={mutation.isPending}
               value={assignedTo}
               options={members.map((member) => ({
                 value: member.user_id,
@@ -403,10 +453,12 @@ function CreateTask({
           </div>
           <Field
             label="Fecha límite"
+            disabled={mutation.isPending}
             type="datetime-local"
             value={dueAt}
             onChange={(event) => setDueAt(event.target.value)}
-            help="Opcional. Se guarda en hora de Colombia."
+            help="Opcional. Ingrese la fecha y hora de Colombia."
+            error={dueError}
           />
           <div
             className={styles.shortcuts}
@@ -419,6 +471,7 @@ function CreateTask({
                 <button
                   key={shortcut.days}
                   type="button"
+                  disabled={mutation.isPending}
                   className={styles.shortcut}
                   aria-pressed={dueAt === value}
                   onClick={() => setDueAt(value)}
@@ -446,18 +499,22 @@ function TaskCard({
   currentUserId,
   canManage,
   caseOpen,
+  onStatusUpdated,
 }: {
   task: CaseTaskOut;
   caseId: string;
   currentUserId: string;
   canManage: boolean;
   caseOpen: boolean;
+  onStatusUpdated: () => void;
 }) {
   const queryClient = useQueryClient();
+  const actionRef = useRef<HTMLButtonElement>(null);
   const [now] = useState(() => Date.now());
   const mutation = useMutation({
     ...updateCaseTaskStatusMutation(),
     onSuccess: async () => {
+      if (document.activeElement === actionRef.current) onStatusUpdated();
       await queryClient.invalidateQueries({
         queryKey: listCaseTasksQueryKey({ path: { case_id: caseId } }),
       });
@@ -469,11 +526,13 @@ function TaskCard({
     new Date(task.due_at).getTime() < now &&
     task.status !== "completed" &&
     task.status !== "canceled";
-  const setStatus = (status: TaskStatus) =>
+  const setStatus = (status: TaskStatus, button: HTMLButtonElement) => {
+    actionRef.current = button;
     mutation.mutate({
       path: { case_id: caseId, task_id: task.id },
       body: { status },
     });
+  };
 
   return (
     <li className={styles.task}>
@@ -533,7 +592,8 @@ function TaskCard({
               variant="secondary"
               size="sm"
               busy={mutation.isPending}
-              onClick={() => setStatus("in_progress")}
+              keepFocusWhileBusy
+              onClick={(event) => setStatus("in_progress", event.currentTarget)}
             >
               Iniciar
             </Button>
@@ -542,7 +602,8 @@ function TaskCard({
             <Button
               size="sm"
               busy={mutation.isPending}
-              onClick={() => setStatus("completed")}
+              keepFocusWhileBusy
+              onClick={(event) => setStatus("completed", event.currentTarget)}
             >
               Completar
             </Button>
@@ -552,7 +613,8 @@ function TaskCard({
               variant="secondary"
               size="sm"
               busy={mutation.isPending}
-              onClick={() => setStatus("pending")}
+              keepFocusWhileBusy
+              onClick={(event) => setStatus("pending", event.currentTarget)}
             >
               Reabrir tarea
             </Button>
@@ -562,7 +624,8 @@ function TaskCard({
               variant="secondary"
               size="sm"
               busy={mutation.isPending}
-              onClick={() => setStatus("canceled")}
+              keepFocusWhileBusy
+              onClick={(event) => setStatus("canceled", event.currentTarget)}
             >
               Cancelar tarea
             </Button>

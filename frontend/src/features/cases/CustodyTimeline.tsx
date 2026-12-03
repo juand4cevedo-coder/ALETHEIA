@@ -3,6 +3,7 @@ import type {
   CustodyEventOut,
   CustodyVerificationOut,
 } from "../../api/generated";
+import type { Ref } from "react";
 import { Hash } from "../../components/ui/Hash.tsx";
 import { StatusBadge } from "../../components/ui/StatusBadge.tsx";
 import { ROUTES } from "../../config/routes.ts";
@@ -91,10 +92,12 @@ function EventDetail({
         <div>
           <dt>Evento anterior</dt>
           <dd>
-            {first || !event.prev_hash ? (
+            {first ? (
               "Es el primer evento de la cadena: no tiene anterior."
-            ) : (
+            ) : event.prev_hash ? (
               <Hash value={event.prev_hash} variant="full" />
+            ) : (
+              "No está disponible en este detalle."
             )}
           </dd>
         </div>
@@ -129,6 +132,7 @@ type CustodyTimelineProps = {
   caseId?: string;
   /** Si se muestra el hueco del siguiente eslabón: no tiene sentido con un filtro puesto. */
   showNext?: boolean;
+  listRef?: Ref<HTMLOListElement>;
 };
 
 // Cadena de custodia del caso (maqueta 03): cada evento con su número, quién lo hizo, la hora
@@ -139,13 +143,19 @@ export function CustodyTimeline({
   justOpened = false,
   caseId,
   showNext = true,
+  listRef,
 }: CustodyTimelineProps) {
   const chronological = [...events].sort((a, b) => a.seq - b.seq);
   const last = chronological.at(-1);
 
   return (
     <div className={styles.timeline} data-just-opened={justOpened || undefined}>
-      <ol className={styles.events} aria-label="Eventos de la cadena">
+      <ol
+        ref={listRef}
+        tabIndex={-1}
+        className={styles.events}
+        aria-label="Eventos de la cadena"
+      >
         {chronological.map((event) => (
           <li
             key={event.seq}
@@ -237,8 +247,12 @@ export function CustodyVerification({
         </>
       ) : (
         <>
-          <StatusBadge tone="error">Cadena alterada</StatusBadge>
-          <p>{`La cadena no cierra en el evento #${verification.broken_at ?? 1}. Revise el historial antes de usarlo.`}</p>
+          <StatusBadge tone="error">Inconsistencia en la cadena</StatusBadge>
+          <p>
+            {verification.broken_at === null
+              ? "Se detectó una inconsistencia en la cadena. Revise el historial antes de usarlo."
+              : `La cadena no cierra en el evento #${verification.broken_at}. Revise el historial antes de usarlo.`}
+          </p>
         </>
       )}
     </div>

@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_principal, get_session
 from app.core.legal import LEGAL_VERSION
 from app.db.tenancy import set_tenant
-from app.models import AuditLog, SupportTicket, User
+from app.models import AuditLog, RateLimitEvent, SupportTicket, User
+from app.services import rate_limit
 from app.services.sessions import Principal
 from tests.conftest import NuevoCliente, create_tenant
 
@@ -249,6 +250,33 @@ def test_solicitud_de_soporte_y_resolucion_dejan_auditoria(
         select(AuditLog.action).where(AuditLog.target_id == uuid.UUID(ticket_id))
     ).all()
     assert set(actions) == {"support_ticket_opened", "support_ticket_closed"}
+
+
+def test_reintento_de_soporte_no_crea_otra_solicitud(
+    app: FastAPI, owner_db: Session, dispositivo: NuevoCliente
+) -> None:
+    user = _user(owner_db, "retry@example.com")
+    app.dependency_overrides[get_session] = lambda: owner_db
+    app.dependency_overrides[get_principal] = lambda: _principal(user)
+    client = dispositivo()
+    headers = {"Idempotency-Key": str(uuid.uuid7())}
+    body = {"subject": "Consulta de acceso", "message": "Necesito ayuda con mi cuenta."}
+
+    first = client.post("/api/v1/support/tickets", json=body, headers=headers)
+    retry = client.post("/api/v1/support/tickets", json=body, headers=headers)
+    changed = client.post(
+        "/api/v1/support/tickets", json={**body, "subject": "Otra consulta"}, headers=headers
+    )
+
+    assert first.status_code == retry.status_code == 201
+    assert first.json()["id"] == retry.json()["id"]
+    assert changed.status_code == 409
+    tickets = owner_db.scalars(select(SupportTicket).where(SupportTicket.user_id == user.id)).all()
+    assert len(tickets) == 1
+    events = owner_db.scalars(
+        select(RateLimitEvent).where(RateLimitEvent.bucket == rate_limit.SUPPORT_ACCOUNT.bucket)
+    ).all()
+    assert len(events) == 1
 
 
 def test_cada_cuenta_solo_lee_sus_solicitudes_en_rls(db: Session) -> None:

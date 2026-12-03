@@ -1,63 +1,45 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useRef } from "react";
+import { Link } from "react-router";
 
 import { inspectExport } from "../api/generated";
 import { Button } from "../components/ui/Button.tsx";
 import { Notice } from "../components/ui/Notice.tsx";
 import { ROUTES } from "../config/routes.ts";
 import { pageTitle } from "../config/site.ts";
-import { apiProblem } from "../features/auth/apiProblem.ts";
-import { tokenFromHash } from "../features/auth/linkToken.ts";
+import { useDownloadLink } from "../features/auth/useDownloadLink.ts";
 import styles from "./ExportDownloadPage.module.css";
 
-type State =
-  | { kind: "checking" }
-  | { kind: "ready"; expiresAt: string }
-  | { kind: "expired" }
-  | { kind: "error" };
+async function inspect(token: string, signal: AbortSignal) {
+  const { data } = await inspectExport({
+    body: { token },
+    signal,
+    throwOnError: true,
+  });
+  return data;
+}
 
-/** El fragmento nunca viaja al servidor ni queda en la barra de direcciones. */
 export function ExportDownloadPage() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [token] = useState(() => tokenFromHash(location.hash));
-  const [state, setState] = useState<State>(
-    token ? { kind: "checking" } : { kind: "expired" },
-  );
-
-  useEffect(() => {
-    if (location.hash) void navigate(location.pathname, { replace: true });
-  }, [location.hash, location.pathname, navigate]);
-
-  useEffect(() => {
-    if (!token) return;
-    const controller = new AbortController();
-    void inspectExport({
-      body: { token },
-      signal: controller.signal,
-      throwOnError: true,
-    })
-      .then(({ data }) =>
-        setState({ kind: "ready", expiresAt: data.expires_at }),
-      )
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setState({
-          kind: apiProblem(error).status === 404 ? "expired" : "error",
-        });
-      });
-    return () => controller.abort();
-  }, [token]);
+  const { state, token, retry } = useDownloadLink(inspect);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <title>{pageTitle("Descargar paquete")}</title>
       <meta name="robots" content="noindex" />
       <div className={styles.card}>
-        <h1>Descargar paquete</h1>
-        {state.kind === "checking" && (
-          <p role="status">Comprobando el enlace.</p>
-        )}
+        <h1 ref={heading} tabIndex={-1}>
+          Descargar paquete
+        </h1>
+        <p
+          role="status"
+          className={state.kind === "checking" ? undefined : "visually-hidden"}
+        >
+          {state.kind === "checking"
+            ? "Comprobando el enlace."
+            : state.kind === "ready"
+              ? "El paquete está listo para descargar."
+              : ""}
+        </p>
         {state.kind === "expired" && (
           <Notice tone="info">
             <p>
@@ -68,22 +50,29 @@ export function ExportDownloadPage() {
         )}
         {state.kind === "error" && (
           <Notice tone="error">
-            <p>
-              No pudimos comprobar el enlace. Recargue la página para intentarlo
-              de nuevo.
-            </p>
+            <p>No pudimos comprobar el enlace.</p>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                heading.current?.focus();
+                retry();
+              }}
+            >
+              Intentar de nuevo
+            </Button>
           </Notice>
         )}
         {state.kind === "ready" && token && (
           <>
             <p>
               El enlace está vigente hasta el{" "}
-              <time dateTime={state.expiresAt}>
+              <time dateTime={state.info.expires_at}>
                 {new Intl.DateTimeFormat("es-CO", {
                   dateStyle: "long",
                   timeStyle: "short",
                   timeZone: "America/Bogota",
-                }).format(new Date(state.expiresAt))}
+                }).format(new Date(state.info.expires_at))}
               </time>
               .
             </p>
@@ -106,6 +95,6 @@ export function ExportDownloadPage() {
           Ir al inicio
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

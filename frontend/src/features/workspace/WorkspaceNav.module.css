@@ -4,7 +4,7 @@
    nunca solo con color. */
 .nav {
   --nav-pad: var(--space-3);
-  --item-height: 40px;
+  --item-height: var(--touch-target);
   --rail-width: 76px;
   display: flex;
   flex-direction: column;
@@ -69,12 +69,12 @@
   align-items: center;
   gap: var(--space-2);
   width: 100%;
-  min-height: 28px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-3);
   border: 0;
   border-radius: 8px;
   background: none;
-  color: var(--text-3);
+  color: var(--text-2);
   font: inherit;
   font-size: 11px;
   font-weight: 650;
@@ -91,7 +91,6 @@
 }
 
 .groupToggle:focus-visible {
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 
@@ -178,8 +177,8 @@
 }
 
 .link:focus-visible {
-  outline: none;
-  box-shadow: var(--ring-focus);
+  outline-width: var(--focus-inset-width);
+  outline-offset: -4px;
 }
 
 .icon {
@@ -230,7 +229,7 @@
   min-width: 22px;
   padding: 1px 7px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--ink-900) 12%, transparent);
+  background: var(--paper-sunken);
   color: var(--brand-text);
   font-size: 11px;
   font-weight: 650;
@@ -254,7 +253,7 @@
   border: 0;
   border-radius: 12px;
   background: none;
-  color: var(--text-3);
+  color: var(--text-2);
   font: inherit;
   font-size: 13px;
   font-weight: 500;
@@ -270,7 +269,6 @@
 }
 
 .compactToggle:focus-visible {
-  outline: none;
   box-shadow: var(--ring-focus);
 }
 

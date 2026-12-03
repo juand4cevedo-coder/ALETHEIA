@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
 import type { InvitationOut } from "../../api/generated";
 import { createInvitationMutation } from "../../api/generated/@tanstack/react-query.gen.ts";
@@ -20,8 +20,15 @@ import { INVITABLE_ROLES, type InvitableRole } from "../workspace/roles.ts";
 import styles from "./InviteDialog.module.css";
 import { isEmailConflict } from "./messages.ts";
 import { CorreoIcon } from "../../components/ui/icons.tsx";
+import {
+  clearInvitationDraft,
+  readInvitationDraft,
+  saveInvitationDraft,
+  type InvitationDraft,
+} from "./invitationDraft.ts";
 
 type Props = {
+  account: string;
   open: boolean;
   onClose: () => void;
   onInvited: (invitation: InvitationOut) => void;
@@ -35,9 +42,16 @@ const DEFAULT_ROLE: InvitableRole = "lawyer";
 // Invitar a una persona (UI-021, HU-011): el correo y el rol con lo que ese rol permite, para
 // que quien invita elija con conocimiento. Los errores del correo van junto al campo; el cupo
 // lleno y las fallas del sistema, en un aviso.
-export function InviteDialog({ open, onClose, onInvited }: Props) {
-  const [email, setEmail] = useState("");
-  const [role, setRole] = useState<InvitableRole>(DEFAULT_ROLE);
+export function InviteDialog({ account, open, onClose, onInvited }: Props) {
+  const [initial] = useState(() => readInvitationDraft(account));
+  const [email, setEmail] = useState(initial?.email ?? "");
+  const [role, setRole] = useState<InvitableRole>(
+    initial?.role ?? DEFAULT_ROLE,
+  );
+  const submitted = useRef<InvitationDraft | null>(null);
+  useEffect(() => {
+    saveInvitationDraft(account, { email, role });
+  }, [account, email, role]);
   const [emailError, setEmailError] = useState<string | undefined>();
   const [failure, setFailure] = useState<Failure | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -47,6 +61,7 @@ export function InviteDialog({ open, onClose, onInvited }: Props) {
   const invite = useMutation({
     ...createInvitationMutation(),
     onSuccess: (invitation) => {
+      if (submitted.current) clearInvitationDraft(account, submitted.current);
       reset();
       onInvited(invitation);
     },
@@ -74,6 +89,10 @@ export function InviteDialog({ open, onClose, onInvited }: Props) {
     },
   });
 
+  useEffect(() => {
+    if (emailError && !invite.isPending) emailRef.current?.focus();
+  }, [emailError, invite.isPending]);
+
   function reset() {
     setEmail("");
     setRole(DEFAULT_ROLE);
@@ -83,6 +102,7 @@ export function InviteDialog({ open, onClose, onInvited }: Props) {
 
   function close() {
     if (invite.isPending) return;
+    clearInvitationDraft(account);
     reset();
     onClose();
   }
@@ -98,6 +118,7 @@ export function InviteDialog({ open, onClose, onInvited }: Props) {
       return;
     }
     setEmailError(undefined);
+    submitted.current = readInvitationDraft(account);
     invite.mutate({ body: { email: value, role } });
   }
 
@@ -120,7 +141,13 @@ export function InviteDialog({ open, onClose, onInvited }: Props) {
           >
             Cancelar
           </Button>
-          <Button type="submit" form={formId} size="sm" busy={invite.isPending}>
+          <Button
+            type="submit"
+            form={formId}
+            size="sm"
+            busy={invite.isPending}
+            keepFocusWhileBusy
+          >
             {invite.isPending
               ? "Enviando la invitación"
               : "Enviar la invitación"}
@@ -133,7 +160,7 @@ export function InviteDialog({ open, onClose, onInvited }: Props) {
         enlace vence en 72 horas y sirve una sola vez.
       </p>
       <form id={formId} noValidate onSubmit={handleSubmit}>
-        <fieldset className={styles.fields}>
+        <fieldset className={styles.fields} disabled={invite.isPending}>
           <legend className="visually-hidden">Datos de la invitación</legend>
           <Field
             ref={emailRef}

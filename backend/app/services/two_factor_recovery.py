@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.passwords import check_password
 from app.core.tokens import InvalidLinkError, LinkPurpose, issue_link, read_link, state_matches
+from app.db.locks import lock_second_factor
 from app.models import (
     AuditLog,
     Membership,
@@ -201,7 +202,15 @@ def confirm(
 
     key = settings.signing_key()
     claims = read_link(key, LinkPurpose.TWO_FACTOR_RECOVERY, token)
-    user = session.get(User, claims.subject, with_for_update=True)
+    user = session.get(User, claims.subject)
+    if user is None:
+        session.rollback()
+        raise InvalidLinkError
+    # El ingreso toma primero el límite por cuenta y después el candado del factor.
+    # Mantener ese orden evita que dos peticiones se bloqueen mutuamente.
+    rate_limit.check(session, rate_limit.LOGIN_ACCOUNT, user.email)
+    lock_second_factor(session, user.id)
+    user = session.get(User, claims.subject, with_for_update=True, populate_existing=True)
     enabled_at = _enabled_at(session, claims.subject)
     if (
         user is None
@@ -214,7 +223,6 @@ def confirm(
         session.rollback()
         raise InvalidLinkError
 
-    rate_limit.check(session, rate_limit.LOGIN_ACCOUNT, user.email)
     if not check_password(user.password_hash, password):
         rate_limit.record(session, rate_limit.LOGIN_ACCOUNT, user.email)
         session.commit()
@@ -327,6 +335,13 @@ def complete(
     """Termina la recuperación pasada la espera (API-054): desactiva el segundo factor y cierra
     todas las sesiones."""
     user = _verified_user(session, email, password, client_ip=client_ip)
+    lock_second_factor(session, user.id)
+    # Confirmar, ingresar y terminar la recuperación comparten el orden de candados:
+    # límite de ingreso, segundo factor, persona y recuperación.
+    session.refresh(user, with_for_update=True)
+    if user.status != "active" or not check_password(user.password_hash, password):
+        session.rollback()
+        raise InvalidCredentialsError
     now = _now()
     recovery = _open_recovery(session, user.id, lock=True)
     if recovery is None or recovery.expires_at <= now:

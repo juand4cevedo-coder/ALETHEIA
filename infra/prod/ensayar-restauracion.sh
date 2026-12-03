@@ -10,7 +10,6 @@ set -euo pipefail
 
 readonly COMPOSE=/opt/aletheia/infra/compose.prod.yaml
 readonly ACTUAL=/var/lib/aletheia/despliegue.env
-readonly TEMPORAL=aletheia_ensayo
 readonly TABLAS=(organizations users cases evidences custody_events case_tasks case_notes audit_log)
 
 compose() { docker compose --env-file "$ACTUAL" -f "$COMPOSE" "$@"; }
@@ -18,9 +17,16 @@ sql() { compose exec -T postgres psql --username aletheia --no-psqlrc --tuples-o
 registrar() { printf '%s  %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
 carpeta="$(mktemp -d)"
+readonly TEMPORAL="aletheia_ensayo_${BASHPID}_${RANDOM}"
+creada=false
 limpiar() {
-    sql --dbname aletheia --command "DROP DATABASE IF EXISTS $TEMPORAL" >/dev/null 2>&1 || true
+    local resultado=$?
+    if [[ $creada == true ]] && ! sql --dbname aletheia --command "DROP DATABASE $TEMPORAL" >/dev/null; then
+        registrar "No se pudo borrar la base temporal $TEMPORAL."
+        resultado=1
+    fi
     rm -rf "$carpeta"
+    exit "$resultado"
 }
 trap limpiar EXIT
 
@@ -34,8 +40,8 @@ compose exec -T postgres pg_dump --username aletheia --dbname aletheia --format 
 [[ -s $carpeta/copia.dump ]] || { registrar "La copia quedó vacía."; exit 1; }
 
 registrar "Creando la base temporal $TEMPORAL..."
-sql --dbname aletheia --command "DROP DATABASE IF EXISTS $TEMPORAL" >/dev/null
 sql --dbname aletheia --command "CREATE DATABASE $TEMPORAL" >/dev/null
+creada=true
 
 registrar "Restaurando..."
 compose exec -T postgres pg_restore --username aletheia --dbname "$TEMPORAL" --no-owner \

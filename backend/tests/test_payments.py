@@ -48,6 +48,20 @@ def _webhook(transaction_id: str, status: str, *, checksum_valido: bool = True) 
     }
 
 
+@pytest.mark.parametrize("checksum", ["á" * 64, "0" * 63, "g" * 64])
+def test_checksum_malformado_se_rechaza(checksum: str) -> None:
+    evento = _webhook("tx-1", "APPROVED")
+    evento["signature"]["checksum"] = checksum
+    assert not wompi.firma_de_webhook_es_valida(evento, _SECRETO)
+
+
+@pytest.mark.parametrize("payload", [[], None, "texto", 42])
+def test_webhook_ignora_json_que_no_es_objeto(settings: Settings, payload: object) -> None:
+    with TestClient(create_app(settings)) as client:
+        response = client.post("/api/v1/webhooks/wompi", json=payload)
+    assert response.status_code == 200
+
+
 def _en_prueba(db: Session, office: Oficina) -> Subscription:
     set_tenant(db, TenantContext(office.organization_id, office.owner.id))
     subscription = db.scalars(

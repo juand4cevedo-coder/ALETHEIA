@@ -1,68 +1,47 @@
-import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useRef } from "react";
+import { Link } from "react-router";
 
-import {
-  inspectSharedEvidence,
-  type SharedEvidenceInfo,
-} from "../api/generated";
+import { inspectSharedEvidence } from "../api/generated";
 import { Button } from "../components/ui/Button.tsx";
 import { Hash } from "../components/ui/Hash.tsx";
 import { Notice } from "../components/ui/Notice.tsx";
 import { ROUTES } from "../config/routes.ts";
 import { pageTitle } from "../config/site.ts";
-import { apiProblem } from "../features/auth/apiProblem.ts";
-import { tokenFromHash } from "../features/auth/linkToken.ts";
+import { useDownloadLink } from "../features/auth/useDownloadLink.ts";
 import { formatBytes } from "../features/billing/format.ts";
 import styles from "./ExportDownloadPage.module.css";
 
-type State =
-  | { kind: "checking" }
-  | { kind: "ready"; info: SharedEvidenceInfo }
-  | { kind: "expired" }
-  | { kind: "error" };
+async function inspect(token: string, signal: AbortSignal) {
+  const { data } = await inspectSharedEvidence({
+    body: { token },
+    signal,
+    throwOnError: true,
+  });
+  return data;
+}
 
-// Página pública de un enlace para compartir una evidencia. El fragmento nunca viaja al
-// servidor ni queda en la barra de direcciones: la página lo lee, lo borra de la dirección y lo
-// manda solo en el cuerpo de la petición.
 export function SharedEvidencePage() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [token] = useState(() => tokenFromHash(location.hash));
-  const [state, setState] = useState<State>(
-    token ? { kind: "checking" } : { kind: "expired" },
-  );
-
-  useEffect(() => {
-    if (location.hash) void navigate(location.pathname, { replace: true });
-  }, [location.hash, location.pathname, navigate]);
-
-  useEffect(() => {
-    if (!token) return;
-    const controller = new AbortController();
-    void inspectSharedEvidence({
-      body: { token },
-      signal: controller.signal,
-      throwOnError: true,
-    })
-      .then(({ data }) => setState({ kind: "ready", info: data }))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setState({
-          kind: apiProblem(error).status === 404 ? "expired" : "error",
-        });
-      });
-    return () => controller.abort();
-  }, [token]);
+  const { state, token, retry } = useDownloadLink(inspect);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   return (
-    <main className={styles.page}>
+    <div className={styles.page}>
       <title>{pageTitle("Descargar evidencia")}</title>
       <meta name="robots" content="noindex" />
       <div className={styles.card}>
-        <h1>Descargar evidencia</h1>
-        {state.kind === "checking" && (
-          <p role="status">Comprobando el enlace.</p>
-        )}
+        <h1 ref={heading} tabIndex={-1}>
+          Descargar evidencia
+        </h1>
+        <p
+          role="status"
+          className={state.kind === "checking" ? undefined : "visually-hidden"}
+        >
+          {state.kind === "checking"
+            ? "Comprobando el enlace."
+            : state.kind === "ready"
+              ? "El archivo está listo para descargar."
+              : ""}
+        </p>
         {state.kind === "expired" && (
           <Notice tone="info">
             <p>
@@ -73,10 +52,17 @@ export function SharedEvidencePage() {
         )}
         {state.kind === "error" && (
           <Notice tone="error">
-            <p>
-              No pudimos comprobar el enlace. Recargue la página para intentarlo
-              de nuevo.
-            </p>
+            <p>No pudimos comprobar el enlace.</p>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                heading.current?.focus();
+                retry();
+              }}
+            >
+              Intentar de nuevo
+            </Button>
           </Notice>
         )}
         {state.kind === "ready" && token && (
@@ -116,6 +102,6 @@ export function SharedEvidencePage() {
           Ir al inicio
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

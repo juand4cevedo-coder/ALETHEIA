@@ -140,22 +140,16 @@ svg [opacity="0.2"] {
 }
 
 :focus-visible {
-  outline: 2px solid var(--brass-600);
+  outline: var(--focus-width) solid var(--focus-outline-color);
   outline-offset: 2px;
 }
 
-/* Superficie de tinta: el latón de papel (brass-600) no alcanza contraste sobre fondo oscuro.
-   Un contexto la declara con esta clase y todo control dentro hereda el latón claro, tanto en
-   el contorno como en --ring-focus. Es una sobrescritura de propiedades personalizadas, sin
-   tocar tokens.css ni repetir reglas por componente. */
+/* Los controles en superficies de tinta usan el color claro de foco. */
 .on-ink {
+  --focus-outline-color: var(--brass-400);
   --ring-focus:
-    0 0 0 1px var(--brass-400),
+    0 0 0 var(--focus-width) var(--brass-400),
     0 0 0 4px color-mix(in srgb, var(--brass-400) 30%, transparent);
-}
-
-.on-ink :focus-visible {
-  outline-color: var(--brass-400);
 }
 
 /* Entrada de página: cada cambio de ruta monta un <main> nuevo que aparece con un fundido y un

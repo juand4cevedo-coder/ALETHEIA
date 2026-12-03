@@ -26,6 +26,9 @@
 }
 
 .actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
   color: var(--ink-500);
   font-weight: 600;
 }
@@ -71,6 +74,10 @@
   margin: 0;
   font-size: var(--font-size-ui);
   font-weight: 650;
+}
+
+.history > button {
+  justify-self: start;
 }
 
 .muted {

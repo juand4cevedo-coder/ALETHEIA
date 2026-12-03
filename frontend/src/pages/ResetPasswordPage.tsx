@@ -1,5 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { resetPasswordMutation } from "../api/generated/@tanstack/react-query.gen.ts";
@@ -43,6 +49,12 @@ export function ResetPasswordPage() {
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const invalidField = useRef<HTMLInputElement | null>(null);
+  const [focusAttempt, setFocusAttempt] = useState(0);
+
+  useLayoutEffect(() => {
+    if (focusAttempt) invalidField.current?.focus();
+  }, [focusAttempt]);
 
   useEffect(() => {
     if (location.hash) {
@@ -87,11 +99,13 @@ export function ResetPasswordPage() {
     setSubmitted(true);
     setProblem(null);
     if (newPasswordError(password)) {
-      passwordRef.current?.focus();
+      invalidField.current = passwordRef.current;
+      setFocusAttempt((attempt) => attempt + 1);
       return;
     }
     if (confirmPasswordError(password, confirmPassword)) {
-      confirmPasswordRef.current?.focus();
+      invalidField.current = confirmPasswordRef.current;
+      setFocusAttempt((attempt) => attempt + 1);
       return;
     }
     reset.mutate({ body: { token, password } });
@@ -163,7 +177,12 @@ export function ResetPasswordPage() {
               </fieldset>
 
               <div className={styles.submit}>
-                <Button type="submit" block busy={reset.isPending}>
+                <Button
+                  type="submit"
+                  block
+                  busy={reset.isPending}
+                  keepFocusWhileBusy
+                >
                   {reset.isPending
                     ? "Guardando la contraseña"
                     : "Guardar la contraseña"}
@@ -185,8 +204,8 @@ export function ResetPasswordPage() {
               Su contraseña cambió
             </h1>
             <p>
-              Cerramos la sesión en todos sus dispositivos y le enviamos un
-              aviso por correo. Ingrese con su contraseña nueva.
+              Cerramos la sesión en todos sus dispositivos. El aviso por correo
+              puede tardar unos minutos. Ingrese con su contraseña nueva.
             </p>
             <ButtonLink to={ROUTES.signIn}>Ingresar</ButtonLink>
           </section>

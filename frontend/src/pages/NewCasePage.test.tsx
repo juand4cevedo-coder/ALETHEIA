@@ -1,10 +1,12 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LEGAL_VERSION } from "../config/legal.ts";
 import { SYSTEM_ERROR_LEAD } from "../content/messages.ts";
 import { seriousAxeViolations } from "../test/axe.ts";
+import { readNewCaseDraft } from "../features/cases/newCaseDraft.ts";
 import { jsonResponse, renderRoute } from "../test/render.tsx";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -84,6 +86,60 @@ beforeEach(() => {
 });
 
 describe("Abrir un caso (HU-015)", () => {
+  it.each([true, false])(
+    "restaura el borrador tras reingresar solo para la misma cuenta: %s",
+    async (sameAccount) => {
+      let alive = true;
+      let userId = me("lawyer").id;
+      fetchMock.mockImplementation(async (input) => {
+        const path = new URL((input as Request).url).pathname;
+        if (path === "/api/v1/me")
+          return alive
+            ? jsonResponse({ ...me("lawyer"), id: userId })
+            : jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/refresh")
+          return jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/login") {
+          alive = true;
+          if (!sameAccount) userId = "otra-cuenta";
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/auth/google/status")
+          return jsonResponse({ enabled: false });
+        if (path === "/api/v1/cases")
+          return jsonResponse({ items: [], next_cursor: null });
+        throw new Error(`Ruta inesperada: ${path}`);
+      });
+      const user = userEvent.setup();
+      await renderRoute("/app/casos/nuevo");
+      await user.type(
+        await screen.findByLabelText("Título del caso"),
+        "Caso pendiente",
+      );
+      await user.selectOptions(screen.getByLabelText(/Especialidad/), "labor");
+      alive = false;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await user.type(
+        await screen.findByLabelText("Correo electrónico"),
+        "laura@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("Contraseña"),
+        "contraseña de prueba",
+      );
+      await user.click(screen.getByRole("button", { name: "Ingresar" }));
+      expect(await screen.findByLabelText("Título del caso")).toHaveValue(
+        sameAccount ? "Caso pendiente" : "",
+      );
+      expect(screen.getByLabelText(/Especialidad/)).toHaveValue(
+        sameAccount ? "labor" : "",
+      );
+      focusManager.setFocused(undefined);
+    },
+  );
   it("abre el caso y lleva a su página", async () => {
     serve("lawyer", {
       "POST /api/v1/cases": () => jsonResponse(CREATED, 201),
@@ -107,6 +163,9 @@ describe("Abrir un caso (HU-015)", () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(`/app/casos/${CASE_ID}`),
     );
+    expect(
+      readNewCaseDraft(me("lawyer").id, me("lawyer").organization.id),
+    ).toBeNull();
     // La página del caso recibe «recién abierto», muestra el aviso y lo borra del historial.
     expect(
       await screen.findByText("Caso abierto. Su cadena de custodia comenzó."),
@@ -227,7 +286,7 @@ describe("Abrir un caso (HU-015)", () => {
     expect(preview).not.toHaveTextContent(/certific|valida la prueba/i);
   });
 
-  it("deshabilita el botón mientras se abre el caso", async () => {
+  it("conserva el foco e impide otro envío mientras se abre el caso", async () => {
     let release: (response: Response) => void = () => {};
     serve("owner", {
       "POST /api/v1/cases": () =>
@@ -236,20 +295,21 @@ describe("Abrir un caso (HU-015)", () => {
         }),
     });
     const user = userEvent.setup();
-    await renderRoute("/app/casos/nuevo");
-
-    await user.type(
-      await screen.findByLabelText("Título del caso"),
-      "Sucesión Gómez Pardo",
-    );
+    const { router } = await renderRoute("/app/casos/nuevo");
+    const field = await screen.findByLabelText("Título del caso");
+    await user.type(field, "Sucesión Gómez Pardo");
     const button = screen.getByRole("button", { name: "Abrir el caso" });
     await user.dblClick(button);
 
     const busy = await screen.findByRole("button", {
       name: "Abriendo el caso",
     });
-    expect(busy).toBeDisabled();
-    await user.click(busy);
+    expect(busy).toHaveAttribute("aria-disabled", "true");
+    expect(busy).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(field).toBeDisabled();
+    await user.click(screen.getByRole("link", { name: "Cancelar" }));
+    expect(router.state.location.pathname).toBe("/app/casos/nuevo");
     expect(posts()).toHaveLength(1);
     release(jsonResponse(CREATED, 201));
   });
@@ -274,10 +334,15 @@ describe("Abrir un caso (HU-015)", () => {
     await user.type(title, "Sucesión Gómez Pardo");
     const filing = screen.getByLabelText(/Número de radicación/);
     await user.type(filing, RADICADO);
+    let invalidOnFocus: string | null = null;
+    filing.addEventListener("focus", () => {
+      invalidOnFocus = filing.getAttribute("aria-invalid");
+    });
     await user.click(screen.getByRole("button", { name: "Abrir el caso" }));
 
     await waitFor(() => expect(filing).toHaveFocus());
     expect(filing).toHaveAttribute("aria-invalid", "true");
+    expect(invalidOnFocus).toBe("true");
     expect(filing).toHaveAccessibleDescription(
       expect.stringContaining(
         "Ya hay un caso con este número de radicación en su organización",

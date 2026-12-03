@@ -37,9 +37,10 @@
 }
 
 /* El foco del teclado cae en el input oculto; la zona lo muestra con el anillo del sistema. */
-.root:focus-within .zone {
+.root:has(.input:focus-visible) .zone {
   border-color: var(--ink-900);
-  box-shadow: var(--ring-focus);
+  outline: 2px solid var(--brass-600);
+  outline-offset: 2px;
 }
 
 .zone[data-over="true"] {
@@ -51,7 +52,10 @@
 
 .zone[data-filled="true"] {
   border-style: solid;
-  border-color: color-mix(in srgb, var(--ink-900) 40%, var(--paper-raised));
+}
+
+.root:has(.input[aria-invalid="true"]) .zone {
+  border-color: var(--err);
 }
 
 .zone[data-disabled] {
@@ -77,12 +81,10 @@
 }
 
 .text strong {
-  overflow: hidden;
   color: var(--text);
   font-size: var(--font-size-body);
   font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .text small {
@@ -96,7 +98,7 @@
   align-items: center;
   gap: var(--space-1);
   justify-self: start;
-  min-height: 32px;
+  min-height: var(--touch-target);
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-pill);
@@ -126,6 +128,19 @@
   border-radius: inherit;
   background: var(--ink-900);
   transition: inline-size 200ms var(--ease-standard);
+}
+
+@media (max-width: 480px) {
+  .zone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .icon {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

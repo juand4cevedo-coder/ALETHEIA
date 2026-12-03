@@ -122,6 +122,12 @@
   font-size: var(--font-size-ui);
 }
 
+.error {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
 /* En el celular las tres cifras siguen lado a lado, más compactas: son un solo número cada una. */
 @media (max-width: 680px) {
   .summary {
@@ -174,6 +180,6 @@
 }
 
 [data-group="overdue"] .groupTitle span {
-  background: color-mix(in srgb, var(--err) 14%, var(--paper));
+  background: var(--paper-sunken);
   color: var(--err);
 }

@@ -119,7 +119,7 @@ def test_los_formularios_de_acceso_la_exigen(
 ) -> None:
     sin = con_captcha.post(path, json=body)
     assert sin.status_code == 400
-    assert "persona" in sin.json()["detail"]
+    assert "comprobación de seguridad" in sin.json()["detail"]
 
     reto = con_captcha.get("/api/v1/auth/captcha")
     assert reto.status_code == 200

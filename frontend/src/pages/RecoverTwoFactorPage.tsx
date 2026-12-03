@@ -1,5 +1,11 @@
 import { useMutation } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import {
@@ -76,12 +82,26 @@ export function RecoverTwoFactorPage() {
   );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | undefined>();
+  const [error, setError] = useState<{
+    field: "email" | "password";
+    message: string;
+  }>();
   const [problem, setProblem] = useState<Problem | null>(null);
   const [availableAt, setAvailableAt] = useState<string | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const [focusAttempt, setFocusAttempt] = useState(0);
+
+  useLayoutEffect(() => {
+    if (!focusAttempt || !error) return;
+    (error.field === "email" ? emailRef : passwordRef).current?.focus();
+  }, [focusAttempt, error]);
+
+  function fieldError(field: "email" | "password", message: string) {
+    setError({ field, message });
+    setFocusAttempt((attempt) => attempt + 1);
+  }
 
   useEffect(() => {
     if (location.hash) void navigate(location.pathname, { replace: true });
@@ -94,10 +114,9 @@ export function RecoverTwoFactorPage() {
 
   function fail(failure: unknown, unauthorized: string) {
     const { status, detail, requestId } = apiProblem(failure);
-    if (status === 401) {
-      setError(unauthorized);
+    if (status === 401 && unauthorized) {
+      fieldError("password", unauthorized);
       setPassword("");
-      passwordRef.current?.focus();
       return;
     }
     if (status === 429) {
@@ -108,9 +127,8 @@ export function RecoverTwoFactorPage() {
       setProblem({ kind: "message", text: detail });
       return;
     }
-    if (status === 422) {
-      setError(SIGN_UP_MESSAGES.email);
-      emailRef.current?.focus();
+    if (status === 422 && (stage === "request" || stage === "complete")) {
+      fieldError("email", SIGN_UP_MESSAGES.email);
       return;
     }
     setProblem({ kind: "system", requestId });
@@ -163,8 +181,7 @@ export function RecoverTwoFactorPage() {
     setProblem(null);
     const value = email.trim();
     if (value.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(value)) {
-      setError(SIGN_UP_MESSAGES.email);
-      emailRef.current?.focus();
+      fieldError("email", SIGN_UP_MESSAGES.email);
       return;
     }
     setError(undefined);
@@ -176,8 +193,7 @@ export function RecoverTwoFactorPage() {
     if (confirm.isPending || !confirmToken) return;
     setProblem(null);
     if (password.length === 0) {
-      setError("Escriba su contraseña.");
-      passwordRef.current?.focus();
+      fieldError("password", "Escriba su contraseña.");
       return;
     }
     setError(undefined);
@@ -190,13 +206,11 @@ export function RecoverTwoFactorPage() {
     setProblem(null);
     const value = email.trim();
     if (value.length > EMAIL_MAX_LENGTH || !EMAIL_PATTERN.test(value)) {
-      setError(SIGN_UP_MESSAGES.email);
-      emailRef.current?.focus();
+      fieldError("email", SIGN_UP_MESSAGES.email);
       return;
     }
     if (password.length === 0) {
-      setError("Escriba su contraseña.");
-      passwordRef.current?.focus();
+      fieldError("password", "Escriba su contraseña.");
       return;
     }
     setError(undefined);
@@ -252,12 +266,17 @@ export function RecoverTwoFactorPage() {
                   required
                   maxLength={EMAIL_MAX_LENGTH}
                   value={email}
-                  error={error}
+                  error={error?.field === "email" ? error.message : undefined}
                   onChange={(event) => setEmail(event.target.value)}
                 />
               </fieldset>
               <div className={styles.submit}>
-                <Button type="submit" block busy={request.isPending}>
+                <Button
+                  type="submit"
+                  block
+                  busy={request.isPending}
+                  keepFocusWhileBusy
+                >
                   {request.isPending ? "Enviando" : "Enviarme los pasos"}
                 </Button>
               </div>
@@ -266,7 +285,9 @@ export function RecoverTwoFactorPage() {
                 <button
                   type="button"
                   className={styles.linkButton}
+                  aria-disabled={request.isPending || undefined}
                   onClick={() => {
+                    if (request.isPending) return;
                     setError(undefined);
                     setProblem(null);
                     setStage("complete");
@@ -291,9 +312,9 @@ export function RecoverTwoFactorPage() {
               Revise su correo
             </h1>
             <p>
-              Si la cuenta existe y tiene el segundo factor activo, le enviamos
-              los pasos. El enlace vence en una hora; si no le llega en unos
-              minutos, revise la carpeta de spam.
+              Si la cuenta existe y tiene el segundo factor activo, solicitamos
+              el envío de los pasos. El enlace vence en una hora; si no le llega
+              en unos minutos, revise la carpeta de spam.
             </p>
           </section>
         )}
@@ -328,12 +349,19 @@ export function RecoverTwoFactorPage() {
                   required
                   maxLength={PASSWORD_MAX_LENGTH}
                   value={password}
-                  error={error}
+                  error={
+                    error?.field === "password" ? error.message : undefined
+                  }
                   onChange={(event) => setPassword(event.target.value)}
                 />
               </fieldset>
               <div className={styles.submit}>
-                <Button type="submit" block busy={confirm.isPending}>
+                <Button
+                  type="submit"
+                  block
+                  busy={confirm.isPending}
+                  keepFocusWhileBusy
+                >
                   {confirm.isPending
                     ? "Confirmando"
                     : "Confirmar y empezar la espera"}
@@ -361,9 +389,9 @@ export function RecoverTwoFactorPage() {
                   ? colombianDate(availableAt)
                   : "dentro de 24 horas"}
               </strong>{" "}
-              (hora de Colombia). Le enviamos un correo con un enlace para
-              cancelarla si no fue usted, y avisamos a los dueños de su
-              despacho.
+              (hora de Colombia). El correo con el enlace para cancelar la
+              solicitud puede tardar unos minutos. Si hay otra persona
+              responsable de su despacho, también se prepara un aviso para ella.
             </p>
             <p>
               Mientras tanto, si encuentra su teléfono e ingresa con un código,
@@ -392,6 +420,7 @@ export function RecoverTwoFactorPage() {
                   type="button"
                   block
                   busy={cancel.isPending}
+                  keepFocusWhileBusy
                   onClick={() => {
                     if (cancelToken && !cancel.isPending) {
                       setProblem(null);
@@ -458,6 +487,7 @@ export function RecoverTwoFactorPage() {
                   required
                   maxLength={EMAIL_MAX_LENGTH}
                   value={email}
+                  error={error?.field === "email" ? error.message : undefined}
                   onChange={(event) => setEmail(event.target.value)}
                 />
                 <Field
@@ -469,12 +499,19 @@ export function RecoverTwoFactorPage() {
                   required
                   maxLength={PASSWORD_MAX_LENGTH}
                   value={password}
-                  error={error}
+                  error={
+                    error?.field === "password" ? error.message : undefined
+                  }
                   onChange={(event) => setPassword(event.target.value)}
                 />
               </fieldset>
               <div className={styles.submit}>
-                <Button type="submit" block busy={complete.isPending}>
+                <Button
+                  type="submit"
+                  block
+                  busy={complete.isPending}
+                  keepFocusWhileBusy
+                >
                   {complete.isPending
                     ? "Terminando"
                     : "Terminar la recuperación"}

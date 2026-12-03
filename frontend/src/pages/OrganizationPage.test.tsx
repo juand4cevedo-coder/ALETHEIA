@@ -84,6 +84,44 @@ describe("Menú del espacio de trabajo", () => {
 });
 
 describe("Nombre del despacho (API-022)", () => {
+  it("conserva el foco durante el guardado y evita envíos repetidos", async () => {
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    let requests = 0;
+    serve("owner", {
+      "PATCH /api/v1/organization": () => {
+        requests += 1;
+        return pending;
+      },
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/organizacion");
+    const field = await screen.findByLabelText("Nombre");
+    await user.clear(field);
+    await user.type(field, "Nuevo despacho");
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    const saving = screen.getByRole("button", { name: "Guardando" });
+    expect(saving).toHaveFocus();
+    expect(saving).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Enter}");
+    expect(requests).toBe(1);
+    finish(
+      jsonResponse({
+        id: ORGANIZATION_ID,
+        name: "Nuevo despacho",
+        created_at: "2026-01-01T00:00:00Z",
+      }),
+    );
+    expect(
+      await screen.findByText("Guardamos el nombre de su despacho."),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Nombre del despacho" }),
+    ).toHaveFocus();
+  });
+
   it("muestra el nombre vigente y lo guarda al cambiarlo", async () => {
     let received: unknown;
     serve("owner", {
@@ -135,6 +173,9 @@ describe("Nombre del despacho (API-022)", () => {
     await user.click(screen.getByRole("button", { name: "Guardar" }));
 
     await screen.findByText("Nombre inválido.");
+    await waitFor(() => expect(field).toHaveFocus());
+    await user.type(field, " corregido");
+    expect(screen.queryByText("Nombre inválido.")).not.toBeInTheDocument();
   });
 
   it.each(["admin", "lawyer", "assistant"] as const)(
@@ -154,6 +195,65 @@ describe("Políticas del despacho", () => {
     session_days: 14,
     require_two_factor: false,
   };
+
+  it("mantiene la confirmación tras actualizar los datos y evita envíos repetidos", async () => {
+    let current = { ...POLICIES };
+    let finish!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    let requests = 0;
+    serve("owner", {
+      "GET /api/v1/organization/policies": () => jsonResponse(current),
+      "PUT /api/v1/organization/policies": () => {
+        requests += 1;
+        return pending;
+      },
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/organizacion");
+    const select = await screen.findByLabelText("Duración de la sesión");
+    await user.selectOptions(select, "7");
+    await user.click(screen.getByRole("button", { name: "Guardar políticas" }));
+    const saving = screen.getByRole("button", { name: "Guardando" });
+    expect(saving).toHaveFocus();
+    expect(saving).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Enter}");
+    expect(requests).toBe(1);
+    current = { ...current, session_days: 7 };
+    finish(jsonResponse(current));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Guardar políticas" }),
+      ).toBeDisabled(),
+    );
+    expect(screen.getByText("Guardamos las políticas.")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Políticas del despacho" }),
+    ).toHaveFocus();
+  });
+
+  it("permite reintentar la consulta de políticas", async () => {
+    let requests = 0;
+    serve("owner", {
+      "GET /api/v1/organization/policies": () => {
+        requests += 1;
+        return requests === 1
+          ? new Response(null, { status: 503 })
+          : jsonResponse(POLICIES);
+      },
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/organizacion");
+    await user.click(
+      await screen.findByRole("button", { name: "Reintentar políticas" }),
+    );
+    expect(
+      screen.getByRole("heading", { name: "Políticas del despacho" }),
+    ).toHaveFocus();
+    expect(await screen.findByLabelText("Duración de la sesión")).toBeVisible();
+    expect(requests).toBe(2);
+  });
 
   it("la propietaria cambia la sesión y el segundo factor; la conservación no se muestra", async () => {
     let sent: unknown;
@@ -219,6 +319,7 @@ describe("Políticas del despacho", () => {
     expect(
       await screen.findByText(/primero active su propia verificación/),
     ).toBeInTheDocument();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
     expect(box).not.toBeChecked();
   });
 });

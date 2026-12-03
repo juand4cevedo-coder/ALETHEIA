@@ -133,15 +133,21 @@ export function AccountPage() {
 
 function AccountClosureCard({ me }: { me: Me }) {
   const [confirming, setConfirming] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const closesOrganization = me.organization?.role === "owner";
 
   return (
     <Panel
       title="Cierre de cuenta"
+      titleRef={me.platform_admin ? titleRef : undefined}
       description="Revoca su acceso y elimina su identidad directa sin destruir la trazabilidad que deba conservarse."
     >
       {me.platform_admin ? (
-        <Notice tone="info" dismissId="cuenta-plataforma-sin-cierre">
+        <Notice
+          tone="info"
+          dismissId="cuenta-plataforma-sin-cierre"
+          dismissFocusRef={titleRef}
+        >
           La cuenta dueña de la plataforma no puede cerrarse desde aquí. Antes
           debe transferirse esa responsabilidad para evitar dejar la operación
           sin administración.
@@ -233,7 +239,7 @@ function PasswordCard() {
     >
       {changed && (
         <Notice tone="success">
-          Su contraseña cambió. Le enviamos un aviso por correo.
+          Su contraseña cambió. El aviso por correo puede tardar unos minutos.
         </Notice>
       )}
       {failure && (
@@ -281,7 +287,7 @@ function PasswordCard() {
           <PasswordMeter id={METER_ID} password={values.next} />
         </Field>
         <div className={styles.actions}>
-          <Button type="submit" busy={change.isPending}>
+          <Button type="submit" busy={change.isPending} keepFocusWhileBusy>
             {change.isPending
               ? "Cambiando la contraseña"
               : "Cambiar la contraseña"}

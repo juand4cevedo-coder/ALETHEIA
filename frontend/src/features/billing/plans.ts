@@ -1,4 +1,5 @@
 import type { PublicPlan } from "../../api/generated";
+import type { BillingCycle } from "./format.ts";
 
 // Plan que se destaca en el inicio y en precios. Es una decisión comercial, no un precio
 // ni un límite, por eso vive aquí y no en el catálogo.
@@ -37,21 +38,35 @@ function monthlyCostFor(plan: PublicPlan, people: number): number | null {
   return plan.monthly_price_cop + extra * plan.extra_user_price_cop;
 }
 
-/** El plan pago más barato para un equipo de `people` personas, con lo que costaría al mes. */
+/** El plan pago más barato para el equipo y el ciclo elegidos. */
 export function cheapestPlanFor(
   plans: readonly PublicPlan[],
   people: number,
-): { plan: PublicPlan; monthly: number; extra: number } | null {
-  let best: { plan: PublicPlan; monthly: number; extra: number } | null = null;
+  cycle: BillingCycle = "monthly",
+): { plan: PublicPlan; monthly: number; total: number; extra: number } | null {
+  let best: {
+    plan: PublicPlan;
+    monthly: number;
+    total: number;
+    extra: number;
+  } | null = null;
   for (const plan of plans) {
     if (plan.monthly_price_cop === 0) continue;
     const monthly = monthlyCostFor(plan, people);
     if (monthly === null) continue;
-    if (best === null || monthly < best.monthly) {
+    const extra = Math.max(people - plan.included_users, 0);
+    if (cycle === "annual" && (plan.annual_price_cop ?? 0) <= 0) continue;
+    const total =
+      cycle === "monthly"
+        ? monthly
+        : plan.annual_price_cop! +
+          extra * (plan.extra_user_price_cop ?? 0) * 10;
+    if (best === null || total < best.total) {
       best = {
         plan,
         monthly,
-        extra: Math.max(people - plan.included_users, 0),
+        total,
+        extra,
       };
     }
   }

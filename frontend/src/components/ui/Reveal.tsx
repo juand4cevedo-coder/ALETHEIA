@@ -37,6 +37,23 @@ export function Reveal({
     if (!element || typeof IntersectionObserver === "undefined") return;
 
     let observer: IntersectionObserver | undefined;
+    const handleFocusIn = (event: FocusEvent) => {
+      // El teclado puede llegar aquí antes de que la sección entre en pantalla.
+      element.dataset.visible = "true";
+      observer?.disconnect();
+      const focusedElement = event.target;
+      if (focusedElement instanceof HTMLElement) {
+        // Espera al siguiente cuadro para que el navegador calcule el desplazamiento
+        // con la sección ya visible.
+        requestAnimationFrame(() =>
+          focusedElement.scrollIntoView?.({
+            block: "center",
+            behavior: "instant",
+          }),
+        );
+      }
+    };
+    element.addEventListener("focusin", handleFocusIn);
     try {
       observer = new IntersectionObserver(
         (entries) => {
@@ -55,10 +72,12 @@ export function Reveal({
       observer.observe(element);
     } catch {
       observer?.disconnect();
+      element.removeEventListener("focusin", handleFocusIn);
       return;
     }
     return () => {
       observer?.disconnect();
+      element.removeEventListener("focusin", handleFocusIn);
       // Un desmontaje entre ocultar y revelar no deja el elemento oculto.
       element.dataset.visible = "true";
     };

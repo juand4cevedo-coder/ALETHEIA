@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 import { useOutletContext } from "react-router";
 
 import type { Me } from "../api/generated";
 import { listReceiptsOptions } from "../api/generated/@tanstack/react-query.gen.ts";
+import { Button } from "../components/ui/Button.tsx";
 import { Notice } from "../components/ui/Notice.tsx";
 import { PageHeader } from "../components/ui/PageHeader.tsx";
 import { Panel } from "../components/ui/Panel.tsx";
@@ -30,6 +32,7 @@ export function BillingPage() {
   const me = useOutletContext<Me>();
   const subscription = me.subscription;
   const mayPay = me.permissions.includes("billing.manage");
+  const planTitleRef = useRef<HTMLHeadingElement>(null);
 
   return (
     <div className={styles.screen}>
@@ -42,7 +45,10 @@ export function BillingPage() {
       />
 
       {subscription ? (
-        <Panel title="Plan del despacho">
+        <Panel
+          title="Plan del despacho"
+          titleRef={mayPay ? undefined : planTitleRef}
+        >
           <dl className={styles.record}>
             <div className={styles.row}>
               <dt>Plan</dt>
@@ -71,7 +77,11 @@ export function BillingPage() {
           {mayPay ? (
             <CheckoutCard me={me} />
           ) : (
-            <Notice tone="info" dismissId="facturacion-solo-responsable">
+            <Notice
+              tone="info"
+              dismissId="facturacion-solo-responsable"
+              dismissFocusRef={planTitleRef}
+            >
               Solo la persona responsable del despacho puede pagar o cambiar el
               plan.
             </Notice>
@@ -99,14 +109,29 @@ const METHODS: Record<string, string> = {
 // operador no está obligado a facturar, y el comprobante es el documento que ALETHEIA entrega.
 function Receipts() {
   const receipts = useQuery({ ...listReceiptsOptions() });
+  const titleRef = useRef<HTMLHeadingElement>(null);
   return (
     <Panel
       title="Comprobantes de pago"
+      titleRef={titleRef}
       description="Cada pago aprobado deja un comprobante numerado de ALETHEIA, que también le llega por correo. No es una factura electrónica."
     >
       {receipts.isPending && <p role="status">Cargando los comprobantes</p>}
       {receipts.isError && (
-        <Notice tone="error">No pudimos cargar los comprobantes.</Notice>
+        <div className={styles.retry}>
+          <Notice tone="error">No pudimos cargar los comprobantes.</Notice>
+          <Button
+            variant="secondary"
+            size="sm"
+            busy={receipts.isFetching}
+            onClick={() => {
+              titleRef.current?.focus();
+              void receipts.refetch();
+            }}
+          >
+            Reintentar comprobantes
+          </Button>
+        </div>
       )}
       {receipts.isSuccess && receipts.data.length === 0 && (
         <p className={styles.muted}>
@@ -136,9 +161,15 @@ function Receipts() {
               <div className={styles.receiptEnd}>
                 <span>{formatCop(receipt.amount_cop)}</span>
                 <a
+                  href={`/api/v1/billing/receipts/${receipt.id}/html`}
+                  aria-label={`Ver comprobante ${receipt.number} en el navegador`}
+                >
+                  Ver comprobante
+                </a>
+                <a
                   href={`/api/v1/billing/receipts/${receipt.id}/pdf`}
                   download
-                  aria-label={`Descargar el comprobante ${receipt.number} en PDF`}
+                  aria-label={`Descargar PDF del comprobante ${receipt.number}`}
                 >
                   Descargar PDF
                 </a>

@@ -8,6 +8,7 @@ import { createQueryClient } from "../../api/queryClient.ts";
 import { seriousAxeViolations } from "../../test/axe.ts";
 import { jsonResponse } from "../../test/render.tsx";
 import { CustodySection } from "./CustodySection.tsx";
+import { CustodyVerification } from "./CustodyTimeline.tsx";
 
 const fetchMock = vi.fn<typeof fetch>();
 const CASE_ID = "01890a5d-ac96-774b-bcce-b302099a8070";
@@ -90,6 +91,9 @@ it("resume la cadena con su cabeza completa y el botón de verificar", async () 
   expect(
     within(summary).getByText("Huella de la cabeza de la cadena"),
   ).toBeInTheDocument();
+  expect(
+    within(summary).getByText("Número del último evento"),
+  ).toBeInTheDocument();
   expect(within(summary).getByText(BLOCKS("3"))).toBeInTheDocument();
   expect(
     within(summary).getByRole("button", { name: "Verificar cadena" }),
@@ -123,6 +127,53 @@ it("filtra por tipo de evento y cuenta cada grupo", async () => {
   expect(screen.queryByText("Siguiente eslabón")).not.toBeInTheDocument();
 });
 
+it("mantiene una referencia de foco al reintentar la cadena", async () => {
+  fetchMock
+    .mockResolvedValueOnce(jsonResponse({}, 503))
+    .mockResolvedValueOnce(jsonResponse({ items: EVENTS, next_cursor: null }));
+  const user = userEvent.setup();
+  renderSection();
+  await user.click(
+    await screen.findByRole("button", { name: "Intentar de nuevo" }),
+  );
+  const section = screen.getByRole("region", { name: "Cadena de custodia" });
+  expect(section).toHaveFocus();
+  expect(
+    await screen.findByRole("list", { name: "Eventos de la cadena" }),
+  ).toBeInTheDocument();
+  expect(section).toHaveFocus();
+});
+
+it("mantiene el foco en la lista cuando carga los últimos eventos anteriores", async () => {
+  let finish!: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL((input as Request).url);
+    if (url.searchParams.has("cursor")) return pending;
+    return jsonResponse({ items: EVENTS.slice(0, 1), next_cursor: 2 });
+  });
+  const user = userEvent.setup();
+  renderSection();
+  await user.click(
+    await screen.findByRole("button", { name: "Ver eventos anteriores" }),
+  );
+  const list = screen.getByRole("list", { name: "Eventos de la cadena" });
+  expect(list).toHaveFocus();
+  expect(
+    await screen.findByText("Cargando eventos anteriores"),
+  ).toHaveAttribute("role", "status");
+  finish(jsonResponse({ items: EVENTS.slice(1), next_cursor: null }));
+  expect(
+    await within(list).findByRole("listitem", { name: "Evento 1" }),
+  ).toBeInTheDocument();
+  expect(list).toHaveFocus();
+  expect(
+    screen.queryByRole("button", { name: "Ver eventos anteriores" }),
+  ).not.toBeInTheDocument();
+});
+
 it("el detalle muestra la huella anterior y sus datos, y el primer evento dice que no tiene anterior", async () => {
   const user = userEvent.setup();
   renderSection();
@@ -145,6 +196,23 @@ it("el detalle muestra la huella anterior y sus datos, y el primer evento dice q
   ).toBeInTheDocument();
 });
 
+it("no presenta un evento posterior como el primero si falta su huella anterior", async () => {
+  const { prev_hash: _omitted, ...event } = EVENTS[1]!;
+  fetchMock.mockResolvedValue(
+    jsonResponse({ items: [event], next_cursor: null }),
+  );
+  const user = userEvent.setup();
+  renderSection();
+  const item = await screen.findByRole("listitem", { name: "Evento 2" });
+  await user.click(within(item).getByText("Ver el detalle del evento"));
+  expect(
+    within(item).getByText("No está disponible en este detalle."),
+  ).toBeInTheDocument();
+  expect(
+    within(item).queryByText(/Es el primer evento/),
+  ).not.toBeInTheDocument();
+});
+
 it("verifica la cadena y muestra el resultado", async () => {
   const user = userEvent.setup();
   renderSection();
@@ -154,4 +222,74 @@ it("verifica la cadena y muestra el resultado", async () => {
   );
 
   expect(await screen.findByText("Integridad comprobada")).toBeInTheDocument();
+});
+
+it("no inventa un número de evento cuando la respuesta no lo indica", () => {
+  render(
+    <CustodyVerification
+      verification={{
+        intact: false,
+        events_checked: 0,
+        broken_at: null,
+        reason: null,
+        head_hash: ZERO,
+        latest_anchor: null,
+      }}
+    />,
+  );
+  expect(
+    screen.getByText(/Se detectó una inconsistencia en la cadena/),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/evento #1/)).not.toBeInTheDocument();
+});
+
+it("conserva el foco y evita solicitudes repetidas mientras verifica", async () => {
+  const original = fetchMock.getMockImplementation()!;
+  let finish!: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  fetchMock.mockImplementation(async (input, init) => {
+    if (
+      new URL((input as Request).url).pathname.endsWith("/custody-verification")
+    ) {
+      return pending;
+    }
+    return original(input, init);
+  });
+  const user = userEvent.setup();
+  renderSection();
+  await user.click(
+    await screen.findByRole("button", { name: "Verificar cadena" }),
+  );
+  const button = await screen.findByRole("button", {
+    name: "Verificando cadena",
+  });
+  expect(button).toHaveFocus();
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  expect(
+    screen.getByText("Verificando cadena", { selector: 'p[role="status"]' }),
+  ).toBeInTheDocument();
+  await user.keyboard("{Enter}");
+  expect(
+    fetchMock.mock.calls.filter(([input]) =>
+      new URL((input as Request).url).pathname.endsWith(
+        "/custody-verification",
+      ),
+    ),
+  ).toHaveLength(1);
+  finish(
+    jsonResponse({
+      intact: true,
+      events_checked: 3,
+      broken_at: null,
+      reason: null,
+      head_hash: H3,
+      latest_anchor: null,
+    }),
+  );
+  expect(await screen.findByText("Integridad comprobada")).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: "Verificar cadena" }),
+  ).toHaveFocus();
 });

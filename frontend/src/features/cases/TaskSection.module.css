@@ -35,42 +35,11 @@
       1fr
     );
   gap: var(--space-3);
-  align-items: end;
+  align-items: start;
   padding: var(--space-4);
   border: 1px solid transparent;
   border-radius: 20px;
   background: var(--paper-sunken);
-}
-
-.search {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.search label {
-  color: var(--text);
-  font-size: var(--font-size-label);
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: var(--line-height-label);
-}
-
-.search input {
-  min-width: 0;
-  min-height: var(--control-height);
-  padding: 0 var(--space-3);
-  border: 1px solid transparent;
-  border-radius: 14px;
-  background: var(--paper-raised);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--font-size-control-touch);
-}
-
-.search input:focus-visible {
-  border-color: var(--ink-900);
-  outline: none;
-  box-shadow: var(--ring-focus);
 }
 
 .list {
@@ -195,12 +164,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .search input {
-    transition: none;
-  }
-}
-
 .headingActions {
   display: flex;
   flex-wrap: wrap;
@@ -219,7 +182,7 @@
 .shortcut {
   display: inline-flex;
   align-items: center;
-  min-height: 2.25rem;
+  min-height: var(--touch-target);
   padding: 0 var(--space-4);
   border: 1px solid var(--line-control);
   border-radius: 999px;
@@ -236,7 +199,13 @@
 }
 
 .shortcut[aria-pressed="true"] {
-  border-color: var(--ink-900);
-  background: var(--ink-900);
+  border-color: var(--line-control);
+  background: var(--action-fill);
   color: var(--on-ink);
+}
+
+@media (forced-colors: active) {
+  .shortcut[aria-pressed="true"] {
+    border-color: Highlight;
+  }
 }

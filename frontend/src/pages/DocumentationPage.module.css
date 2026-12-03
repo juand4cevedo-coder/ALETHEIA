@@ -9,12 +9,25 @@
 }
 .sidebar,
 .contents {
+  --sticky-top: 100px;
   min-width: 0;
   align-self: start;
   position: sticky;
-  top: 100px;
+  top: var(--sticky-top);
+  max-height: calc(100dvh - var(--sticky-top) - var(--space-4));
+  overflow-y: auto;
+  padding-block: 4px;
+  scroll-padding: 6px;
+  scrollbar-gutter: stable;
+}
+
+.sidebar {
+  padding-inline: 4px;
 }
 .docsBrand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -23,7 +36,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px;
+  padding-inline: 10px;
   border: 1px solid var(--ink-hairline);
   border-radius: 9px;
   margin: 24px 0 30px;
@@ -33,7 +46,7 @@
 .search input {
   border: 0;
   width: 100%;
-  min-height: 24px;
+  min-height: var(--touch-target);
   min-width: 0;
   background: transparent;
   color: var(--text);
@@ -57,6 +70,9 @@
   color: var(--text);
 }
 .group a {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch-target);
   padding: 8px 10px;
   font-size: 13px;
   color: var(--text-3);
@@ -111,6 +127,9 @@
   margin-bottom: 20px;
 }
 .article h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
   text-decoration: none;
 }
 .article section p {
@@ -161,6 +180,7 @@
 .action {
   display: inline-flex;
   align-items: center;
+  min-height: var(--touch-target);
   gap: 12px;
   font-size: 14px;
   text-decoration: none;
@@ -177,6 +197,8 @@
 .pagination a {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  min-height: var(--touch-target);
   gap: 7px;
   text-decoration: none;
   font-size: 14px;
@@ -199,11 +221,10 @@
   gap: 8px;
   margin-top: 22px;
 }
-/* 24 px de alto como mínimo (WCAG 2.5.8); el espacio entre enlaces baja para compensar. */
 .contents a {
   display: flex;
   align-items: center;
-  min-height: 28px;
+  min-height: var(--touch-target);
   color: var(--text-3);
   text-decoration: none;
   line-height: 1.4;
@@ -233,6 +254,10 @@
   }
   .sidebar {
     position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    scrollbar-gutter: auto;
   }
   .sidebar nav {
     display: flex;

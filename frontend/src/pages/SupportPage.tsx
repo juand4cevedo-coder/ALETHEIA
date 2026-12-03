@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Link, Navigate, useOutletContext } from "react-router";
 
 import type { Me, SupportTicketOut } from "../api/generated";
 import {
   createSupportTicketMutation,
   ownSupportTicketsOptions,
+  ownSupportTicketsQueryKey,
 } from "../api/generated/@tanstack/react-query.gen.ts";
 import { Button } from "../components/ui/Button.tsx";
 import { ChoiceCards } from "../components/ui/ChoiceCards.tsx";
@@ -25,6 +26,11 @@ import {
   TICKET_CATEGORY_LABELS,
   type TicketCategory,
 } from "../features/support/categories.ts";
+import {
+  clearSupportDraft,
+  readSupportDraft,
+  saveSupportDraft,
+} from "../features/support/draft.ts";
 import { formatDay } from "./platform/labels.ts";
 import { useCursorPager } from "./platform/pager.ts";
 import { Pager } from "./platform/shared.tsx";
@@ -34,17 +40,26 @@ export function SupportPage() {
   const me = useOutletContext<Me>();
   if (me.platform_admin)
     return <Navigate to={ROUTES.platformSupport} replace />;
-  return <CustomerSupportPage />;
+  return <CustomerSupportPage key={me.id} owner={me.id} />;
 }
 
 // Soporte y PQR: una sola puerta para pedir ayuda, consultar o reclamar sobre sus datos
 // personales, presentar una queja o pedir un reembolso. Cada solicitud recibe al instante su
 // radicado y la fecha límite de respuesta que fija la ley.
-function CustomerSupportPage() {
-  const [category, setCategory] = useState<TicketCategory>("support");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
+function CustomerSupportPage({ owner }: { owner: string }) {
+  const [initial] = useState(() => readSupportDraft(owner));
+  const [category, setCategory] = useState<TicketCategory>(
+    initial?.category ?? "support",
+  );
+  const [subject, setSubject] = useState(initial?.subject ?? "");
+  const [message, setMessage] = useState(initial?.message ?? "");
   const [created, setCreated] = useState<SupportTicketOut | null>(null);
+  const submitting = useRef(false);
+  const draftRevision = useRef(0);
+  const submittedRevision = useRef(0);
+  const lastRequest = useRef<{ key: string; content: string } | null>(
+    initial?.request ?? null,
+  );
   const pager = useCursorPager();
   const queryClient = useQueryClient();
   const tickets = useQuery(
@@ -54,19 +69,49 @@ function CustomerSupportPage() {
   );
   const create = useMutation({
     ...createSupportTicketMutation(),
-    onSuccess: async (ticket) => {
-      setSubject("");
-      setMessage("");
+    onSuccess: (ticket) => {
+      lastRequest.current = null;
+      if (draftRevision.current === submittedRevision.current) {
+        setSubject("");
+        setMessage("");
+        clearSupportDraft(owner);
+      } else {
+        const draft = readSupportDraft(owner);
+        if (draft) saveSupportDraft(owner, { ...draft, request: null });
+      }
       setCreated(ticket);
       pager.reset();
-      await queryClient.invalidateQueries();
+    },
+    onSettled: async () => {
+      try {
+        await queryClient.invalidateQueries({
+          queryKey: ownSupportTicketsQueryKey(),
+        });
+      } finally {
+        submitting.current = false;
+      }
     },
   });
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (submitting.current) return;
+    const body = { category, subject: subject.trim(), message: message.trim() };
+    const content = JSON.stringify(body);
+    if (lastRequest.current?.content !== content) {
+      lastRequest.current = { key: crypto.randomUUID(), content };
+    }
+    saveSupportDraft(owner, {
+      category,
+      subject,
+      message,
+      request: lastRequest.current,
+    });
+    submitting.current = true;
+    submittedRevision.current = draftRevision.current;
     setCreated(null);
     create.mutate({
-      body: { category, subject: subject.trim(), message: message.trim() },
+      body,
+      headers: { "Idempotency-Key": lastRequest.current.key },
     });
   };
   return (
@@ -83,13 +128,31 @@ function CustomerSupportPage() {
             <ChoiceCards
               legend="Tipo de solicitud"
               value={category}
-              onChange={setCategory}
+              onChange={(value) => {
+                draftRevision.current += 1;
+                setCategory(value);
+                saveSupportDraft(owner, {
+                  category: value,
+                  subject,
+                  message,
+                  request: lastRequest.current,
+                });
+              }}
               options={TICKET_CATEGORIES}
             />
             <Field
               label="Asunto"
               value={subject}
-              onChange={(event) => setSubject(event.target.value)}
+              onChange={(event) => {
+                draftRevision.current += 1;
+                setSubject(event.target.value);
+                saveSupportDraft(owner, {
+                  category,
+                  subject: event.target.value,
+                  message,
+                  request: lastRequest.current,
+                });
+              }}
               minLength={5}
               maxLength={120}
               required
@@ -99,26 +162,41 @@ function CustomerSupportPage() {
               multiline
               rows={6}
               value={message}
-              onChange={(event) => setMessage(event.target.value)}
+              onChange={(event) => {
+                draftRevision.current += 1;
+                setMessage(event.target.value);
+                saveSupportDraft(owner, {
+                  category,
+                  subject,
+                  message: event.target.value,
+                  request: lastRequest.current,
+                });
+              }}
               minLength={10}
               maxLength={3000}
               required
               help="No incluya contraseñas, archivos de casos ni datos de terceros."
             />
-            {created && (
-              <Notice tone="success">
-                Radicamos su solicitud con el número{" "}
-                <strong>{created.filing_number}</strong>. Le responderemos a más
-                tardar el {formatDay(created.due_on)}.
-              </Notice>
-            )}
+            <div className={styles.receipt} role="status" aria-atomic="true">
+              {created && (
+                <Notice tone="success" announce={false}>
+                  Radicamos su solicitud con el número{" "}
+                  <strong>{created.filing_number}</strong> el{" "}
+                  <time dateTime={created.created_at}>
+                    {formatColombiaTime(created.created_at, { seconds: true })}
+                  </time>
+                  . La puede seguir en Mis solicitudes. Le responderemos a más
+                  tardar el {formatDay(created.due_on)}.
+                </Notice>
+              )}
+            </div>
             {create.isError && (
               <Notice tone="error">
-                No pudimos enviar la solicitud. Revise su conexión e inténtelo
-                de nuevo.
+                No pudimos confirmar el envío. Consulte Mis solicitudes o
+                reintente con los mismos datos para recuperar el radicado.
               </Notice>
             )}
-            <Button type="submit" busy={create.isPending}>
+            <Button type="submit" busy={create.isPending} keepFocusWhileBusy>
               Enviar solicitud
             </Button>
             <p className={styles.legal}>

@@ -8,7 +8,7 @@
 
 ## Color
 
-Los valores viven en `frontend/src/styles/tokens.css`, la única fuente de la paleta. El sitio público, el acceso y el espacio de trabajo la heredan. Una prueba (`tokens.test.ts`) falla si un `var(--nombre)` no tiene definición, si un valor cambia sin pasar por el ADR, si un par de texto y fondo baja de 4,5:1 o si en el modo oscuro la tarjeta y el filete dejan de distinguirse del lienzo.
+Los valores viven en `frontend/src/styles/tokens.css`, la única fuente de la paleta. El sitio público, el acceso y el espacio de trabajo la heredan. La prueba `tokens.test.ts` comprueba las variables y exige 7:1 para los pares de texto y superficies que enumera. Otros usos, incluidos los textos sobre fondos de marca en modo oscuro, necesitan verificarse por separado.
 
 | Token | Claro | Oscuro | Uso |
 | --- | --- | --- | --- |
@@ -16,13 +16,15 @@ Los valores viven en `frontend/src/styles/tokens.css`, la única fuente de la pa
 | `--paper-raised` | `#FFFFFF` | `#1D3029` | Tarjetas, paneles y campos, un escalón por encima del lienzo |
 | `--paper-sunken` | `#ECEEE6` | `#182A23` | Superficies hundidas y secundarias |
 | `--canvas-app` | `#F2F4EE` | `#0F1D18` | Lienzo del espacio de trabajo |
-| `--ink-900` | `#0B6E4F` | `#0E7D5B` | Esmeralda: marca y acción principal |
-| `--ink-700` | `#08573F` | `#0B6A4D` | Esmeralda profundo: el botón al apuntarlo y superficies de marca |
-| `--brand-text` | `#0A6448` | `#6EDBB0` | Esmeralda como texto; verde menta en el oscuro |
-| `--seal`, `--seal-line` | `#86610F`, `#E3C98C` | `#E0C070`, `#6E5D2B` | Oro: solo donde hay sello, custodia o algo de valor |
+| `--ink-900` | `#07573E` | `#0E7D5B` | Esmeralda: marca y acción principal |
+| `--ink-700` | `#064A35` | `#0B6A4D` | Esmeralda profundo para otras superficies de marca |
+| `--action-fill`, `--action-fill-hover` | `#07573E`, `#064A35` | `#07573E`, `#064A35` | Relleno del botón principal y su estado al apuntarlo |
+| `--brand-text`, `--ink-500`, `--brass-600` | `#0B5641` | `#74DEB6` | Esmeralda para enlaces y otros textos de marca |
+| `--seal`, `--seal-line` | `#86610F`, `#E3C98C` | `#E0C070`, `#D6B370` | Oro: solo donde hay sello, custodia o algo de valor |
+| `--seal-strong` | `#624609` | `#ECD193` | Texto dorado sobre papel y fichas de fundamento legal |
 | `--wash-menta`, `--wash-oro`, `--wash-salvia` | `#DFF0E7`, `#F5ECD5`, `#E6EEDD` | `#1A3D32`, `#2B2C19`, `#1D3529` | Ambientes de color de cada sección |
-| `--text`, `--text-2`, `--text-3` | `#13201B`, `#3E4D46`, `#56645E` | `#F1F7F3`, `#CFE0D8`, `#A9BFB5` | Texto, AA o mejor sobre todas las superficies |
-| `--ok`, `--warn`, `--err` | `#1F6B4A`, `#8A5A18`, `#9B2226` | `#7FD1A6`, `#E8BB6F`, `#FF9A9F` | Estados, siempre acompañados de texto |
+| `--text`, `--text-2`, `--text-3` | `#13201B`, `#3E4D46`, `#36433C` | `#F1F7F3`, `#CFE0D8`, `#BFD0C8` | Texto sobre las superficies principales |
+| `--ok`, `--warn`, `--err` | `#17563A`, `#69420E`, `#922125` | `#90DCB3`, `#EFC782`, `#FFBBC0` | Estados, siempre acompañados de texto |
 
 La psicología del color es deliberada. El esmeralda es el color de la calma, el equilibrio y la confianza, y casi ningún programa jurídico lo usa; el oro dice que lo guardado tiene valor; el marfil cansa menos que el blanco. Cada sección de la portada toma su ambiente (menta, oro o salvia) con degradados lineales que nacen y terminan en el papel, así la página cambia de tono sin cortes. No se usan halos ni degradados radiales.
 

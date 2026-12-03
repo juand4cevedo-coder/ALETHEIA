@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -81,17 +81,28 @@ it("presenta huella, origen, sello y eventos paginados de una evidencia", async 
     screen.getByRole("button", { name: "Ver más eventos" }),
   );
   expect(await screen.findByText(/#2: Evidencia subida/)).toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.getByText(/#2: Evidencia subida/).closest("li"),
+    ).toHaveFocus(),
+  );
   expect(
     screen.queryByRole("button", { name: "Ver más eventos" }),
   ).not.toBeInTheDocument();
-  await userEvent.click(
-    screen.getByRole("button", { name: "Descargar original" }),
-  );
+  const download = screen.getByRole("button", { name: "Descargar original" });
+  await userEvent.click(download);
+  const recovery = await screen.findByRole("link", {
+    name: "Ingresar de nuevo",
+  });
+  expect(recovery).toHaveAttribute("href", "/ingresar");
+  expect(download).toHaveFocus();
   expect(
-    await screen.findByText(
-      "Su sesión terminó. Ingrese de nuevo para descargar el archivo.",
-    ),
-  ).toBeInTheDocument();
+    screen
+      .getAllByRole("alert")
+      .filter((alert) =>
+        alert.textContent?.includes("No pudimos verificar su sesión"),
+      ),
+  ).toHaveLength(1);
 });
 
 it("no ofrece descargar el original a un asistente", async () => {
@@ -212,6 +223,11 @@ it("conserva el detalle y permite reintentar si falla la página siguiente", asy
 it("crea un enlace para compartir, lo muestra una sola vez y permite revocarlo", async () => {
   let links: unknown[] = [];
   let sent: unknown;
+  let cancelRequests = 0;
+  let release!: () => void;
+  const creating = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   const link = {
     id: "01890a5d-ac96-774b-bcce-b302099a8201",
     label: "Para el perito",
@@ -230,6 +246,7 @@ it("crea un enlace para compartir, lo muestra una sola vez y permite revocarlo",
     if (url.pathname === `${api}/share-links`) {
       if (request.method === "POST") {
         sent = await request.json();
+        await creating;
         links = [link];
         return jsonResponse(
           { link, url: "https://aletheia.sbs/compartido#t=secreto" },
@@ -239,6 +256,12 @@ it("crea un enlace para compartir, lo muestra una sola vez y permite revocarlo",
       return jsonResponse({ items: links });
     }
     if (url.pathname === `${api}/share-links/${link.id}`) {
+      cancelRequests += 1;
+      if (cancelRequests === 1)
+        return jsonResponse(
+          { status: 409, detail: "La revocación no pudo completarse." },
+          409,
+        );
       links = [{ ...link, status: "revoked" }];
       return new Response(null, { status: 204 });
     }
@@ -273,13 +296,37 @@ it("crea un enlace para compartir, lo muestra una sola vez y permite revocarlo",
     within(dialog).getByLabelText("Nota (opcional)"),
     "Para el perito",
   );
-  await user.click(
-    within(dialog).getByRole("button", { name: "Crear el enlace" }),
-  );
+  const confirm = within(dialog).getByRole("button", {
+    name: "Crear el enlace",
+  });
+  await user.click(confirm);
+  expect(confirm).toHaveFocus();
+  expect(confirm).toHaveAttribute("aria-disabled", "true");
+  await user.keyboard("{Enter}");
+  await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+  expect(dialog).toBeVisible();
+  expect(
+    fetchMock.mock.calls.filter(
+      ([input]) => (input as Request).method === "POST",
+    ),
+  ).toHaveLength(1);
+  release();
 
   const shown = await screen.findByLabelText("Enlace para compartir");
   expect(shown).toHaveValue("https://aletheia.sbs/compartido#t=secreto");
   expect(sent).toEqual({ expires_in_hours: 24, label: "Para el perito" });
+  const copy = screen.getByRole("button", { name: "Copiar el enlace" });
+  expect(copy).toHaveFocus();
+  const clipboard = vi
+    .spyOn(navigator.clipboard, "writeText")
+    .mockRejectedValueOnce(new Error("Portapapeles no disponible"));
+  await user.keyboard("{Enter}");
+  expect(
+    await screen.findByText(
+      "No pudimos copiar el enlace. Selecciónelo y cópielo.",
+    ),
+  ).toBeInTheDocument();
+  clipboard.mockRestore();
   await user.click(screen.getByRole("button", { name: "Listo" }));
   // El enlace completo ya no se vuelve a mostrar.
   expect(screen.queryByDisplayValue(/compartido#t=/)).toBeNull();
@@ -289,10 +336,24 @@ it("crea un enlace para compartir, lo muestra una sola vez y permite revocarlo",
   });
   expect(within(list).getByText("Para el perito")).toBeInTheDocument();
   await user.click(within(list).getByRole("button", { name: "Revocar" }));
-  await user.click(
-    await screen.findByRole("button", { name: "Revocar el enlace" }),
-  );
+  const revoke = await screen.findByRole("button", {
+    name: "Revocar el enlace",
+  });
+  expect(
+    screen.getByText("Va a revocar el enlace «Para el perito»."),
+  ).toBeVisible();
+  await user.click(revoke);
+  expect(
+    await screen.findByText("La revocación no pudo completarse."),
+  ).toBeInTheDocument();
+  expect(revoke).toHaveFocus();
+  await user.keyboard("{Enter}");
   expect(await screen.findByText("Revocado")).toBeInTheDocument();
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Crear un enlace" }),
+    ).toHaveFocus(),
+  );
 });
 
 it("un asistente no ve el panel para compartir", async () => {

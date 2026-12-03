@@ -29,7 +29,6 @@ function renderPanel(
       <TimestampPanel
         caseId={CASE_ID}
         evidenceId={EVIDENCE_ID}
-        filename="informe.pdf"
         sha256={SHA}
         status="pending"
         time={null}
@@ -65,7 +64,9 @@ it("con el sello obtenido dice cuándo y quién lo firmó y ofrece descargarlo",
     "href",
     `/api/v1/cases/${CASE_ID}/evidences/${EVIDENCE_ID}/timestamp`,
   );
-  expect(screen.getByText(/openssl ts -verify/)).toBeInTheDocument();
+  expect(screen.getByText(/openssl ts -verify/)).toHaveTextContent(
+    "openssl ts -verify -data archivo-original -in sello.tsr -CAfile autoridad.pem",
+  );
   expect(screen.getByText(SHA)).toBeInTheDocument();
 });
 
@@ -81,6 +82,7 @@ it("un sello fallido se pide otra vez y avisa a la pantalla", async () => {
   );
 
   await waitFor(() => expect(onChanged).toHaveBeenCalled());
+  expect(screen.getByRole("status")).toHaveFocus();
   const request = fetchMock.mock.calls[0]![0] as Request;
   expect(request.method).toBe("POST");
   expect(new URL(request.url).pathname).toBe(

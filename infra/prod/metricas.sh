@@ -23,11 +23,11 @@ if [[ -n "$api" ]]; then
     errores_5xx="$(grep '"message": "Petición atendida"' <<<"$registros" | grep -c '"status": 5[0-9][0-9]' || true)"
     p95="$({ grep '"message": "Petición atendida"' <<<"$registros" || true; } \
         | sed -n 's/.*"duration_ms": \([0-9.]*\).*/\1/p' | sort -n \
-        | awk '{ v[NR] = $1 } END { if (NR) { i = int(NR * 0.95); if (i < 1) i = 1; print v[i] } else print 0 }')"
+        | awk '{ v[NR] = $1 } END { if (NR) { i = int((NR * 95 + 99) / 100); print v[i] } }')"
     registros_error="$(grep -c '"level": "ERROR"' <<<"$registros" || true)"
     agregar Peticiones "$atendidas" Count
     agregar Errores5xx "$errores_5xx" Count
-    agregar LatenciaP95 "${p95:-0}" Milliseconds
+    [[ -z $p95 ]] || agregar LatenciaP95 "$p95" Milliseconds
     agregar ErroresRegistrados "$registros_error" Count
 fi
 

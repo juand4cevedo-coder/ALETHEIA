@@ -1,9 +1,7 @@
-/* Tarjeta flotante en la esquina, no una franja de borde a borde: avisa sin tapar la página.
-   Entra subiendo un poco y se apaga con movimiento reducido. */
+/* La tarjeta ya es visible mientras termina su desplazamiento de entrada. */
 @keyframes entrar-aviso {
   from {
-    opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(8px);
   }
 }
 
@@ -23,7 +21,11 @@
   backdrop-filter: blur(16px) saturate(1.4);
   box-shadow: var(--shadow-float);
   color: var(--text);
-  animation: entrar-aviso 600ms 400ms var(--ease-out) both;
+  animation: entrar-aviso 320ms var(--ease-out) both;
+}
+
+.panel:focus-within {
+  animation: none;
 }
 
 .panel:not([data-view="summary"]) {
@@ -95,13 +97,19 @@
 .text {
   color: var(--text-2);
   font-size: var(--font-size-ui);
-  line-height: var(--line-height-ui);
+  line-height: max(var(--line-height-ui), 1.45em);
 }
 
 .actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5em), 1fr));
   gap: var(--space-2);
+}
+
+.actions > button {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Primera visita: el aviso arriba y las dos decisiones debajo, con el mismo peso. */
@@ -109,14 +117,11 @@
   gap: var(--space-4);
 }
 
-.panel[data-view="summary"] .actions {
-  grid-template-columns: 1fr 1fr;
-}
-
 /* Enlace dentro de la frase del aviso, con el mismo aspecto que el de la política. */
 .configure {
-  display: inline-block;
-  min-block-size: 24px;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target);
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -181,24 +186,30 @@
 .switch {
   position: relative;
   flex: none;
-  width: calc(var(--space-6) + var(--space-4));
-  height: var(--space-6);
+  width: calc(var(--touch-target) + var(--space-1));
+  height: var(--touch-target);
   margin: 0;
-  border: 1px solid var(--line-control);
+  border: 0;
   border-radius: var(--radius-pill);
-  background: var(--paper-sunken);
+  background: transparent;
   cursor: pointer;
   appearance: none;
-  transition:
-    background-color var(--motion-base) var(--ease-standard),
-    border-color var(--motion-base) var(--ease-standard);
 }
 
 .switch::before {
   content: "";
   position: absolute;
-  top: calc(var(--space-1) - 1px);
-  left: calc(var(--space-1) - 1px);
+  inset: 10px 4px;
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius-pill);
+  background: var(--paper-sunken);
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 8px;
   width: var(--space-4);
   height: var(--space-4);
   border-radius: var(--radius-pill);
@@ -208,12 +219,12 @@
     background-color var(--motion-base) var(--ease-standard);
 }
 
-.switch:checked {
-  border-color: var(--ink-500);
-  background: var(--ink-500);
+.switch:checked::before {
+  border-color: var(--brand-text-strong);
+  background: var(--action-fill);
 }
 
-.switch:checked::before {
+.switch:checked::after {
   background: var(--on-ink);
   transform: translateX(var(--space-4));
 }
@@ -224,11 +235,38 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel,
+  .panel {
+    animation: none;
+  }
+
   .close,
-  .switch,
-  .switch::before {
+  .switch::after {
     transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .switch::before,
+  .switch::after {
+    forced-color-adjust: none;
+  }
+
+  .switch::before {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .switch::after {
+    background: CanvasText;
+  }
+
+  .switch:checked::before {
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .switch:checked::after {
+    background: HighlightText;
   }
 }
 

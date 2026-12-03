@@ -200,7 +200,7 @@ describe("Página para empresas (/empresa)", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "No pudimos comprobar que es una persona",
+      "No pudimos completar la comprobación de seguridad",
     );
   });
 });

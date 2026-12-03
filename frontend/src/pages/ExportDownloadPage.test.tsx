@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
 import { jsonResponse, renderRoute } from "../test/render.tsx";
@@ -8,6 +9,29 @@ const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
+});
+
+it("reintenta sin recargar ni volver a poner el token en la dirección", async () => {
+  fetchMock
+    .mockResolvedValueOnce(jsonResponse({ status: 503 }, 503))
+    .mockResolvedValueOnce(
+      jsonResponse({ expires_at: "2026-12-01T15:00:00Z" }),
+    );
+  const { router } = await renderRoute("/descargar-paquete#t=token-de-prueba");
+  const retry = await screen.findByRole("button", {
+    name: "Intentar de nuevo",
+  });
+  retry.focus();
+  await userEvent.keyboard("{Enter}");
+  await screen.findByRole("button", { name: "Descargar ZIP" });
+  expect(router.state.location.hash).toBe("");
+  expect(
+    screen.getByRole("heading", { name: "Descargar paquete" }),
+  ).toHaveFocus();
+  expect(await (fetchMock.mock.calls[1]![0] as Request).json()).toEqual({
+    token: "token-de-prueba",
+  });
+  expect(screen.getAllByRole("main")).toHaveLength(1);
 });
 
 it("comprueba el token sin enviarlo en la URL y ofrece un formulario nativo", async () => {

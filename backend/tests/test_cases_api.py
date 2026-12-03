@@ -432,6 +432,7 @@ def test_el_detalle_de_un_caso_propio_trae_equipo_y_cadena(
     assert respuesta.status_code == 200, respuesta.text
     cuerpo = respuesta.json()
     assert {k: cuerpo[k] for k in creado} == creado
+    assert cuerpo["created_by"] == str(oficina.owner.id)
     assert [m["user_id"] for m in cuerpo["members"]] == [str(oficina.owner.id)]
     assert cuerpo["members"][0]["role"] == "owner"
     assert cuerpo["evidence_count"] == 0

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { Hash } from "./Hash.tsx";
 
@@ -38,5 +38,30 @@ describe("Huella SHA-256 (CMP-UI-007)", () => {
     expect(await navigator.clipboard.readText()).toBe(LOWER);
     expect(screen.getByRole("button", { name: "Copiada" })).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("Huella copiada.");
+  });
+
+  it("si falla el portapapeles deja visible y seleccionable la huella completa", async () => {
+    try {
+      const user = userEvent.setup();
+      vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(
+        new Error("Sin acceso"),
+      );
+      render(<Hash value={VALUE} variant="short" />);
+
+      await user.click(screen.getByRole("button", { name: "Copiar huella" }));
+      expect(screen.getByText(LOWER)).toBeVisible();
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Seleccione la huella y cópiela",
+      );
+      await new Promise((resolve) => setTimeout(resolve, 2200));
+      expect(screen.getByText(LOWER)).toBeVisible();
+
+      await user.click(screen.getByRole("button", { name: "Copiar huella" }));
+      expect(
+        screen.getByRole("button", { name: "Copiada" }),
+      ).toBeInTheDocument();
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 });

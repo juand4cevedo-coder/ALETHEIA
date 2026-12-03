@@ -22,6 +22,7 @@ export function PublicNavigation() {
   // Opción bajo el puntero: el indicador la sigue aunque ningún panel esté abierto.
   const [hovered, setHovered] = useState<number | null>(null);
   const pinned = useRef<number | null>(null);
+  const pendingFocus = useRef<number | null>(null);
   const root = useRef<HTMLElement>(null);
   const triggers = useRef<(HTMLElement | null)[]>([]);
   const [indicator, setIndicator] = useState<{
@@ -38,7 +39,14 @@ export function PublicNavigation() {
   function close() {
     cancelClose();
     pinned.current = null;
+    pendingFocus.current = null;
     setActive(null);
+  }
+
+  function focusFirstLink(index: number, link: HTMLAnchorElement | null) {
+    if (!link || pendingFocus.current !== index) return;
+    pendingFocus.current = null;
+    if (document.activeElement === triggers.current[index]) link.focus();
   }
 
   // El indicador se desliza hasta la opción abierta o la que está bajo el puntero; al salir se
@@ -88,6 +96,12 @@ export function PublicNavigation() {
           closeTimer.current = setTimeout(close, 160);
       }}
       onBlur={(event) => {
+        if (
+          pendingFocus.current !== null &&
+          event.target === triggers.current[pendingFocus.current]
+        ) {
+          pendingFocus.current = null;
+        }
         if (!event.currentTarget.contains(event.relatedTarget)) close();
       }}
       onKeyDown={(event) => {
@@ -155,14 +169,19 @@ export function PublicNavigation() {
                 if (event.key === "ArrowDown") {
                   event.preventDefault();
                   pinned.current = index;
+                  pendingFocus.current = index;
                   setActive(index);
-                  requestAnimationFrame(() =>
-                    root.current
-                      ?.querySelector<HTMLAnchorElement>(
-                        `#navigation-panel .${styles.links} a`,
-                      )
-                      ?.focus(),
-                  );
+                  requestAnimationFrame(() => {
+                    const panel = root.current?.querySelector<HTMLElement>(
+                      `#navigation-panel[aria-labelledby="nav-trigger-${index}"]`,
+                    );
+                    focusFirstLink(
+                      index,
+                      panel?.querySelector<HTMLAnchorElement>(
+                        `.${styles.links} a`,
+                      ) ?? null,
+                    );
+                  });
                 }
               }}
             >
@@ -213,8 +232,12 @@ export function PublicNavigation() {
           className={styles.panel}
           aria-labelledby={`nav-trigger-${active}`}
         >
-          <Suspense fallback={null}>
-            <NavigationPanelContent group={group} close={close} />
+          <Suspense fallback={<p role="status">Cargando</p>}>
+            <NavigationPanelContent
+              group={group}
+              close={close}
+              onFirstLink={(link) => focusFirstLink(active!, link)}
+            />
           </Suspense>
         </div>
       )}

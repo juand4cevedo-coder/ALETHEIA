@@ -12,6 +12,15 @@ import { ROUTES } from "../../config/routes.ts";
 import { MESSAGES } from "../../content/messages.ts";
 import { apiProblem } from "../auth/apiProblem.ts";
 import { forgetSession } from "../session/sessionHint.ts";
+import { clearSupportDraft } from "../support/draft.ts";
+import { clearNoteDraft } from "../cases/noteDraft.ts";
+import { clearNewCaseDraft } from "../cases/newCaseDraft.ts";
+import { clearTaskDraft } from "../cases/taskDraft.ts";
+import { clearPortalDraft } from "../cases/portalDraft.ts";
+import { clearPortalFileDraft } from "../cases/portalFileDraft.ts";
+import { clearTemplateDraft } from "../cases/templateDraft.ts";
+import { clearEvidenceDraft } from "../cases/evidenceDraft.ts";
+import { clearInvitationDraft } from "../members/invitationDraft.ts";
 import styles from "./CloseAccountDialog.module.css";
 
 const CONFIRMATION = "CERRAR MI CUENTA";
@@ -48,6 +57,15 @@ export function CloseAccountDialog({
       setPassword("");
       setConfirmation("");
       forgetSession();
+      clearSupportDraft();
+      clearNoteDraft();
+      clearNewCaseDraft();
+      clearTaskDraft();
+      clearPortalDraft();
+      clearPortalFileDraft();
+      clearTemplateDraft();
+      clearEvidenceDraft();
+      clearInvitationDraft();
       queryClient.clear();
       void navigate(`${ROUTES.signIn}?cuenta=cerrada`, { replace: true });
     },

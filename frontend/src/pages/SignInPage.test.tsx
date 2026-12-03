@@ -34,7 +34,7 @@ function problem(status: number, extra: Record<string, unknown> = {}) {
   );
 }
 
-type Api = { login?: () => Response; me?: () => Response };
+type Api = { login?: () => Response | Promise<Response>; me?: () => Response };
 
 // Atiende cada ruta de la API como lo haría el servidor. Sin sesión, /me responde 401, y
 // después de un ingreso correcto responde con el perfil.
@@ -47,7 +47,7 @@ function serve({
     const request = input as Request;
     const path = new URL(request.url).pathname;
     if (path === "/api/v1/auth/login") {
-      const response = login();
+      const response = await login();
       signedIn = response.status === 204;
       return response;
     }
@@ -84,6 +84,28 @@ beforeEach(() => {
 });
 
 describe("Ingresar (HU-007, CP-007)", () => {
+  it("conserva el foco al enviar y no repite la solicitud con Enter", async () => {
+    let finish!: (response: Response) => void;
+    const response = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
+    serve({ login: () => response });
+    const user = userEvent.setup();
+    await renderRoute("/ingresar");
+    await fillAndSubmit(user);
+
+    const button = await screen.findByRole("button", { name: "Ingresando" });
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Enter}");
+    expect(loginRequests()).toHaveLength(1);
+
+    finish(problem(401));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Contraseña")).toHaveFocus(),
+    );
+  });
+
   it("habilita Google solo cuando el backend confirma la configuración", async () => {
     fetchMock.mockImplementation(async (input) => {
       const url = typeof input === "string" ? input : (input as Request).url;
@@ -157,10 +179,19 @@ describe("Ingresar (HU-007, CP-007)", () => {
     const user = userEvent.setup();
     await renderRoute("/ingresar");
 
+    const email = screen.getByLabelText("Correo electrónico");
+    let descriptionAtFocus = "";
+    email.addEventListener("focus", () => {
+      descriptionAtFocus =
+        document.getElementById(email.getAttribute("aria-describedby") ?? "")
+          ?.textContent ?? "";
+    });
+
     await user.click(screen.getByRole("button", { name: "Ingresar" }));
 
     expect(screen.getByLabelText("Correo electrónico")).toHaveFocus();
     expect(screen.getByText(/Escriba un correo válido/)).toBeInTheDocument();
+    expect(descriptionAtFocus).toContain("Escriba un correo válido");
     expect(screen.getByText("Escriba su contraseña.")).toBeInTheDocument();
     expect(loginRequests()).toHaveLength(0);
   });
@@ -295,47 +326,59 @@ describe("Acceso con una sesión abierta (Diseño UX/UI, 4.2)", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/app"));
   });
 
-  it("con segundo factor pide el código y entra al espacio de trabajo al verificarlo", async () => {
-    let verified = false;
-    fetchMock.mockImplementation(async (input) => {
-      const request = input as Request;
-      const path = new URL(request.url).pathname;
-      if (path === "/api/v1/auth/login") {
-        return jsonResponse({ two_factor_required: true }, 202);
-      }
-      if (path === "/api/v1/auth/login/two-factor") {
-        verified = true;
-        return new Response(null, { status: 204 });
-      }
-      if (path === "/api/v1/me") {
-        return verified ? jsonResponse(ME) : problem(401);
-      }
-      throw new Error(`Ruta inesperada: ${path}`);
-    });
-    const user = userEvent.setup();
-    await renderRoute("/ingresar");
+  it.each(["123 456", "ABCD2-EFGH3"])(
+    "admite pegar el código %s y entra al espacio de trabajo",
+    async (code) => {
+      let verified = false;
+      fetchMock.mockImplementation(async (input) => {
+        const request = input as Request;
+        const path = new URL(request.url).pathname;
+        if (path === "/api/v1/auth/login") {
+          return jsonResponse({ two_factor_required: true }, 202);
+        }
+        if (path === "/api/v1/auth/login/two-factor") {
+          expect(await request.json()).toEqual({ code });
+          verified = true;
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/me") {
+          return verified ? jsonResponse(ME) : problem(401);
+        }
+        throw new Error(`Ruta inesperada: ${path}`);
+      });
+      const user = userEvent.setup();
+      await renderRoute("/ingresar");
 
-    await fillAndSubmit(user);
-    expect(
-      await screen.findByRole("heading", {
-        name: "Verificación en dos pasos",
-      }),
-    ).toBeInTheDocument();
-    // La contraseña no se vuelve a pedir y la sesión todavía no existe.
-    expect(screen.queryByLabelText("Contraseña")).toBeNull();
-    expect(verified).toBe(false);
-    // Quien perdió el teléfono y los códigos tiene a dónde ir.
-    expect(
-      screen.getByRole("link", { name: "No tengo mi teléfono ni mis códigos" }),
-    ).toHaveAttribute("href", "/recuperar-segundo-factor");
+      await fillAndSubmit(user);
+      expect(
+        await screen.findByRole("heading", {
+          name: "Verificación en dos pasos",
+        }),
+      ).toHaveFocus();
+      // La contraseña no se vuelve a pedir y la sesión todavía no existe.
+      expect(screen.queryByLabelText("Contraseña")).toBeNull();
+      expect(verified).toBe(false);
+      // Quien perdió el teléfono y los códigos tiene a dónde ir.
+      expect(
+        screen.getByRole("link", {
+          name: "No tengo mi teléfono ni mis códigos",
+        }),
+      ).toHaveAttribute("href", "/recuperar-segundo-factor");
 
-    await user.type(screen.getByLabelText("Código"), "123 456");
-    await user.click(screen.getByRole("button", { name: "Verificar" }));
+      await user.tab();
+      expect(screen.getByLabelText("Código")).toHaveFocus();
+      expect(screen.getByLabelText("Código")).toHaveAttribute(
+        "autocomplete",
+        "one-time-code",
+      );
+      await user.paste(code);
+      await user.keyboard("{Enter}");
 
-    expect(
-      await screen.findByRole("heading", { level: 1, name: /, Ana$/ }),
-    ).toBeInTheDocument();
-  });
+      expect(
+        await screen.findByRole("heading", { level: 1, name: /, Ana$/ }),
+      ).toBeInTheDocument();
+    },
+  );
 
   it("un código errado en el segundo paso muestra el aviso y deja reintentar", async () => {
     fetchMock.mockImplementation(async (input) => {
@@ -358,6 +401,7 @@ describe("Acceso con una sesión abierta (Diseño UX/UI, 4.2)", () => {
       await screen.findByText(/El código no es válido o el ingreso venció/),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Verificar" })).toBeEnabled();
+    expect(screen.getByLabelText("Código")).toHaveFocus();
   });
 
   it("si la sesión ya venció se queda en ingresar", async () => {

@@ -4,6 +4,15 @@ import { cleanup, configure } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
 
 import { client } from "../api/generated/client.gen.ts";
+import { clearSupportDraft } from "../features/support/draft.ts";
+import { clearNoteDraft } from "../features/cases/noteDraft.ts";
+import { clearNewCaseDraft } from "../features/cases/newCaseDraft.ts";
+import { clearTaskDraft } from "../features/cases/taskDraft.ts";
+import { clearPortalDraft } from "../features/cases/portalDraft.ts";
+import { clearPortalFileDraft } from "../features/cases/portalFileDraft.ts";
+import { clearTemplateDraft } from "../features/cases/templateDraft.ts";
+import { clearEvidenceDraft } from "../features/cases/evidenceDraft.ts";
+import { clearInvitationDraft } from "../features/members/invitationDraft.ts";
 
 // Las pantallas llegan en archivos aparte (React.lazy): la primera vez que una prueba abre una,
 // transformarla puede tomar más del segundo que espera findBy por omisión.
@@ -19,6 +28,15 @@ window.scrollTo = () => {};
 // Desmonta lo que cada prueba renderizó, para que la siguiente empiece con la página vacía.
 afterEach(() => {
   cleanup();
+  clearSupportDraft();
+  clearNoteDraft();
+  clearNewCaseDraft();
+  clearTaskDraft();
+  clearPortalDraft();
+  clearPortalFileDraft();
+  clearTemplateDraft();
+  clearEvidenceDraft();
+  clearInvitationDraft();
   // Cada prueba empieza como una primera visita, sin elección de cookies guardada.
   window.localStorage.clear();
 });

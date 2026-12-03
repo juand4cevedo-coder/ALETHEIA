@@ -30,11 +30,16 @@
   display: grid;
   gap: var(--space-1);
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .main span {
   color: var(--text-2);
   font-size: var(--font-size-support);
+}
+
+.confirmSummary {
+  overflow-wrap: anywhere;
 }
 
 .side {
@@ -51,8 +56,10 @@
 
 .url {
   width: 100%;
+  min-width: 0;
+  min-height: var(--touch-target);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--ink-hairline);
+  border: 1px solid var(--line-control);
   border-radius: 14px;
   background: var(--paper-sunken);
   color: var(--text);

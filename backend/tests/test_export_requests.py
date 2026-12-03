@@ -55,11 +55,15 @@ def test_solicitud_encola_y_asistente_no_puede_exportar(
     )
     client = dispositivo()
     route = f"/api/v1/cases/{tenant.case_id}/exports"
-    response = client.post(route)
+    request_key = str(uuid.uuid7())
+    response = client.post(route, headers={"Idempotency-Key": request_key})
     assert response.status_code == 202
     assert response.headers["Cache-Control"] == "no-store"
     export_id = uuid.UUID(response.json()["id"])
     assert response.json()["status"] == "queued"
+    retry = client.post(route, headers={"Idempotency-Key": request_key})
+    assert retry.status_code == 202
+    assert retry.json()["id"] == str(export_id)
     assert client.get(f"{route}/{export_id}").json()["download_url"] is None
     events = db.scalars(
         select(CustodyEvent)

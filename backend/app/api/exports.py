@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from typing import Annotated
 
 from botocore.exceptions import BotoCoreError, ClientError
-from fastapi import APIRouter, Depends, Form, HTTPException, Response, status
+from fastapi import APIRouter, Depends, Form, Header, HTTPException, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -79,6 +79,7 @@ def create_case_export(
     response: Response,
     principal: Annotated[Principal, Depends(get_principal_allowing_outdated_legal)],
     session: Annotated[Session, Depends(get_session)],
+    request_key: Annotated[uuid.UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> ExportResponse:
     response.headers["Cache-Control"] = "no-store"
     try:
@@ -91,7 +92,7 @@ def create_case_export(
             headers={"Cache-Control": "no-store", "Retry-After": str(exc.retry_after)},
         ) from None
     try:
-        view = request_export(session, principal, case_id)
+        view = request_export(session, principal, case_id, request_key)
     except ExportNotFound:
         raise HTTPException(404, detail="El caso no existe para esta persona.") from None
     except ExportForbidden:

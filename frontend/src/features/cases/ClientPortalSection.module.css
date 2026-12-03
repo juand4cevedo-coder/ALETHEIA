@@ -19,6 +19,10 @@
   gap: var(--space-4);
 }
 
+.block > button {
+  justify-self: start;
+}
+
 .block h3,
 .form h3 {
   font-size: var(--font-size-body);

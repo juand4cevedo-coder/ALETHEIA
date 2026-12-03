@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import type { Me } from "../../api/generated";
 import { createQueryClient } from "../../api/queryClient.ts";
@@ -63,6 +63,14 @@ it("ofrece solo las pantallas del rol y filtra sin importar tildes", async () =>
 });
 
 it("se mueve con las flechas y avisa cuando no hay resultados", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ items: [] }), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    ),
+  );
   const user = userEvent.setup();
   renderPalette();
   const box = await screen.findByRole("combobox");
@@ -73,5 +81,33 @@ it("se mueve con las flechas y avisa cuando no hay resultados", async () => {
   expect(options[1]).toHaveAttribute("aria-selected", "true");
 
   await user.type(box, "zzzz");
-  expect(screen.getByText("No encontramos nada con ese texto.")).toBeVisible();
+  expect(
+    await screen.findByText("No encontramos nada con ese texto."),
+  ).toBeVisible();
+});
+
+it("permite reintentar una búsqueda fallida sin perder el foco", async () => {
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify({ items: [] }), {
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+  vi.stubGlobal("fetch", fetchMock);
+  const user = userEvent.setup();
+  renderPalette();
+  const box = screen.getByRole("combobox", {
+    name: "Buscar una pantalla o un caso",
+  });
+  await user.type(box, "zzzz");
+  expect(
+    await screen.findByText("No pudimos buscar casos. Inténtelo de nuevo."),
+  ).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Intentar de nuevo" }));
+  expect(box).toHaveFocus();
+  expect(
+    await screen.findByText("No encontramos nada con ese texto."),
+  ).toBeVisible();
 });

@@ -575,6 +575,12 @@ export type CaseDetail = {
    */
   member_count: number;
   /**
+   * Created By
+   *
+   * Identificador de quien abrió el caso.
+   */
+  created_by: string;
+  /**
    * Members
    *
    * Equipo del caso.
@@ -6371,6 +6377,12 @@ export type UploadEvidenceData = {
     origen: string;
     archivo: Blob | File;
   };
+  headers?: {
+    /**
+     * Idempotency-Key
+     */
+    "Idempotency-Key"?: string | null;
+  };
   path: {
     /**
      * Case Id
@@ -8248,6 +8260,12 @@ export type ListCaseExportsResponse =
 
 export type CreateCaseExportData = {
   body?: never;
+  headers?: {
+    /**
+     * Idempotency-Key
+     */
+    "Idempotency-Key"?: string | null;
+  };
   path: {
     /**
      * Case Id
@@ -8864,12 +8882,22 @@ export type OwnSupportTicketsResponse =
 
 export type CreateSupportTicketData = {
   body: SupportTicketCreate;
+  headers?: {
+    /**
+     * Idempotency-Key
+     */
+    "Idempotency-Key"?: string | null;
+  };
   path?: never;
   query?: never;
   url: "/api/v1/support/tickets";
 };
 
 export type CreateSupportTicketErrors = {
+  /**
+   * La clave corresponde a una solicitud distinta.
+   */
+  409: Problem;
   /**
    * La solicitud tiene datos inválidos.
    */
@@ -9232,6 +9260,45 @@ export type DownloadReceiptResponses = {
 
 export type DownloadReceiptResponse =
   DownloadReceiptResponses[keyof DownloadReceiptResponses];
+
+export type ViewReceiptData = {
+  body?: never;
+  path: {
+    /**
+     * Receipt Id
+     */
+    receipt_id: string;
+  };
+  query?: never;
+  url: "/api/v1/billing/receipts/{receipt_id}/html";
+};
+
+export type ViewReceiptErrors = {
+  /**
+   * El rol no administra la facturación.
+   */
+  403: Problem;
+  /**
+   * No hay un comprobante así en este despacho.
+   */
+  404: Problem;
+  /**
+   * La solicitud tiene datos inválidos.
+   */
+  422: ValidationProblem;
+};
+
+export type ViewReceiptError = ViewReceiptErrors[keyof ViewReceiptErrors];
+
+export type ViewReceiptResponses = {
+  /**
+   * Successful Response
+   */
+  200: string;
+};
+
+export type ViewReceiptResponse =
+  ViewReceiptResponses[keyof ViewReceiptResponses];
 
 export type CancelPaymentSourceData = {
   body?: never;
@@ -9602,6 +9669,12 @@ export type ListPortalDocumentsResponse =
 
 export type UploadPortalDocumentData = {
   body?: never;
+  headers?: {
+    /**
+     * Idempotency-Key
+     */
+    "Idempotency-Key"?: string | null;
+  };
   path: {
     /**
      * Case Id
@@ -9913,7 +9986,7 @@ export type CreateSalesInquiryData = {
 
 export type CreateSalesInquiryErrors = {
   /**
-   * Falta la verificación de persona.
+   * Falta la comprobación de seguridad.
    */
   400: Problem;
   /**

@@ -41,6 +41,7 @@ describe("Qué rutas renuevan la sesión ante un 401", () => {
     ["/api/v1/auth/refresh", false],
     ["/api/v1/auth/register", false],
     ["/api/v1/auth/verify-email", false],
+    ["/api/v1/invitations/accept", false],
     ["/precios", false],
     ["/api/v10/me", false],
   ])("%s → %s", (path, expected) => {
@@ -111,7 +112,7 @@ describe("Renovación silenciosa (HU-009, CA-HU-009-01)", () => {
     expect(calls("/api/v1/auth/refresh")).toHaveLength(1);
   });
 
-  it("sin red, la renovación falla con calma y el 401 sigue su camino", async () => {
+  it("sin red, informa el fallo sin dar la sesión por terminada", async () => {
     fetchMock.mockImplementation(async (input) => {
       if (pathOf(input) === "/api/v1/auth/refresh") {
         throw new TypeError("Failed to fetch");
@@ -119,9 +120,21 @@ describe("Renovación silenciosa (HU-009, CA-HU-009-01)", () => {
       return unauthorized();
     });
 
-    const response = await sessionFetch(api("/api/v1/me"));
+    await expect(sessionFetch(api("/api/v1/me"))).rejects.toThrow(
+      "Failed to fetch",
+    );
+  });
 
-    expect(response.status).toBe(401);
+  it("si la renovación no está disponible, no la confunde con una sesión vencida", async () => {
+    fetchMock.mockImplementation(async (input) =>
+      pathOf(input) === "/api/v1/auth/refresh"
+        ? new Response(null, { status: 503 })
+        : unauthorized(),
+    );
+
+    await expect(sessionFetch(api("/api/v1/me"))).rejects.toThrow(
+      "No se pudo renovar la sesión.",
+    );
   });
 
   it("un 401 del ingreso no intenta renovar: la contraseña simplemente no coincide", async () => {
