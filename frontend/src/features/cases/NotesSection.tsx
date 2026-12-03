@@ -17,6 +17,7 @@ import { LibroIcon } from "../../components/ui/icons.tsx";
 import { Notice } from "../../components/ui/Notice.tsx";
 import { apiProblem } from "../auth/apiProblem.ts";
 import { formatColombiaTime } from "./dates.ts";
+import { clearNoteDraft, readNoteDraft, saveNoteDraft } from "./noteDraft.ts";
 import styles from "./NotesSection.module.css";
 
 const MAX_LENGTH = 4000;
@@ -27,16 +28,19 @@ const MAX_LENGTH = 4000;
 export function NotesSection({
   caseId,
   caseOpen,
+  owner,
 }: {
   caseId: string;
   caseOpen: boolean;
+  owner: string;
 }) {
   const queryClient = useQueryClient();
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(() => readNoteDraft(owner, caseId));
   const [error, setError] = useState("");
   const countId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
+  const submittedBody = useRef("");
   const query = { limit: 20 };
   const listing = useInfiniteQuery({
     ...listCaseNotesInfiniteOptions({ path: { case_id: caseId }, query }),
@@ -51,6 +55,7 @@ export function NotesSection({
       if (document.activeElement === submitRef.current)
         titleRef.current?.focus();
       setBody("");
+      clearNoteDraft(owner, caseId, submittedBody.current);
       setError("");
       await queryClient.invalidateQueries({
         queryKey: listCaseNotesQueryKey({ path: { case_id: caseId } }),
@@ -70,6 +75,7 @@ export function NotesSection({
     event.preventDefault();
     const text = body.trim();
     if (!text || create.isPending) return;
+    submittedBody.current = body;
     create.mutate({ path: { case_id: caseId }, body: { body: text } });
   }
 
@@ -95,7 +101,10 @@ export function NotesSection({
             maxLength={MAX_LENGTH}
             describedBy={countId}
             disabled={create.isPending}
-            onChange={(event) => setBody(event.target.value)}
+            onChange={(event) => {
+              setBody(event.target.value);
+              saveNoteDraft(owner, caseId, event.target.value);
+            }}
           >
             <span id={countId} className={styles.count}>
               {body.length} de {MAX_LENGTH}

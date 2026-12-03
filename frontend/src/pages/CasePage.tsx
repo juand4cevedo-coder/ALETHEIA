@@ -421,6 +421,7 @@ function CaseView({
             <NotesSection
               caseId={detail.id}
               caseOpen={detail.status === "open"}
+              owner={me.id}
             />
           )}
         </div>

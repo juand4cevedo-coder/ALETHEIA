@@ -1,4 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -156,6 +157,58 @@ beforeEach(() => {
 });
 
 describe("Página del caso (HU-015)", () => {
+  it.each([true, false])(
+    "recupera la nota al reingresar solo para la misma cuenta: %s",
+    async (sameAccount) => {
+      let alive = true;
+      let userId = ME.id;
+      serve(() => jsonResponse(DETAIL));
+      const original = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) => {
+        const path = new URL((input as Request).url).pathname;
+        if (path === "/api/v1/me")
+          return alive
+            ? jsonResponse({ ...ME, id: userId })
+            : jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/refresh")
+          return jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/login") {
+          alive = true;
+          if (!sameAccount) userId = "01890a5d-ac96-774b-bcce-b302099a8099";
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/auth/google/status")
+          return jsonResponse({ enabled: false });
+        if (path === `/api/v1/cases/${CASE_ID}/notes`)
+          return jsonResponse({ items: [], next_cursor: null });
+        return original(input, init);
+      });
+      const user = userEvent.setup();
+      await renderRoute(`/app/casos/${CASE_ID}#notas`);
+      await user.type(
+        await screen.findByRole("textbox", { name: "Nueva nota" }),
+        "Nota pendiente",
+      );
+      alive = false;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await user.type(
+        await screen.findByLabelText("Correo electrónico"),
+        "laura@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("Contraseña"),
+        "contraseña de prueba",
+      );
+      await user.click(screen.getByRole("button", { name: "Ingresar" }));
+      expect(
+        await screen.findByRole("textbox", { name: "Nueva nota" }),
+      ).toHaveValue(sameAccount ? "Nota pendiente" : "");
+      focusManager.setFocused(undefined);
+    },
+  );
   it("cierra y archiva sin presentar la acción como eliminación", async () => {
     let current = DETAIL;
     serve(() => jsonResponse(current));

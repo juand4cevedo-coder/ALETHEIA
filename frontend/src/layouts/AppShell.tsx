@@ -25,6 +25,7 @@ import { TwoFactorRequired } from "../features/account/TwoFactorRequired.tsx";
 import { LegalRenewal } from "../features/legal/LegalRenewal.tsx";
 import { AccountMenu } from "../features/session/AccountMenu.tsx";
 import { discardSupportDraftForOtherUser } from "../features/support/draft.ts";
+import { discardNoteDraftForOtherUser } from "../features/cases/noteDraft.ts";
 import {
   forgetSession,
   rememberSession,
@@ -83,6 +84,7 @@ export function AppShell() {
     if (signedIn) {
       rememberSession();
       discardSupportDraftForOtherUser(me.data.id);
+      discardNoteDraftForOtherUser(me.data.id);
     }
     if (sessionEnded) {
       forgetSession();
@@ -114,7 +116,7 @@ export function AppShell() {
         to={ROUTES.signIn}
         replace
         state={{
-          from: `${location.pathname}${location.search}`,
+          from: `${location.pathname}${location.search}${location.hash}`,
           expired: me.data !== undefined,
         }}
       />

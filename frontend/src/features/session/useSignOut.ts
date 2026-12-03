@@ -8,6 +8,7 @@ import {
 import { ROUTES } from "../../config/routes.ts";
 import { forgetSession } from "./sessionHint.ts";
 import { clearSupportDraft } from "../support/draft.ts";
+import { clearNoteDraft } from "../cases/noteDraft.ts";
 
 /** Qué sesiones se cerraron: la de este dispositivo o todas. */
 export type SignOutScope = "device" | "everywhere";
@@ -47,6 +48,7 @@ export function useSignOut() {
     // Nada de la cuenta queda en la memoria de la página para quien use el equipo después.
     forgetSession();
     clearSupportDraft();
+    clearNoteDraft();
     queryClient.clear();
     void navigate(ROUTES.signIn, {
       replace: true,

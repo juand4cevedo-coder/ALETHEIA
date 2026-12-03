@@ -5,6 +5,7 @@ import { afterEach, vi } from "vitest";
 
 import { client } from "../api/generated/client.gen.ts";
 import { clearSupportDraft } from "../features/support/draft.ts";
+import { clearNoteDraft } from "../features/cases/noteDraft.ts";
 
 // Las pantallas llegan en archivos aparte (React.lazy): la primera vez que una prueba abre una,
 // transformarla puede tomar más del segundo que espera findBy por omisión.
@@ -21,6 +22,7 @@ window.scrollTo = () => {};
 afterEach(() => {
   cleanup();
   clearSupportDraft();
+  clearNoteDraft();
   // Cada prueba empieza como una primera visita, sin elección de cookies guardada.
   window.localStorage.clear();
 });

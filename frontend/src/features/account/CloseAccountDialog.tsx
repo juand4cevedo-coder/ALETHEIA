@@ -13,6 +13,7 @@ import { MESSAGES } from "../../content/messages.ts";
 import { apiProblem } from "../auth/apiProblem.ts";
 import { forgetSession } from "../session/sessionHint.ts";
 import { clearSupportDraft } from "../support/draft.ts";
+import { clearNoteDraft } from "../cases/noteDraft.ts";
 import styles from "./CloseAccountDialog.module.css";
 
 const CONFIRMATION = "CERRAR MI CUENTA";
@@ -50,6 +51,7 @@ export function CloseAccountDialog({
       setConfirmation("");
       forgetSession();
       clearSupportDraft();
+      clearNoteDraft();
       queryClient.clear();
       void navigate(`${ROUTES.signIn}?cuenta=cerrada`, { replace: true });
     },
