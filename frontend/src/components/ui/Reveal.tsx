@@ -46,7 +46,10 @@ export function Reveal({
         // Espera al siguiente cuadro para que el navegador calcule el desplazamiento
         // con la sección ya visible.
         requestAnimationFrame(() =>
-          focusedElement.scrollIntoView?.({ block: "nearest" }),
+          focusedElement.scrollIntoView?.({
+            block: "center",
+            behavior: "instant",
+          }),
         );
       }
     };

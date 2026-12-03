@@ -100,7 +100,10 @@ describe("Reveal: nunca deja el contenido invisible", () => {
     expect(content()).toHaveAttribute("data-visible", "true");
     expect(disconnect).toHaveBeenCalled();
     await waitFor(() =>
-      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" }),
+      expect(scrollIntoView).toHaveBeenCalledWith({
+        block: "center",
+        behavior: "instant",
+      }),
     );
   });
 
