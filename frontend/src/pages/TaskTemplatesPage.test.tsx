@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
@@ -51,6 +52,60 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
 });
+
+it.each([true, false])(
+  "recupera la plantilla al reingresar solo para la misma cuenta: %s",
+  async (sameAccount) => {
+    let alive = true;
+    let userId = me("lawyer").id;
+    fetchMock.mockImplementation(async (input) => {
+      const path = new URL((input as Request).url).pathname;
+      if (path === "/api/v1/me")
+        return alive
+          ? jsonResponse({ ...me("lawyer"), id: userId })
+          : jsonResponse({ status: 401 }, 401);
+      if (path === "/api/v1/auth/refresh")
+        return jsonResponse({ status: 401 }, 401);
+      if (path === "/api/v1/auth/login") {
+        alive = true;
+        if (!sameAccount) userId = "otra-cuenta";
+        return new Response(null, { status: 204 });
+      }
+      if (path === "/api/v1/auth/google/status")
+        return jsonResponse({ enabled: false });
+      if (path === "/api/v1/task-templates") return jsonResponse({ items: [] });
+      throw new Error(`Ruta inesperada: ${path}`);
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/plantillas");
+    await user.type(
+      await screen.findByLabelText("Nombre de la plantilla"),
+      "Proceso pendiente",
+    );
+    await user.type(screen.getByLabelText("Tarea 1"), "Revisar documentos");
+    alive = false;
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await user.type(
+      await screen.findByLabelText("Correo electrónico"),
+      "ana@example.com",
+    );
+    await user.type(
+      screen.getByLabelText("Contraseña"),
+      "contraseña de prueba",
+    );
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+    expect(await screen.findByLabelText("Nombre de la plantilla")).toHaveValue(
+      sameAccount ? "Proceso pendiente" : "",
+    );
+    expect(screen.getByLabelText("Tarea 1")).toHaveValue(
+      sameAccount ? "Revisar documentos" : "",
+    );
+    focusManager.setFocused(undefined);
+  },
+);
 
 it("lista las plantillas del despacho con sus tareas y plazos", async () => {
   fetchMock.mockImplementation(async (input) => {
@@ -159,4 +214,67 @@ it("edita una plantilla: carga sus tareas, cambia una y guarda el reemplazo", as
       { title: "Archivar soportes", priority: "normal", due_days: null },
     ],
   });
+});
+
+it("al cancelar la edición descarta el borrador de esa plantilla", async () => {
+  fetchMock.mockImplementation(async (input) => {
+    const path = new URL((input as Request).url).pathname;
+    if (path === "/api/v1/me") return jsonResponse(me("lawyer"));
+    if (path === "/api/v1/task-templates")
+      return jsonResponse({ items: [TEMPLATE] });
+    throw new Error(`Ruta inesperada: ${path}`);
+  });
+  const user = userEvent.setup();
+  await renderRoute("/app/plantillas");
+  await user.click(await screen.findByRole("button", { name: "Editar" }));
+  const editTitle = screen.getAllByLabelText("Tarea 1")[1]!;
+  await user.clear(editTitle);
+  await user.type(editTitle, "Cambio descartado");
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  await user.click(screen.getByRole("button", { name: "Editar" }));
+  expect(screen.getAllByLabelText("Tarea 1")[1]).toHaveValue(
+    "Radicar la demanda",
+  );
+});
+
+it("recupera la edición de una plantilla después de volver a ingresar", async () => {
+  let alive = true;
+  fetchMock.mockImplementation(async (input) => {
+    const path = new URL((input as Request).url).pathname;
+    if (path === "/api/v1/me")
+      return alive
+        ? jsonResponse(me("lawyer"))
+        : jsonResponse({ status: 401 }, 401);
+    if (path === "/api/v1/auth/refresh")
+      return jsonResponse({ status: 401 }, 401);
+    if (path === "/api/v1/auth/login") {
+      alive = true;
+      return new Response(null, { status: 204 });
+    }
+    if (path === "/api/v1/auth/google/status")
+      return jsonResponse({ enabled: false });
+    if (path === "/api/v1/task-templates")
+      return jsonResponse({ items: [TEMPLATE] });
+    throw new Error(`Ruta inesperada: ${path}`);
+  });
+  const user = userEvent.setup();
+  await renderRoute("/app/plantillas");
+  await user.click(await screen.findByRole("button", { name: "Editar" }));
+  const title = screen.getAllByLabelText("Tarea 1")[1]!;
+  await user.clear(title);
+  await user.type(title, "Tarea pendiente");
+  alive = false;
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  await user.type(
+    await screen.findByLabelText("Correo electrónico"),
+    "ana@example.com",
+  );
+  await user.type(screen.getByLabelText("Contraseña"), "contraseña de prueba");
+  await user.click(screen.getByRole("button", { name: "Ingresar" }));
+  await user.click(await screen.findByRole("button", { name: "Editar" }));
+  expect(screen.getAllByLabelText("Tarea 1")[1]).toHaveValue("Tarea pendiente");
+  focusManager.setFocused(undefined);
 });

@@ -13,6 +13,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { createQueryClient } from "../../api/queryClient.ts";
 import { readCaseQueryKey } from "../../api/generated/@tanstack/react-query.gen.ts";
 import { EvidenceUploadForm } from "./EvidenceUploadForm.tsx";
+import {
+  markEvidenceUploadUnconfirmed,
+  readEvidenceDraft,
+  saveEvidenceDraft,
+} from "./evidenceDraft.ts";
 
 const CASE_ID = "01890a5d-ac96-774b-bcce-b302099a8090";
 
@@ -69,7 +74,7 @@ function renderForm(client = createQueryClient({})) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <EvidenceUploadForm caseId={CASE_ID} />
+        <EvidenceUploadForm caseId={CASE_ID} owner="persona" />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -111,7 +116,8 @@ it("envía tipo, origen y archivo en el orden que exige la API", async () => {
   if (!sent) throw new Error("No se envió la petición.");
   expect(new URL(sent.url).pathname).toBe(`/api/v1/cases/${CASE_ID}/evidences`);
   expect(sent.method).toBe("POST");
-  expect(sent.requestHeaders).toEqual({ "X-Aletheia-Request": "1" });
+  expect(sent.requestHeaders["X-Aletheia-Request"]).toBe("1");
+  expect(sent.requestHeaders["Idempotency-Key"]).toMatch(/^[0-9a-f-]{36}$/);
   if (!(sent.body instanceof FormData))
     throw new Error("Falta el formulario multipart");
   const fields = [...sent.body.entries()];
@@ -126,6 +132,66 @@ it("envía tipo, origen y archivo en el orden que exige la API", async () => {
     "href",
     `/app/casos/${CASE_ID}/evidencias/01890a5d-ac96-774b-bcce-b302099a8091`,
   );
+});
+
+it("reutiliza la clave al reintentar la misma carga y cambia la clave si cambia el origen", async () => {
+  const keys: string[] = [];
+  FakeXMLHttpRequest.handle = (xhr) => {
+    keys.push(xhr.requestHeaders["Idempotency-Key"]!);
+    xhr.onerror?.();
+  };
+  const user = userEvent.setup();
+  renderForm();
+  await fillAndSubmit(user);
+  await screen.findByText(/No recibimos la confirmación/);
+  fireEvent.submit(
+    screen
+      .getByRole("button", { name: "Conservar evidencia" })
+      .closest("form")!,
+  );
+  await waitFor(() => expect(keys).toHaveLength(2));
+  expect(keys[1]).toBe(keys[0]);
+  await user.type(screen.getByLabelText("Origen declarado"), " nuevo");
+  fireEvent.submit(
+    screen
+      .getByRole("button", { name: "Conservar evidencia" })
+      .closest("form")!,
+  );
+  await waitFor(() => expect(keys).toHaveLength(3));
+  expect(keys[2]).not.toBe(keys[0]);
+});
+
+it("recupera los datos y solicita elegir de nuevo el archivo si el navegador no puede restaurarlo", async () => {
+  const file = new File(["evidencia"], "prueba.txt", { type: "text/plain" });
+  saveEvidenceDraft("persona", CASE_ID, {
+    type: "email",
+    origin: "Cliente",
+    file,
+  });
+  renderForm();
+  expect(screen.getByLabelText("Tipo de archivo")).toHaveValue("email");
+  expect(screen.getByLabelText("Origen declarado")).toHaveValue("Cliente");
+  await waitFor(() =>
+    expect(readEvidenceDraft("persona", CASE_ID)?.file).toBeNull(),
+  );
+  expect(screen.getByLabelText("Archivo")).toHaveValue("");
+});
+
+it("avisa en el formulario abierto cuando una respuesta anterior se pierde", async () => {
+  const user = userEvent.setup();
+  renderForm();
+  await user.upload(
+    screen.getByLabelText("Archivo"),
+    new File(["dato"], "prueba.txt"),
+  );
+  const submitted = readEvidenceDraft("persona", CASE_ID);
+  if (!submitted) throw new Error("Falta el borrador");
+  act(() => markEvidenceUploadUnconfirmed("persona", CASE_ID, submitted));
+  expect(
+    screen.getByText(
+      "No recibimos la confirmación. Revise la lista de evidencias antes de volver a intentarlo.",
+    ),
+  ).toBeVisible();
 });
 
 it("asocia el rechazo de un archivo vacío al selector antes de recibir el foco", async () => {
@@ -175,21 +241,36 @@ it("un 413 explica que el archivo o el plan no tienen espacio", async () => {
   ).toHaveFocus();
 });
 
-it("ante una falla de red no inventa un resultado", async () => {
-  FakeXMLHttpRequest.handle = (xhr) => {
-    xhr.onerror?.();
-  };
-  const user = userEvent.setup();
-  renderForm();
+it.each(["network", "server"])(
+  "conserva el aviso de una respuesta incierta (%s) al volver",
+  async (failure) => {
+    FakeXMLHttpRequest.handle = (xhr) => {
+      if (failure === "network") xhr.onerror?.();
+      else {
+        xhr.status = 503;
+        xhr.responseText = "{}";
+        xhr.onload?.();
+      }
+    };
+    const user = userEvent.setup();
+    const first = renderForm();
 
-  await fillAndSubmit(user);
+    await fillAndSubmit(user);
 
-  expect(
-    await screen.findByText(
-      "No recibimos la confirmación. Revise la lista de evidencias antes de volver a intentarlo.",
-    ),
-  ).toBeVisible();
-});
+    expect(
+      await screen.findByText(
+        "No recibimos la confirmación. Revise la lista de evidencias antes de volver a intentarlo.",
+      ),
+    ).toBeVisible();
+    first.unmount();
+    renderForm();
+    expect(
+      screen.getByText(
+        "No recibimos la confirmación. Revise la lista de evidencias antes de volver a intentarlo.",
+      ),
+    ).toBeVisible();
+  },
+);
 
 it("anuncia el avance por etapas y conserva el foco al impedir un envío duplicado", async () => {
   const pending: { resolve: (() => void) | null } = { resolve: null };

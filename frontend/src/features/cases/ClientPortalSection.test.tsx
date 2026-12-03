@@ -13,6 +13,11 @@ import { createQueryClient } from "../../api/queryClient.ts";
 import * as sessionApi from "../../api/sessionFetch.ts";
 import { jsonResponse } from "../../test/render.tsx";
 import { ClientPortalSection } from "./ClientPortalSection.tsx";
+import {
+  markPortalUploadUnconfirmed,
+  readPortalFileDraft,
+  savePortalFileDraft,
+} from "./portalFileDraft.ts";
 
 const CASE_ID = "01890a5d-ac96-774b-bcce-b302099a8070";
 const fetchMock = vi.fn<typeof fetch>();
@@ -38,15 +43,79 @@ function access(status: "active" | "revoked" = "active") {
   };
 }
 
-function renderPortal(caseOpen = true) {
+function renderPortal(caseOpen = true, owner = "persona") {
   return render(
     <QueryClientProvider
       client={createQueryClient({ queries: { retry: false } })}
     >
-      <ClientPortalSection caseId={CASE_ID} caseOpen={caseOpen} />
+      <ClientPortalSection caseId={CASE_ID} caseOpen={caseOpen} owner={owner} />
     </QueryClientProvider>,
   );
 }
+
+it("conserva invitación y aviso para la misma cuenta al volver al portal", async () => {
+  serve({ accesses: [], updates: [] });
+  const user = userEvent.setup();
+  const first = renderPortal();
+  await user.type(screen.getByLabelText("Nombre del cliente"), "María Pérez");
+  await user.type(
+    screen.getByLabelText("Correo del cliente"),
+    "maria@example.com",
+  );
+  await user.click(
+    screen.getByRole("checkbox", { name: /Mi cliente me autorizó/ }),
+  );
+  await user.type(
+    screen.getByLabelText("Nuevo aviso"),
+    "Hay una actualización pendiente",
+  );
+  first.unmount();
+  const second = renderPortal();
+  expect(screen.getByLabelText("Nombre del cliente")).toHaveValue(
+    "María Pérez",
+  );
+  expect(screen.getByLabelText("Correo del cliente")).toHaveValue(
+    "maria@example.com",
+  );
+  expect(screen.getByLabelText("Nuevo aviso")).toHaveValue(
+    "Hay una actualización pendiente",
+  );
+  expect(
+    screen.getByRole("checkbox", { name: /Mi cliente me autorizó/ }),
+  ).not.toBeChecked();
+  second.unmount();
+  renderPortal(true, "otra persona");
+  expect(screen.getByLabelText("Nombre del cliente")).toHaveValue("");
+  expect(screen.getByLabelText("Nuevo aviso")).toHaveValue("");
+});
+
+it("solicita elegir el documento otra vez si no se puede restaurar el selector", async () => {
+  serve({ accesses: [], updates: [] });
+  savePortalFileDraft("persona", CASE_ID, new File(["copia"], "copia.txt"));
+  renderPortal();
+  await waitFor(() =>
+    expect(readPortalFileDraft("persona", CASE_ID)).toBeNull(),
+  );
+  expect(screen.getByLabelText("Archivo para el cliente")).toHaveValue("");
+});
+
+it("avisa en el portal abierto cuando una respuesta anterior se pierde", async () => {
+  serve({ accesses: [], updates: [] });
+  const user = userEvent.setup();
+  renderPortal();
+  await user.upload(
+    screen.getByLabelText("Archivo para el cliente"),
+    new File(["dato"], "copia.txt"),
+  );
+  const submitted = readPortalFileDraft("persona", CASE_ID);
+  if (!submitted) throw new Error("Falta el archivo");
+  act(() => markPortalUploadUnconfirmed("persona", CASE_ID));
+  expect(
+    screen.getByText(
+      "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
+    ),
+  ).toBeVisible();
+});
 
 function serve(state: {
   invited?: unknown;
@@ -554,27 +623,65 @@ it.each([
   },
 );
 
-it("ante una respuesta perdida conserva el archivo y recomienda revisar la lista", async () => {
+it.each(["network", "server"])(
+  "ante una respuesta incierta (%s) conserva el aviso al volver",
+  async (failure) => {
+    serve({ accesses: [], updates: [], documents: [] });
+    const upload = vi.spyOn(sessionApi, "sessionUpload");
+    if (failure === "network")
+      upload.mockRejectedValue(new Error("Sin conexión"));
+    else upload.mockResolvedValue(jsonResponse({}, 503));
+    const user = userEvent.setup();
+    const first = renderPortal();
+    const file = await screen.findByLabelText("Archivo para el cliente", {
+      selector: "input",
+    });
+    await user.upload(file, new File(["dato"], "copia.txt"));
+    const button = screen.getByRole("button", { name: "Subir documento" });
+    button.focus();
+    fireEvent.submit(button.closest("form")!);
+    expect(
+      await screen.findByText(
+        "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
+      ),
+    ).toBeVisible();
+    expect((file as HTMLInputElement).files?.[0]?.name).toBe("copia.txt");
+    expect(button).toHaveFocus();
+    first.unmount();
+    renderPortal();
+    expect(
+      screen.getByText(
+        "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
+      ),
+    ).toBeVisible();
+  },
+);
+
+it("reutiliza la clave al reintentar el mismo archivo del portal", async () => {
   serve({ accesses: [], updates: [], documents: [] });
-  vi.spyOn(sessionApi, "sessionUpload").mockRejectedValue(
-    new Error("Sin conexión"),
-  );
+  const upload = vi
+    .spyOn(sessionApi, "sessionUpload")
+    .mockRejectedValueOnce(new Error("Sin conexión"))
+    .mockResolvedValueOnce(jsonResponse({}, 201));
   const user = userEvent.setup();
   renderPortal();
-  const file = await screen.findByLabelText("Archivo para el cliente", {
-    selector: "input",
-  });
-  await user.upload(file, new File(["dato"], "copia.txt"));
+  await user.upload(
+    await screen.findByLabelText("Archivo para el cliente", {
+      selector: "input",
+    }),
+    new File(["dato"], "copia.txt"),
+  );
   const button = screen.getByRole("button", { name: "Subir documento" });
-  button.focus();
   fireEvent.submit(button.closest("form")!);
-  expect(
-    await screen.findByText(
-      "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
-    ),
-  ).toBeVisible();
-  expect((file as HTMLInputElement).files?.[0]?.name).toBe("copia.txt");
-  expect(button).toHaveFocus();
+  await screen.findByText(
+    "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
+  );
+  fireEvent.submit(button.closest("form")!);
+  await screen.findByText("Documento subido.", { selector: "p" });
+  const firstKey = upload.mock.calls[0]?.[2]?.headers?.["Idempotency-Key"];
+  const secondKey = upload.mock.calls[1]?.[2]?.headers?.["Idempotency-Key"];
+  expect(firstKey).toBeTruthy();
+  expect(secondKey).toBe(firstKey);
 });
 
 it("confirma la subida y permite recuperar una lista que no se actualizó", async () => {

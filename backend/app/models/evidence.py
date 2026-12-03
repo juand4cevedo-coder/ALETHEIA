@@ -188,6 +188,7 @@ class Evidence(Base):
         ForeignKeyConstraint(*_SAME_ORGANIZATION_AS_CASE),
         # Evidencias de un caso por cursor (IDX-007) y destino de la llave de la custodia.
         UniqueConstraint("case_id", "id"),
+        Index("uq_evidences_request_key", "case_id", "uploaded_by", "request_key", unique=True),
     )
 
     id: Mapped[UUIDv7Pk]
@@ -207,6 +208,7 @@ class Evidence(Base):
     tsa_token: Mapped[bytes | None]
     tsa_time: Mapped[datetime.datetime | None]
     uploaded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    request_key: Mapped[uuid.UUID | None]
     uploaded_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 

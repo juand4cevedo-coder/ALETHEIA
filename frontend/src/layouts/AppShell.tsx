@@ -26,6 +26,13 @@ import { LegalRenewal } from "../features/legal/LegalRenewal.tsx";
 import { AccountMenu } from "../features/session/AccountMenu.tsx";
 import { discardSupportDraftForOtherUser } from "../features/support/draft.ts";
 import { discardNoteDraftForOtherUser } from "../features/cases/noteDraft.ts";
+import { discardNewCaseDraftForOtherUser } from "../features/cases/newCaseDraft.ts";
+import { discardTaskDraftForOtherUser } from "../features/cases/taskDraft.ts";
+import { discardPortalDraftForOtherUser } from "../features/cases/portalDraft.ts";
+import { discardPortalFileDraftForOtherUser } from "../features/cases/portalFileDraft.ts";
+import { discardTemplateDraftForOtherUser } from "../features/cases/templateDraft.ts";
+import { discardEvidenceDraftForOtherUser } from "../features/cases/evidenceDraft.ts";
+import { discardInvitationDraftForOtherUser } from "../features/members/invitationDraft.ts";
 import {
   forgetSession,
   rememberSession,
@@ -85,6 +92,20 @@ export function AppShell() {
       rememberSession();
       discardSupportDraftForOtherUser(me.data.id);
       discardNoteDraftForOtherUser(me.data.id);
+      discardTaskDraftForOtherUser(me.data.id);
+      discardPortalDraftForOtherUser(me.data.id);
+      discardPortalFileDraftForOtherUser(me.data.id);
+      discardEvidenceDraftForOtherUser(me.data.id);
+      discardInvitationDraftForOtherUser(
+        JSON.stringify([me.data.id, me.data.organization?.id]),
+      );
+      discardTemplateDraftForOtherUser(
+        JSON.stringify([me.data.id, me.data.organization?.id]),
+      );
+      discardNewCaseDraftForOtherUser(
+        me.data.id,
+        me.data.organization?.id ?? "",
+      );
     }
     if (sessionEnded) {
       forgetSession();

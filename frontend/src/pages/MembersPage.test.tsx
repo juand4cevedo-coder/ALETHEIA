@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -141,6 +142,70 @@ describe("Menú del espacio de trabajo (CMP-UI-011)", () => {
 });
 
 describe("Miembros e invitaciones (UI-021, HU-011)", () => {
+  it.each([true, false])(
+    "recupera la invitación al reingresar solo para la misma cuenta: %s",
+    async (sameAccount) => {
+      let alive = true;
+      let userId = me("owner").id;
+      serve("owner");
+      const original = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) => {
+        const path = new URL((input as Request).url).pathname;
+        if (path === "/api/v1/me")
+          return alive
+            ? jsonResponse({ ...me("owner"), id: userId })
+            : problem(401);
+        if (path === "/api/v1/auth/refresh") return problem(401);
+        if (path === "/api/v1/auth/login") {
+          alive = true;
+          if (!sameAccount) userId = "otra-cuenta";
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/auth/google/status")
+          return jsonResponse({ enabled: false });
+        return original(input, init);
+      });
+      const user = userEvent.setup();
+      await renderRoute("/app/miembros");
+      await user.click(
+        await screen.findByRole("button", { name: "Invitar a una persona" }),
+      );
+      let dialog = screen.getByRole("dialog", {
+        name: "Invitar a una persona",
+      });
+      await user.type(
+        within(dialog).getByLabelText("Correo electrónico"),
+        "equipo@example.com",
+      );
+      await user.selectOptions(within(dialog).getByLabelText("Rol"), "admin");
+      alive = false;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await screen.findByLabelText("Contraseña");
+      await user.type(
+        await screen.findByLabelText("Correo electrónico"),
+        "ana@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("Contraseña"),
+        "contraseña de prueba",
+      );
+      await user.click(screen.getByRole("button", { name: "Ingresar" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Invitar a una persona" }),
+      );
+      dialog = screen.getByRole("dialog", { name: "Invitar a una persona" });
+      expect(within(dialog).getByLabelText("Correo electrónico")).toHaveValue(
+        sameAccount ? "equipo@example.com" : "",
+      );
+      expect(within(dialog).getByLabelText("Rol")).toHaveValue(
+        sameAccount ? "admin" : "lawyer",
+      );
+      focusManager.setFocused(undefined);
+    },
+  );
   it("muestra las personas, las invitaciones pendientes y el cupo", async () => {
     serve("owner");
     const { container } = await renderRoute("/app/miembros");
@@ -227,6 +292,40 @@ describe("Miembros e invitaciones (UI-021, HU-011)", () => {
       email: "marta@example.com",
       role: "admin",
     });
+  });
+
+  it("mantiene el foco y evita envíos repetidos mientras se procesa la invitación", async () => {
+    let resolve: ((response: Response) => void) | undefined;
+    serve("owner", {
+      "POST /api/v1/organization/invitations": () =>
+        new Promise<Response>((done) => {
+          resolve = done;
+        }),
+    });
+    const user = userEvent.setup();
+    await renderRoute("/app/miembros");
+    await user.click(
+      await screen.findByRole("button", { name: "Invitar a una persona" }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Invitar a una persona",
+    });
+    await user.type(
+      within(dialog).getByLabelText("Correo electrónico"),
+      "equipo@example.com",
+    );
+    const submit = within(dialog).getByRole("button", {
+      name: "Enviar la invitación",
+    });
+    await user.click(submit);
+    expect(submit).toHaveFocus();
+    expect(submit).toHaveAttribute("aria-disabled", "true");
+    await user.click(submit);
+    expect(requests("POST", "/api/v1/organization/invitations")).toHaveLength(
+      1,
+    );
+    resolve?.(jsonResponse(PENDING, 201));
+    await screen.findByRole("status");
   });
 
   it("valida el correo antes de enviar", async () => {

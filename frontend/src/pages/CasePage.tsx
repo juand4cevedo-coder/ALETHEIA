@@ -437,6 +437,7 @@ function CaseView({
             <EvidenceSection
               caseId={detail.id}
               canUpload={detail.status === "open"}
+              owner={me.id}
             />
           )}
         </div>
@@ -453,6 +454,7 @@ function CaseView({
               <ClientPortalSection
                 caseId={detail.id}
                 caseOpen={detail.status === "open"}
+                owner={me.id}
               />
             )}
           </div>

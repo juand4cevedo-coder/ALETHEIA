@@ -394,6 +394,7 @@ def upload_portal_document(
     settings: Annotated[Settings, Depends(get_app_settings)],
     client_ip: Annotated[str, Depends(get_client_ip)],
     user_agent: Annotated[str | None, Header(include_in_schema=False)] = None,
+    request_key: Annotated[uuid.UUID | None, Header(alias="Idempotency-Key")] = None,
 ) -> PortalDocumentOut:
     """Multipart como la evidencia: `tipo` y `origen` antes del `archivo`. Aquí solo aseguran
     que el cuerpo tenga la misma forma; la copia no es evidencia."""
@@ -404,7 +405,7 @@ def upload_portal_document(
     storage_key = f"evidences/{uuid.uuid7()}"
     sink = new_evidence_sink(settings, storage_key)
     try:
-        received = documents.upload(
+        recorded_id, created_at, received = documents.upload(
             session,
             principal,
             case_id,
@@ -415,6 +416,7 @@ def upload_portal_document(
             storage_key,
             client_ip=client_ip,
             user_agent=user_agent,
+            request_key=request_key,
         )
     except documents.CaseNotFoundError:
         raise HTTPException(404, detail=_NOT_FOUND, headers=_NO_STORE) from None
@@ -425,6 +427,10 @@ def upload_portal_document(
             409,
             detail="El caso o el despacho no admiten documentos nuevos.",
             headers=_NO_STORE,
+        ) from None
+    except documents.DocumentKeyConflict:
+        raise HTTPException(
+            409, detail="La clave ya se usó con otro documento o uno retirado.", headers=_NO_STORE
         ) from None
     except documents.QuotaExceededError, FileTooLarge:
         raise HTTPException(
@@ -440,10 +446,10 @@ def upload_portal_document(
             headers=_NO_STORE,
         ) from None
     return PortalDocumentOut(
-        id=document_id,
+        id=recorded_id,
         filename=received.filename,
         size_bytes=received.size,
-        created_at=portal._now(),
+        created_at=created_at,
     )
 
 

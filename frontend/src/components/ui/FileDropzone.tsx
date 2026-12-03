@@ -17,7 +17,8 @@ type FileDropzoneProps = {
   labelledBy: string;
   describedBy?: string;
   invalid?: boolean;
-  onFileChange?: () => void;
+  onFileChange?: (file: File | null) => void;
+  initialFile?: File | null;
   /** Avance de la subida, de 0 a 100. Con null no se muestra la barra. */
   progress?: number | null;
 };
@@ -42,9 +43,11 @@ export function FileDropzone({
   describedBy,
   invalid,
   onFileChange,
+  initialFile = null,
   progress = null,
 }: FileDropzoneProps) {
   const input = useRef<HTMLInputElement>(null);
+  const initial = useRef(initialFile);
   const [file, setFile] = useState<File | null>(null);
   const [over, setOver] = useState(false);
 
@@ -57,9 +60,25 @@ export function FileDropzone({
     return () => form.removeEventListener("reset", reset);
   }, []);
 
+  useEffect(() => {
+    const restored = initial.current;
+    initial.current = null;
+    if (!restored || !input.current) return;
+    try {
+      const transfer = new DataTransfer();
+      transfer.items.add(restored);
+      input.current.files = transfer.files;
+      setFile(restored);
+    } catch {
+      onFileChange?.(null);
+    }
+    // El archivo inicial se aplica una sola vez al montar el selector.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function onChange(event: ChangeEvent<HTMLInputElement>) {
     setFile(event.target.files?.[0] ?? null);
-    onFileChange?.();
+    onFileChange?.(event.target.files?.[0] ?? null);
   }
 
   function onDrop(event: DragEvent<HTMLLabelElement>) {
@@ -73,13 +92,13 @@ export function FileDropzone({
     transfer.items.add(dropped[0]!);
     input.current.files = transfer.files;
     setFile(dropped[0]!);
-    onFileChange?.();
+    onFileChange?.(dropped[0]!);
   }
 
   function clear() {
     if (input.current) input.current.value = "";
     setFile(null);
-    onFileChange?.();
+    onFileChange?.(null);
     input.current?.focus();
   }
 

@@ -38,6 +38,12 @@ import {
 } from "../features/cases/filingNumber.ts";
 import { OpeningRecordPreview } from "../features/cases/OpeningRecordPreview.tsx";
 import {
+  clearNewCaseDraft,
+  readNewCaseDraft,
+  saveNewCaseDraft,
+  type NewCaseDraft,
+} from "../features/cases/newCaseDraft.ts";
+import {
   PRACTICE_AREA_LABELS,
   type PracticeArea,
 } from "../features/cases/practiceAreas.ts";
@@ -179,17 +185,41 @@ export function NewCasePage() {
 function NewCaseForm({ me }: { me: Me }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [title, setTitle] = useState("");
-  const [filing, setFiling] = useState("");
-  const [practiceArea, setPracticeArea] = useState<PracticeArea | "">("");
-  const [internalReference, setInternalReference] = useState("");
-  const [court, setCourt] = useState("");
+  const organization = me.organization?.id ?? "";
+  const [initial] = useState(() => readNewCaseDraft(me.id, organization));
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [filing, setFiling] = useState(initial?.filing ?? "");
+  const [practiceArea, setPracticeArea] = useState<PracticeArea | "">(
+    initial?.practiceArea ?? "",
+  );
+  const [internalReference, setInternalReference] = useState(
+    initial?.internalReference ?? "",
+  );
+  const [court, setCourt] = useState(initial?.court ?? "");
+  useEffect(() => {
+    saveNewCaseDraft(me.id, organization, {
+      title,
+      filing,
+      practiceArea,
+      internalReference,
+      court,
+    });
+  }, [
+    me.id,
+    organization,
+    title,
+    filing,
+    practiceArea,
+    internalReference,
+    court,
+  ]);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [failure, setFailure] = useState<Failure | null>(null);
   const [verifying, setVerifying] = useState(false);
   // El botón se deshabilita al enviar, pero un doble clic llega antes de que React lo pinte:
   // esta marca descarta el segundo envío (punto de revisión 3).
   const submitting = useRef(false);
+  const submittedDraft = useRef<NewCaseDraft | null>(null);
   const failureRef = useRef<HTMLDivElement>(null);
   const submitRef = useRef<HTMLButtonElement>(null);
   const fieldToFocus = useRef<RefObject<
@@ -237,6 +267,8 @@ function NewCaseForm({ me }: { me: Me }) {
   const create = useMutation({
     ...createCaseMutation(),
     onSuccess: (created) => {
+      if (submittedDraft.current)
+        clearNewCaseDraft(me.id, organization, submittedDraft.current);
       // El libro de casos y el conteo del menú ya no están al día: se vuelven a pedir.
       void queryClient.invalidateQueries({
         queryKey: [{ _id: listCasesQueryKey()[0]._id }],
@@ -342,6 +374,7 @@ function NewCaseForm({ me }: { me: Me }) {
     if (court.trim()) body.court = court.trim();
     submitRef.current?.focus();
     submitting.current = true;
+    submittedDraft.current = readNewCaseDraft(me.id, organization);
     create.mutate({ body });
   }
 

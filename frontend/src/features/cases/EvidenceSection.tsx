@@ -41,9 +41,11 @@ function formatBytes(size: number): string {
 export function EvidenceSection({
   caseId,
   canUpload,
+  owner,
 }: {
   caseId: string;
   canUpload: boolean;
+  owner: string;
 }) {
   const listing = useInfiniteQuery({
     ...listEvidencesInfiniteOptions({ path: { case_id: caseId } }),
@@ -89,7 +91,7 @@ export function EvidenceSection({
 
   return (
     <div className={styles.layout}>
-      {canUpload && <EvidenceUploadForm caseId={caseId} />}
+      {canUpload && <EvidenceUploadForm caseId={caseId} owner={owner} />}
       <section
         aria-labelledby="case-evidence-title"
         className={styles.listSection}

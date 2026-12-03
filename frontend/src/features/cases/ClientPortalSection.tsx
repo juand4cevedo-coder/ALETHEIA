@@ -28,6 +28,21 @@ import { apiProblem } from "../auth/apiProblem.ts";
 import { formatBytes } from "../billing/format.ts";
 import { EMAIL_MAX_LENGTH, EMAIL_PATTERN } from "../auth/signUp.ts";
 import { formatColombiaTime } from "./dates.ts";
+import {
+  clearPortalFileDraft,
+  markPortalUploadUnconfirmed,
+  PORTAL_UPLOAD_UNCONFIRMED,
+  portalFileRequestKey,
+  portalUploadUnconfirmed,
+  readPortalFileDraft,
+  savePortalFileDraft,
+} from "./portalFileDraft.ts";
+import {
+  clearPortalInvitation,
+  clearPortalUpdate,
+  readPortalDraft,
+  savePortalDraft,
+} from "./portalDraft.ts";
 import styles from "./ClientPortalSection.module.css";
 
 const MAX_UPDATE = 2000;
@@ -43,9 +58,11 @@ const STATUS_LABEL: Record<PortalAccessOut["status"], string> = {
 export function ClientPortalSection({
   caseId,
   caseOpen,
+  owner,
 }: {
   caseId: string;
   caseOpen: boolean;
+  owner: string;
 }) {
   const queryClient = useQueryClient();
   const path = { case_id: caseId };
@@ -84,8 +101,26 @@ export function ClientPortalSection({
   const documentFileId = useId();
   const documentErrorId = useId();
   const [uploading, setUploading] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(() =>
+    readPortalFileDraft(owner, caseId),
+  );
   const [progress, setProgress] = useState<number | null>(null);
-  const [uploadFailure, setUploadFailure] = useState("");
+  const [uploadFailure, setUploadFailure] = useState(() =>
+    portalUploadUnconfirmed(owner, caseId)
+      ? "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo."
+      : "",
+  );
+  useEffect(() => {
+    function showUnconfirmed() {
+      if (portalUploadUnconfirmed(owner, caseId))
+        setUploadFailure(
+          "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
+        );
+    }
+    window.addEventListener(PORTAL_UPLOAD_UNCONFIRMED, showUnconfirmed);
+    return () =>
+      window.removeEventListener(PORTAL_UPLOAD_UNCONFIRMED, showUnconfirmed);
+  }, [owner, caseId]);
   const [fileInvalid, setFileInvalid] = useState(false);
   const [uploadSuccess, setUploadSuccess] = useState(false);
   const [refreshWarning, setRefreshWarning] = useState(false);
@@ -126,6 +161,12 @@ export function ClientPortalSection({
     setUploadFailure("");
     setUploadSuccess(false);
     setRefreshWarning(false);
+    const submittedFile = readPortalFileDraft(owner, caseId);
+    const requestKey = portalFileRequestKey(
+      owner,
+      caseId,
+      submittedFile ?? file,
+    );
     try {
       // El cuerpo tiene la misma forma que el de la evidencia; aquí tipo y origen son fijos.
       const body = new FormData();
@@ -139,7 +180,7 @@ export function ClientPortalSection({
         ),
         body,
         {
-          headers: { "X-Aletheia-Request": "1" },
+          headers: { "X-Aletheia-Request": "1", "Idempotency-Key": requestKey },
           onProgress: (next) =>
             setProgress(
               next.total > 0
@@ -149,18 +190,25 @@ export function ClientPortalSection({
         },
       );
       if (!response.ok) {
+        if (response.status >= 500 && submittedFile) {
+          markPortalUploadUnconfirmed(owner, caseId);
+        }
         setUploadFailure(
-          response.status === 413
-            ? "El archivo pesa más de 25 MB o supera el espacio disponible del plan."
-            : response.status === 409
-              ? "Un caso archivado no admite documentos nuevos."
-              : response.status === 403
-                ? "Ya no tiene permiso para subir documentos a este caso."
-                : "No pudimos conservar el archivo. Inténtelo de nuevo.",
+          response.status >= 500
+            ? "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo."
+            : response.status === 413
+              ? "El archivo pesa más de 25 MB o supera el espacio disponible del plan."
+              : response.status === 409
+                ? "Un caso archivado no admite documentos nuevos."
+                : response.status === 403
+                  ? "Ya no tiene permiso para subir documentos a este caso."
+                  : "No pudimos conservar el archivo. Inténtelo de nuevo.",
         );
         return;
       }
+      if (submittedFile) clearPortalFileDraft(owner, caseId, submittedFile);
       fileForm.current?.reset();
+      setSelectedFile(null);
       setUploadSuccess(true);
       try {
         await queryClient.invalidateQueries(
@@ -171,6 +219,7 @@ export function ClientPortalSection({
         setRefreshWarning(true);
       }
     } catch {
+      if (submittedFile) markPortalUploadUnconfirmed(owner, caseId);
       setUploadFailure(
         "No recibimos la confirmación. Revise la lista de documentos antes de volver a intentarlo.",
       );
@@ -181,15 +230,19 @@ export function ClientPortalSection({
     }
   }
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [initial] = useState(() => readPortalDraft(owner, caseId));
+  const [name, setName] = useState(initial?.name ?? "");
+  const [email, setEmail] = useState(initial?.email ?? "");
   // El despacho es el responsable de los datos de su cliente (ADR-065): confirma que tiene su
   // autorización antes de invitarlo, y la API lo deja en la auditoría.
   const [authorized, setAuthorized] = useState(false);
   const [emailError, setEmailError] = useState("");
   const [inviteMessage, setInviteMessage] = useState("");
   const [inviteFailure, setInviteFailure] = useState("");
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(initial?.body ?? "");
+  useEffect(() => {
+    savePortalDraft(owner, caseId, { name, email, body });
+  }, [owner, caseId, name, email, body]);
   const [publishMessage, setPublishMessage] = useState("");
   const [publishFailure, setPublishFailure] = useState("");
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -203,6 +256,13 @@ export function ClientPortalSection({
   const invite = useMutation({
     ...inviteClientMutation(),
     onSuccess: async (_, variables) => {
+      if (variables.body)
+        clearPortalInvitation(
+          owner,
+          caseId,
+          variables.body.client_name,
+          variables.body.client_email,
+        );
       setInviteMessage(
         `Registramos la invitación para ${variables.body?.client_email}. El correo puede tardar unos minutos. Si ya tenía acceso, el enlace anterior dejó de servir.`,
       );
@@ -236,7 +296,8 @@ export function ClientPortalSection({
 
   const publish = useMutation({
     ...publishPortalUpdateMutation(),
-    onSuccess: async () => {
+    onSuccess: async (_, variables) => {
+      if (variables.body) clearPortalUpdate(owner, caseId, variables.body.body);
       setBody("");
       setPublishMessage(
         "El aviso ya está disponible en el portal del cliente.",
@@ -505,9 +566,14 @@ export function ClientPortalSection({
                 labelledBy={`${documentFileId}-label`}
                 required
                 disabled={uploading}
+                initialFile={selectedFile}
                 invalid={fileInvalid}
                 describedBy={fileInvalid ? documentErrorId : undefined}
-                onFileChange={() => setFileInvalid(false)}
+                onFileChange={(file) => {
+                  setSelectedFile(file);
+                  savePortalFileDraft(owner, caseId, file);
+                  setFileInvalid(false);
+                }}
                 progress={uploading ? progress : null}
               />
               {fileInvalid && (

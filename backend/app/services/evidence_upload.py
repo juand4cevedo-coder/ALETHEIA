@@ -37,6 +37,10 @@ class QuotaExceeded(Exception):
     pass
 
 
+class UploadKeyConflict(Exception):
+    pass
+
+
 @dataclass(frozen=True)
 class UploadLimit:
     wrapped_key: WrappedKey
@@ -44,7 +48,9 @@ class UploadLimit:
     available_bytes: int
 
 
-def _limits(session: Session, principal: Principal, case_id: uuid.UUID) -> UploadLimit:
+def _limits(
+    session: Session, principal: Principal, case_id: uuid.UUID, request_key: uuid.UUID | None = None
+) -> UploadLimit:
     organization_id = principal.organization_id
     if organization_id is None:
         raise UploadForbidden
@@ -74,13 +80,23 @@ def _limits(session: Session, principal: Principal, case_id: uuid.UUID) -> Uploa
     if plan is None:
         raise UploadUnavailable
     available = plan.storage_limit_bytes - organization.storage_used_bytes
+    max_file_bytes = plan.max_file_bytes
+    if request_key is not None:
+        previous_size = session.scalar(
+            select(Evidence.size_bytes).where(
+                Evidence.case_id == case_id,
+                Evidence.uploaded_by == principal.user_id,
+                Evidence.request_key == request_key,
+            )
+        )
+        if previous_size is not None:
+            available = max(available, previous_size)
+            max_file_bytes = max(max_file_bytes, previous_size)
     if available <= 0:
         raise QuotaExceeded
     if case.wrapped_key is None:
         raise UploadUnavailable
-    return UploadLimit(
-        WrappedKey(case.wrapped_key, case.key_version), plan.max_file_bytes, available
-    )
+    return UploadLimit(WrappedKey(case.wrapped_key, case.key_version), max_file_bytes, available)
 
 
 def _record(
@@ -90,7 +106,8 @@ def _record(
     evidence_id: uuid.UUID,
     storage_key: str,
     received: ReceivedFile,
-) -> None:
+    request_key: uuid.UUID | None = None,
+) -> uuid.UUID:
     organization_id = principal.organization_id
     if organization_id is None:
         raise UploadForbidden
@@ -113,6 +130,24 @@ def _record(
     )
     if organization is None or organization.status != "active" or case.status != "open":
         raise UploadUnavailable
+    if request_key is not None:
+        existing_evidence = session.scalar(
+            select(Evidence).where(
+                Evidence.case_id == case_id,
+                Evidence.uploaded_by == principal.user_id,
+                Evidence.request_key == request_key,
+            )
+        )
+        if existing_evidence is not None:
+            if (
+                existing_evidence.sha256 != received.sha256
+                or existing_evidence.size_bytes != received.size
+                or existing_evidence.original_filename != received.filename
+                or existing_evidence.declared_type != received.declared_type
+                or existing_evidence.declared_origin != received.declared_origin
+            ):
+                raise UploadKeyConflict
+            return existing_evidence.id
     plan = session.scalar(
         select(Plan)
         .join(Subscription, Subscription.plan_id == Plan.id)
@@ -152,6 +187,7 @@ def _record(
         declared_origin=received.declared_origin,
         storage_key=storage_key,
         uploaded_by=principal.user_id,
+        request_key=request_key,
     )
     session.add(evidence)
     session.flush()
@@ -180,6 +216,7 @@ def _record(
         },
         f"tsa_stamp:{evidence_id}",
     )
+    return evidence_id
 
 
 def upload(
@@ -191,10 +228,11 @@ def upload(
     sink: EvidenceSink,
     evidence_id: uuid.UUID,
     storage_key: str,
-) -> ReceivedFile:
+    request_key: uuid.UUID | None = None,
+) -> tuple[uuid.UUID, ReceivedFile]:
     """Lee el cuerpo una sola vez; limpia el objeto si falla cualquier etapa."""
     try:
-        limits = _limits(session, principal, case_id)
+        limits = _limits(session, principal, case_id, request_key)
         session.commit()  # No se mantiene conexión ni bloqueo durante KMS o S3.
         handle = open_case_key(wrapper, limits.wrapped_key)
         cipher = handle.primitive(streaming_aead.StreamingAead)
@@ -205,8 +243,12 @@ def upload(
             )
         sink.commit()
         with session.begin():
-            _record(session, principal, case_id, evidence_id, storage_key, received)
-        return received
+            recorded_id = _record(
+                session, principal, case_id, evidence_id, storage_key, received, request_key
+            )
+        if recorded_id != evidence_id:
+            sink.abort()
+        return recorded_id, received
     except BaseException:
         session.rollback()
         sink.abort()

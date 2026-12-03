@@ -123,12 +123,16 @@ class ClientPortalDocument(Base):
             ondelete="CASCADE",
         ),
         Index("ix_client_portal_documents_case_id_id", "case_id", "id"),
+        Index(
+            "uq_portal_documents_request_key", "case_id", "uploaded_by", "request_key", unique=True
+        ),
     )
 
     id: Mapped[UUIDv7Pk]
     organization_id: Mapped[uuid.UUID]
     case_id: Mapped[uuid.UUID]
     uploaded_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
+    request_key: Mapped[uuid.UUID | None]
     filename: Mapped[str]
     content_type: Mapped[str]
     size_bytes: Mapped[int] = mapped_column(BigInteger)

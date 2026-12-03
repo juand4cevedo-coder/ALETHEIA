@@ -66,7 +66,7 @@ function renderSection() {
       client={createQueryClient({ queries: { retry: false } })}
     >
       <MemoryRouter>
-        <EvidenceSection caseId={CASE_ID} canUpload={false} />
+        <EvidenceSection caseId={CASE_ID} canUpload={false} owner="persona" />
       </MemoryRouter>
     </QueryClientProvider>,
   );

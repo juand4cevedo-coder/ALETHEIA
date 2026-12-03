@@ -58,12 +58,17 @@ def storage(app: FastAPI, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Pa
 
 
 def _upload(
-    client: TestClient, case_id: str, name: str = "resumen.pdf", body: bytes = _BODY
+    client: TestClient,
+    case_id: str,
+    name: str = "resumen.pdf",
+    body: bytes = _BODY,
+    key: str | None = None,
 ) -> Any:
     return client.post(
         f"{_CASES}/{case_id}/portal/documents",
         data={"tipo": "document", "origen": "Copia para el cliente"},
         files={"archivo": (name, body, "application/octet-stream")},
+        headers={"Idempotency-Key": key} if key else None,
     )
 
 
@@ -106,6 +111,49 @@ def _download(client: TestClient, settings: Settings, token: str, document_id: s
 def _audit(db: Session, office: Oficina, action: str) -> int:
     set_tenant(db, TenantContext(organization_id=office.organization_id, user_id=office.owner.id))
     return len(db.scalars(select(AuditLog).where(AuditLog.action == action)).all())
+
+
+def test_reintento_documento_no_duplica_objeto_auditoria_ni_aviso(
+    dispositivo: NuevoCliente, db: Session, settings: Settings, storage: Path
+) -> None:
+    office, lawyer, case_id, _, _ = _setup(dispositivo, db, settings)
+    key = str(uuid.uuid4())
+    before = len(
+        [
+            job
+            for job in db.scalars(select(Job)).all()
+            if job.payload.get("template") == NEWS_TEMPLATE
+        ]
+    )
+    first = _upload(lawyer, case_id, key=key)
+    second = _upload(lawyer, case_id, key=key)
+    assert first.status_code == second.status_code == 201
+    assert first.json() == second.json()
+    assert _audit(db, office, "client_portal_document_added") == 1
+    after = len(
+        [
+            job
+            for job in db.scalars(select(Job)).all()
+            if job.payload.get("template") == NEWS_TEMPLATE
+        ]
+    )
+    assert after == before + 1
+    assert len([path for path in storage.rglob("*") if path.is_file()]) == 1
+    assert _upload(lawyer, case_id, body=b"otro contenido", key=key).status_code == 409
+    assert len([path for path in storage.rglob("*") if path.is_file()]) == 1
+
+
+def test_reintento_no_restablece_un_documento_retirado(
+    dispositivo: NuevoCliente, db: Session, settings: Settings, storage: Path
+) -> None:
+    _, lawyer, case_id, _, _ = _setup(dispositivo, db, settings)
+    key = str(uuid.uuid4())
+    first = _upload(lawyer, case_id, key=key)
+    assert first.status_code == 201
+    document_id = first.json()["id"]
+    assert lawyer.delete(f"{_CASES}/{case_id}/portal/documents/{document_id}").status_code == 204
+    assert _upload(lawyer, case_id, key=key).status_code == 409
+    assert not [path for path in storage.rglob("*") if path.is_file()]
 
 
 def test_el_despacho_sube_una_copia_y_el_cliente_la_descarga_verificada(

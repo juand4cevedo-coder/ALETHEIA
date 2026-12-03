@@ -59,6 +59,7 @@ export function MembersPage() {
       {managesTeam(me.organization?.role) ? (
         <Team
           currentUserId={me.id}
+          account={JSON.stringify([me.id, me.organization?.id])}
           isOwner={me.organization?.role === "owner"}
           firm={me.organization?.kind === "firm"}
         />
@@ -86,10 +87,12 @@ function Header({ action }: { action?: ReactNode }) {
 
 function Team({
   currentUserId,
+  account,
   isOwner,
   firm,
 }: {
   currentUserId: string;
+  account: string;
   isOwner: boolean;
   firm: boolean;
 }) {
@@ -433,6 +436,7 @@ function Team({
       </Panel>
 
       <InviteDialog
+        account={account}
         open={inviting}
         onClose={() => setInviting(false)}
         onInvited={(invitation) => {

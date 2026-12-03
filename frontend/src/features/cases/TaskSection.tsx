@@ -26,6 +26,12 @@ import { apiProblem } from "../auth/apiProblem.ts";
 import { formatColombiaTime } from "./dates.ts";
 import { colombiaDeadline, DUE_SHORTCUTS, dueInDays } from "./dueShortcuts.ts";
 import { CASE_SEARCH_MAX, caseSearchError } from "./search.ts";
+import {
+  clearTaskDraft,
+  readTaskDraft,
+  saveTaskDraft,
+  type TaskDraft,
+} from "./taskDraft.ts";
 import styles from "./TaskSection.module.css";
 
 type TaskStatus = CaseTaskOut["status"];
@@ -113,7 +119,11 @@ export function TaskSection({
         {canManage && caseOpen && (
           <div className={styles.headingActions}>
             <ApplyTemplate caseId={caseId} members={members} />
-            <CreateTask caseId={caseId} members={members} />
+            <CreateTask
+              caseId={caseId}
+              members={members}
+              owner={currentUserId}
+            />
           </div>
         )}
       </div>
@@ -308,20 +318,38 @@ function ApplyTemplate({
 function CreateTask({
   caseId,
   members,
+  owner,
 }: {
   caseId: string;
   members: CaseMemberOut[];
+  owner: string;
 }) {
   const queryClient = useQueryClient();
+  const [initial] = useState(() => readTaskDraft(owner, caseId));
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState<TaskPriority>("normal");
-  const [assignedTo, setAssignedTo] = useState(members[0]?.user_id ?? "");
-  const [dueAt, setDueAt] = useState("");
+  const [title, setTitle] = useState(initial?.title ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [priority, setPriority] = useState<TaskPriority>(
+    initial?.priority ?? "normal",
+  );
+  const [assignedTo, setAssignedTo] = useState(
+    initial?.assignedTo ?? members[0]?.user_id ?? "",
+  );
+  const [dueAt, setDueAt] = useState(initial?.dueAt ?? "");
+  const submitted = useRef<TaskDraft | null>(null);
+  useEffect(() => {
+    saveTaskDraft(owner, caseId, {
+      title,
+      description,
+      priority,
+      assignedTo,
+      dueAt,
+    });
+  }, [owner, caseId, title, description, priority, assignedTo, dueAt]);
   const mutation = useMutation({
     ...createCaseTaskMutation(),
     onSuccess: async () => {
+      if (submitted.current) clearTaskDraft(owner, caseId, submitted.current);
       setOpen(false);
       setTitle("");
       setDescription("");
@@ -360,9 +388,12 @@ function CreateTask({
               size="sm"
               busy={mutation.isPending}
               disabled={
-                !title.trim() || !assignedTo || Boolean(titleError || dueError)
+                !title.trim() ||
+                !members.some((member) => member.user_id === assignedTo) ||
+                Boolean(titleError || dueError)
               }
-              onClick={() =>
+              onClick={() => {
+                submitted.current = readTaskDraft(owner, caseId);
                 mutation.mutate({
                   path: { case_id: caseId },
                   body: {
@@ -372,8 +403,8 @@ function CreateTask({
                     assigned_to: assignedTo,
                     due_at: deadline,
                   },
-                })
-              }
+                });
+              }}
             >
               Crear y asignar
             </Button>
@@ -383,6 +414,7 @@ function CreateTask({
         <div className={styles.form}>
           <Field
             label="Tarea"
+            disabled={mutation.isPending}
             value={title}
             maxLength={161}
             error={titleError}
@@ -390,6 +422,7 @@ function CreateTask({
           />
           <Field
             label="Instrucciones"
+            disabled={mutation.isPending}
             value={description}
             maxLength={1000}
             multiline
@@ -400,6 +433,7 @@ function CreateTask({
           <div className={styles.formGrid}>
             <Select
               label="Prioridad"
+              disabled={mutation.isPending}
               value={priority}
               options={PRIORITY_OPTIONS}
               onChange={(event) =>
@@ -408,6 +442,7 @@ function CreateTask({
             />
             <Select
               label="Asignar a"
+              disabled={mutation.isPending}
               value={assignedTo}
               options={members.map((member) => ({
                 value: member.user_id,
@@ -418,6 +453,7 @@ function CreateTask({
           </div>
           <Field
             label="Fecha límite"
+            disabled={mutation.isPending}
             type="datetime-local"
             value={dueAt}
             onChange={(event) => setDueAt(event.target.value)}
@@ -435,6 +471,7 @@ function CreateTask({
                 <button
                   key={shortcut.days}
                   type="button"
+                  disabled={mutation.isPending}
                   className={styles.shortcut}
                   aria-pressed={dueAt === value}
                   onClick={() => setDueAt(value)}

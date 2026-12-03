@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Navigate, useOutletContext } from "react-router";
 
 import type { Me, TaskTemplateItemIn, TaskTemplateOut } from "../api/generated";
@@ -23,6 +23,12 @@ import { ROUTES } from "../config/routes.ts";
 import { pageTitle } from "../config/site.ts";
 import { apiProblem } from "../features/auth/apiProblem.ts";
 import { managesTasks } from "../features/workspace/roles.ts";
+import {
+  clearTemplateDraft,
+  readTemplateDraft,
+  saveTemplateDraft,
+  type TemplateDraft,
+} from "../features/cases/templateDraft.ts";
 import styles from "./TaskTemplatesPage.module.css";
 
 const PRIORITY_LABELS: Record<TaskTemplateItemIn["priority"] & string, string> =
@@ -74,6 +80,7 @@ export function TaskTemplatesPage() {
   }
 
   const items = templates.data?.items;
+  const account = JSON.stringify([me.id, me.organization?.id]);
 
   return (
     <div className={styles.page}>
@@ -83,7 +90,7 @@ export function TaskTemplatesPage() {
         title="Plantillas de tareas"
         description="Listas de tareas que su despacho repite en sus casos. Aplíquelas desde un caso para abrirlo con su trabajo inicial."
       />
-      <TemplateForm />
+      <TemplateForm account={account} />
       <Panel title="Sus plantillas">
         {templates.isPending && <p role="status">Cargando las plantillas</p>}
         {templates.isError && (
@@ -100,7 +107,11 @@ export function TaskTemplatesPage() {
         {Array.isArray(items) && items.length > 0 && (
           <ul className={styles.list}>
             {items.map((template) => (
-              <TemplateCard key={template.id} template={template} />
+              <TemplateCard
+                key={template.id}
+                template={template}
+                account={account}
+              />
             ))}
           </ul>
         )}
@@ -109,7 +120,13 @@ export function TaskTemplatesPage() {
   );
 }
 
-function TemplateCard({ template }: { template: TaskTemplateOut }) {
+function TemplateCard({
+  template,
+  account,
+}: {
+  template: TaskTemplateOut;
+  account: string;
+}) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -121,7 +138,11 @@ function TemplateCard({ template }: { template: TaskTemplateOut }) {
   if (editing) {
     return (
       <li className={styles.card}>
-        <TemplateForm template={template} onDone={() => setEditing(false)} />
+        <TemplateForm
+          template={template}
+          account={account}
+          onDone={() => setEditing(false)}
+        />
       </li>
     );
   }
@@ -181,24 +202,35 @@ function TemplateCard({ template }: { template: TaskTemplateOut }) {
 function TemplateForm({
   template,
   onDone,
+  account,
 }: {
   template?: TaskTemplateOut;
   onDone?: () => void;
+  account: string;
 }) {
   const queryClient = useQueryClient();
-  const [name, setName] = useState(template?.name ?? "");
-  const [drafts, setDrafts] = useState<Draft[]>(() =>
-    template
-      ? template.items.map((item) => ({
-          title: item.title,
-          priority: item.priority,
-          dueDays: item.due_days == null ? "" : String(item.due_days),
-        }))
-      : [emptyDraft()],
+  const key = template?.id ?? "new";
+  const [initial] = useState(() => readTemplateDraft(account, key));
+  const [name, setName] = useState(initial?.name ?? template?.name ?? "");
+  const [drafts, setDrafts] = useState<Draft[]>(
+    () =>
+      initial?.items ??
+      (template
+        ? template.items.map((item) => ({
+            title: item.title,
+            priority: item.priority,
+            dueDays: item.due_days == null ? "" : String(item.due_days),
+          }))
+        : [emptyDraft()]),
   );
   const [error, setError] = useState<string>();
+  const submitted = useRef<TemplateDraft | null>(null);
+  useEffect(() => {
+    saveTemplateDraft(account, key, { name, items: drafts });
+  }, [account, key, name, drafts]);
 
   async function saved() {
+    if (submitted.current) clearTemplateDraft(account, key, submitted.current);
     setError(undefined);
     await queryClient.invalidateQueries({
       queryKey: listTaskTemplatesQueryKey(),
@@ -255,6 +287,7 @@ function TemplateForm({
         due_days: draft.dueDays === "" ? null : Number(draft.dueDays),
       })),
     };
+    submitted.current = readTemplateDraft(account, key);
     if (template) edit.mutate({ path: { template_id: template.id }, body });
     else create.mutate({ body });
   }
@@ -264,6 +297,7 @@ function TemplateForm({
     <form className={styles.form} onSubmit={submit}>
       <Field
         label="Nombre de la plantilla"
+        disabled={busy}
         value={name}
         maxLength={120}
         onChange={(event) => setName(event.target.value)}
@@ -274,6 +308,7 @@ function TemplateForm({
           <li key={position} className={styles.draft}>
             <Field
               label={`Tarea ${position + 1}`}
+              disabled={busy}
               value={draft.title}
               maxLength={160}
               onChange={(event) =>
@@ -282,6 +317,7 @@ function TemplateForm({
             />
             <Select
               label="Prioridad"
+              disabled={busy}
               value={draft.priority}
               options={PRIORITY_OPTIONS}
               onChange={(event) =>
@@ -290,6 +326,7 @@ function TemplateForm({
             />
             <Select
               label="Plazo"
+              disabled={busy}
               value={draft.dueDays}
               options={DUE_OPTIONS}
               onChange={(event) =>
@@ -300,6 +337,7 @@ function TemplateForm({
               <Button
                 variant="secondary"
                 size="sm"
+                disabled={busy}
                 onClick={() =>
                   setDrafts((current) =>
                     current.filter((_, index) => index !== position),
@@ -316,7 +354,7 @@ function TemplateForm({
         <Button
           variant="secondary"
           size="sm"
-          disabled={drafts.length >= 30}
+          disabled={busy || drafts.length >= 30}
           onClick={() => setDrafts((current) => [...current, emptyDraft()])}
         >
           <MasIcon size={16} aria-hidden="true" /> Agregar tarea
@@ -325,7 +363,15 @@ function TemplateForm({
           {template ? "Guardar cambios" : "Guardar plantilla"}
         </Button>
         {template && (
-          <Button variant="secondary" size="sm" onClick={onDone}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              clearTemplateDraft(account, key);
+              onDone?.();
+            }}
+          >
             Cancelar
           </Button>
         )}

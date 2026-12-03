@@ -158,6 +158,187 @@ beforeEach(() => {
 
 describe("Página del caso (HU-015)", () => {
   it.each([true, false])(
+    "recupera los datos de la carga al reingresar solo para la misma cuenta: %s",
+    async (sameAccount) => {
+      let alive = true;
+      let userId = ME.id;
+      serve(() => jsonResponse(DETAIL));
+      const original = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) => {
+        const path = new URL((input as Request).url).pathname;
+        if (path === "/api/v1/me")
+          return alive
+            ? jsonResponse({ ...ME, id: userId })
+            : jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/refresh")
+          return jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/login") {
+          alive = true;
+          if (!sameAccount) userId = "otra-cuenta";
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/auth/google/status")
+          return jsonResponse({ enabled: false });
+        return original(input, init);
+      });
+      const user = userEvent.setup();
+      await renderRoute(`/app/casos/${CASE_ID}#evidencias`);
+      await user.type(
+        await screen.findByLabelText("Origen declarado"),
+        "Entregado por el cliente",
+      );
+      await user.upload(
+        screen.getByLabelText("Archivo"),
+        new File(["datos"], "muestra.txt"),
+      );
+      alive = false;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await user.type(
+        await screen.findByLabelText("Correo electrónico"),
+        "laura@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("Contraseña"),
+        "contraseña de prueba",
+      );
+      await user.click(screen.getByRole("button", { name: "Ingresar" }));
+      expect(await screen.findByLabelText("Origen declarado")).toHaveValue(
+        sameAccount ? "Entregado por el cliente" : "",
+      );
+      expect(screen.getByLabelText("Archivo")).toHaveValue("");
+      focusManager.setFocused(undefined);
+    },
+  );
+  it.each([true, false])(
+    "recupera el aviso del portal al reingresar solo para la misma cuenta: %s",
+    async (sameAccount) => {
+      let alive = true;
+      let userId = ME.id;
+      serve(() => jsonResponse(DETAIL));
+      const original = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) => {
+        const path = new URL((input as Request).url).pathname;
+        if (path === "/api/v1/me")
+          return alive
+            ? jsonResponse({ ...ME, id: userId })
+            : jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/refresh")
+          return jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/login") {
+          alive = true;
+          if (!sameAccount) userId = "otra-cuenta";
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/auth/google/status")
+          return jsonResponse({ enabled: false });
+        if (path.endsWith("/portal/messages"))
+          return jsonResponse({ items: [], unread_count: 0 });
+        if (path.includes("/portal/")) return jsonResponse({ items: [] });
+        return original(input, init);
+      });
+      const user = userEvent.setup();
+      await renderRoute(`/app/casos/${CASE_ID}#portal`);
+      await user.type(
+        await screen.findByLabelText("Nuevo aviso"),
+        "Aviso pendiente",
+      );
+      await user.type(
+        screen.getByLabelText("Nombre del cliente"),
+        "María Pérez",
+      );
+      await user.upload(
+        screen.getByLabelText("Archivo para el cliente"),
+        new File(["copia ficticia"], "copia.txt"),
+      );
+      alive = false;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await user.type(
+        await screen.findByLabelText("Correo electrónico"),
+        "laura@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("Contraseña"),
+        "contraseña de prueba",
+      );
+      await user.click(screen.getByRole("button", { name: "Ingresar" }));
+      expect(await screen.findByLabelText("Nuevo aviso")).toHaveValue(
+        sameAccount ? "Aviso pendiente" : "",
+      );
+      expect(screen.getByLabelText("Nombre del cliente")).toHaveValue(
+        sameAccount ? "María Pérez" : "",
+      );
+      expect(screen.getByLabelText("Archivo para el cliente")).toHaveValue("");
+      focusManager.setFocused(undefined);
+    },
+  );
+  it.each([true, false])(
+    "recupera la tarea al reingresar solo para la misma cuenta: %s",
+    async (sameAccount) => {
+      let alive = true;
+      let userId = ME.id;
+      serve(() => jsonResponse(DETAIL));
+      const original = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation(async (input, init) => {
+        const path = new URL((input as Request).url).pathname;
+        if (path === "/api/v1/me")
+          return alive
+            ? jsonResponse({ ...ME, id: userId })
+            : jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/refresh")
+          return jsonResponse({ status: 401 }, 401);
+        if (path === "/api/v1/auth/login") {
+          alive = true;
+          if (!sameAccount) userId = "otra-cuenta";
+          return new Response(null, { status: 204 });
+        }
+        if (path === "/api/v1/auth/google/status")
+          return jsonResponse({ enabled: false });
+        if (path === `/api/v1/cases/${CASE_ID}/tasks`)
+          return jsonResponse({ items: [], next_cursor: null });
+        return original(input, init);
+      });
+      const user = userEvent.setup();
+      await openCase();
+      await user.click(screen.getByRole("tab", { name: "Tareas y plazos" }));
+      await user.click(screen.getByRole("button", { name: "Nueva tarea" }));
+      await user.type(screen.getByLabelText("Tarea"), "Preparar audiencia");
+      await user.type(
+        screen.getByLabelText("Instrucciones"),
+        "Revisar documentos",
+      );
+      alive = false;
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      await user.type(
+        await screen.findByLabelText("Correo electrónico"),
+        "laura@example.com",
+      );
+      await user.type(
+        screen.getByLabelText("Contraseña"),
+        "contraseña de prueba",
+      );
+      await user.click(screen.getByRole("button", { name: "Ingresar" }));
+      await screen.findByRole("heading", { name: DETAIL.title });
+      await user.click(screen.getByRole("tab", { name: "Tareas y plazos" }));
+      await user.click(screen.getByRole("button", { name: "Nueva tarea" }));
+      expect(screen.getByLabelText("Tarea")).toHaveValue(
+        sameAccount ? "Preparar audiencia" : "",
+      );
+      expect(screen.getByLabelText("Instrucciones")).toHaveValue(
+        sameAccount ? "Revisar documentos" : "",
+      );
+      focusManager.setFocused(undefined);
+    },
+  );
+  it.each([true, false])(
     "recupera la nota al reingresar solo para la misma cuenta: %s",
     async (sameAccount) => {
       let alive = true;

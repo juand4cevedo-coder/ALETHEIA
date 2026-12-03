@@ -6377,6 +6377,12 @@ export type UploadEvidenceData = {
     origen: string;
     archivo: Blob | File;
   };
+  headers?: {
+    /**
+     * Idempotency-Key
+     */
+    "Idempotency-Key"?: string | null;
+  };
   path: {
     /**
      * Case Id
@@ -9663,6 +9669,12 @@ export type ListPortalDocumentsResponse =
 
 export type UploadPortalDocumentData = {
   body?: never;
+  headers?: {
+    /**
+     * Idempotency-Key
+     */
+    "Idempotency-Key"?: string | null;
+  };
   path: {
     /**
      * Case Id
