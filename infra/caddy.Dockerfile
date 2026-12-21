@@ -3,7 +3,7 @@
 # Solo entra a la construcción lo que permite infra/caddy.Dockerfile.dockerignore.
 
 # --- Etapa 1: interfaz ------------------------------------------------------------------
-FROM node:26.13.0-trixie-slim@sha256:5adad64f9a1fca2d51972caa65983634c8a774eb300d72b20f7f2a0f60368072 AS interfaz
+FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS interfaz
 
 # pnpm 12.14.0, la misma versión de la CI, como binario oficial verificado con la suma SHA-256
 # que publica GitHub para ese archivo. Así la imagen no necesita npm.
